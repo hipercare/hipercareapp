@@ -10,7 +10,7 @@ dependencies = [
   "drf-spectacular>=0.28,<0.29",
   "gunicorn>=23,<24",
   "flower==2.0.1",
-  "psycopg[binary]>=3.2,<3.3",
+  "psycopg[binary]>=3.2,<3.4",
   "redis>=6,<7",
 ]
 
