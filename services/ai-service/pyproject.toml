@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Private HiPerCare AI validation and model-adapter service"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-  "fastapi>=0.139,<0.140",
+  "fastapi>=0.139,<0.142",
   "hiperhealth==0.7.0",
   "pydantic-settings>=2.10,<3",
   "uvicorn[standard]>=0.35,<0.36",
