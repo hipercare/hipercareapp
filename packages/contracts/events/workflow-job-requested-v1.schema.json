@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hipercare.org/events/workflow-job-requested-v1.schema.json",
+  "title": "HiPerCare workflow job requested event v1",
+  "description": "Opaque core-to-n8n envelope. Clinical content and external credentials are prohibited.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "aggregate_type",
+    "aggregate_id",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "const": "hipercare.workflow.job.requested.v1"
+    },
+    "aggregate_type": {
+      "const": "workflow_job"
+    },
+    "aggregate_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "idempotency_key",
+        "requested_action",
+        "workflow_version",
+        "callback_route"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+        },
+        "requested_action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{2,79}$"
+        },
+        "workflow_version": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+        },
+        "stage_key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,39}$"
+        },
+        "pipeline_version": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+        },
+        "callback_route": {
+          "type": "string",
+          "pattern": "^/internal/v1/workflow-jobs/[0-9a-f-]{36}/callbacks$"
+        }
+      },
+      "dependentRequired": {
+        "stage_key": [
+          "pipeline_version"
+        ],
+        "pipeline_version": [
+          "stage_key"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+.expo
+coverage
+htmlcov
+PLAN.md
+.github
+env
+infra/compose
+*.yaml
+*.yml
+pnpm-lock.yaml
+uv.lock

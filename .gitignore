@@ -150,12 +150,29 @@ activemq-data/
 # Environments
 .env
 .envrc
+.direnv/
 .venv
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+
+# HiPerCare environment files; only redacted examples are committed.
+!env/
+env/*
+!env/*.env.example
+
+# JavaScript, Expo, and generated application output.
+node_modules/
+.pnpm-store/
+.expo/
+web-build/
+
+# Django and local object storage.
+staticfiles/
+media/
+.local-data/
 
 # Spyder project settings
 .spyderproject

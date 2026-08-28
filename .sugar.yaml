@@ -1,0 +1,56 @@
+backend: compose
+
+defaults:
+  profile: development
+
+profiles:
+  development:
+    project-name: hipercare-development
+    config-path: [infra/compose/base.yaml, infra/compose/development.yaml]
+    env-file: env/development.env
+    services:
+      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker, mailpit]
+      available: &all-services
+        - { name: edge }
+        - { name: web }
+        - { name: core-api }
+        - { name: celery-worker }
+        - { name: celery-beat }
+        - { name: flower }
+        - { name: ai-service }
+        - { name: postgres }
+        - { name: rabbitmq }
+        - { name: redis }
+        - { name: object-storage }
+        - { name: n8n }
+        - { name: n8n-worker }
+        - { name: identity }
+        - { name: mailpit }
+  test:
+    project-name: hipercare-test
+    config-path: [infra/compose/base.yaml, infra/compose/test.yaml]
+    env-file: env/test.env
+    services:
+      default: [postgres, rabbitmq, redis, object-storage]
+      available: *all-services
+  ci:
+    project-name: hipercare-ci
+    config-path: [infra/compose/base.yaml, infra/compose/ci.yaml]
+    env-file: env/ci.env
+    services:
+      default: [postgres, rabbitmq, redis, object-storage]
+      available: *all-services
+  staging:
+    project-name: hipercare-staging
+    config-path: [infra/compose/base.yaml, infra/compose/staging.yaml]
+    env-file: env/staging.env
+    services:
+      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker]
+      available: *all-services
+  production:
+    project-name: hipercare-production
+    config-path: [infra/compose/base.yaml, infra/compose/production.yaml]
+    env-file: env/production.env
+    services:
+      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker]
+      available: *all-services

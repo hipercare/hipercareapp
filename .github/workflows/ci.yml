@@ -1,0 +1,43 @@
+name: CI
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  typescript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0 }
+      - run: pnpm install
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { version: "0.8.22", enable-cache: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: uv sync --all-packages --all-groups
+      - run: uv run ruff check services scripts
+      - run: uv run ruff format --check services scripts
+      - run: uv run pytest
+      - run: uv run python scripts/validate-contracts.py
+      - run: scripts/check-openapi.sh
+      - run: uv run --package hipercare-core python services/core-api/manage.py makemigrations --check --dry-run
+      - run: python -m compileall -q services scripts
+
+  compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/compose-config.sh

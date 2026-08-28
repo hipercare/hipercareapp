@@ -1,0 +1,11 @@
+name: Restore drill record
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  instructions:
+    environment: restore-drill
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/restore-smoke-test.sh
+      - run: echo "Production backups must never be downloaded to this hosted runner. Execute in the approved isolated environment and attach the sanitized record."

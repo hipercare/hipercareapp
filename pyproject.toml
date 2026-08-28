@@ -1,0 +1,49 @@
+[project]
+name = "hipercare-workspace"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28,<0.29",
+  "jsonschema>=4.25,<5",
+  "mypy>=1.17,<2",
+  "pip-audit>=2.9,<3",
+  "pytest>=8.4,<9",
+  "pytest-cov>=6.2,<7",
+  "pytest-django>=4.11,<5",
+  "PyYAML>=6.0.2,<7",
+  "ruff>=0.12,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/core-api", "services/ai-service"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E501", "RUF012"]
+"**/tests/*.py" = ["S105", "S106"]
+"services/core-api/src/**/models.py" = ["RUF012"]
+"services/core-api/src/hipercare/common/views.py" = ["RUF012"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers -q"
+DJANGO_SETTINGS_MODULE = "hipercare_core.settings_test"
+testpaths = ["services/core-api/tests", "services/ai-service/tests"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+exclude = ["migrations"]

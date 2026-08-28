@@ -1,0 +1,68 @@
+{
+  "id": "hcExternalIntegrationV1",
+  "name": "HiPerCare external integration router v1 - disabled skeleton",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hipercare-external-integration-v1",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "36d55740-4484-40c6-b73e-270d092125ea",
+      "name": "Opaque job ingress - disabled",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a61361f0-b862-4dc9-b5d3-f6aed72c18e7"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"disabled\",\"event_id\":$json.body?.event_id ?? null}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "81f55dc8-ad0d-4664-b9ce-756def0463d6",
+      "name": "Fail closed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Opaque job ingress - disabled": {
+      "main": [
+        [
+          {
+            "node": "Fail closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "59d60704-a2bb-4501-a99c-f15ee2417398",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

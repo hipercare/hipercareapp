@@ -1,0 +1,65 @@
+services:
+  edge:
+    ports: ["127.0.0.1:3000:80"]
+    volumes:
+      - ./caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      target: development
+    command: ["pnpm", "--filter", "@hipercare/web", "dev"]
+    volumes:
+      - ../../apps/web/src:/workspace/apps/web/src
+      - ../../packages/api-client/src:/workspace/packages/api-client/src
+      - ../../packages/design-tokens/src:/workspace/packages/design-tokens/src
+
+  core-api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/core-api.Dockerfile
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      PYTHONPATH: /app/src
+    volumes: [../../services/core-api:/app]
+
+  celery-worker:
+    environment:
+      PYTHONPATH: /app/src
+    volumes: [../../services/core-api:/app]
+
+  celery-beat:
+    environment:
+      PYTHONPATH: /app/src
+    volumes: [../../services/core-api:/app]
+
+  flower:
+    environment:
+      PYTHONPATH: /app/src
+    volumes: [../../services/core-api:/app]
+    ports: ["127.0.0.1:5555:5555"]
+
+  ai-service:
+    build:
+      context: ../..
+      dockerfile: infra/docker/ai-service.Dockerfile
+    command: ["uvicorn", "hipercare_ai.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--no-access-log"]
+    environment:
+      PYTHONPATH: /app/src
+    volumes: [../../services/ai-service:/app]
+
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+
+  object-storage:
+    ports: ["127.0.0.1:9001:9001"]
+
+  n8n:
+    ports: ["127.0.0.1:5678:5678"]
+
+  identity:
+    ports: ["127.0.0.1:8081:8080"]
+
+  mailpit:
+    ports: ["127.0.0.1:8025:8025"]

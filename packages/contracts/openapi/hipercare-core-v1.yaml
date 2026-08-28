@@ -1,0 +1,459 @@
+openapi: 3.1.0
+info:
+  title: HiPerCare Core API
+  version: 1.0.0
+  description: Versioned API for authorized HiPerCare clients.
+paths:
+  /api/v1/document-processing-jobs/:
+    post:
+      operationId: document_processing_job_create
+      tags:
+      - jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentProcessingJobRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncJobResponse'
+          description: ''
+        '400':
+          description: Invalid or disabled request
+        '403':
+          description: Not authorized
+  /api/v1/health/:
+    get:
+      operationId: platform_health
+      tags:
+      - platform
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: ''
+  /api/v1/jobs/{job_id}/:
+    get:
+      operationId: async_job_retrieve
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - jobs
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncJobResponse'
+          description: ''
+        '404':
+          description: Not found
+  /api/v1/jobs/{job_id}/cancel/:
+    post:
+      operationId: async_job_cancel
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - jobs
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncJobResponse'
+          description: ''
+        '404':
+          description: Not found
+  /api/v1/jobs/{job_id}/retry/:
+    post:
+      operationId: async_job_retry
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - jobs
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsyncJobResponse'
+          description: ''
+        '400':
+          description: Job is not retryable
+        '404':
+          description: Not found
+  /api/v1/me/:
+    get:
+      operationId: current_user
+      tags:
+      - identity
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUserResponse'
+          description: ''
+  /api/v1/ready/:
+    get:
+      operationId: platform_readiness
+      tags:
+      - platform
+      security:
+      - {}
+      responses:
+        '200':
+          description: Dependencies ready
+        '503':
+          description: Not ready
+components:
+  schemas:
+    AsyncJobResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        job_type:
+          allOf:
+          - $ref: '#/components/schemas/JobTypeEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+        correlation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        attempt_count:
+          type: integer
+          readOnly: true
+        manual_retry_count:
+          type: integer
+          readOnly: true
+        error_classification:
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ErrorClassificationEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        error_code:
+          type: string
+          readOnly: true
+        output_reference:
+          type: string
+          readOnly: true
+        review_state:
+          allOf:
+          - $ref: '#/components/schemas/ReviewStateEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+        status_url:
+          type: string
+          readOnly: true
+      required:
+      - attempt_count
+      - correlation_id
+      - created_at
+      - error_classification
+      - error_code
+      - finished_at
+      - id
+      - job_type
+      - manual_retry_count
+      - output_reference
+      - progress
+      - review_state
+      - started_at
+      - state
+      - status_url
+      - updated_at
+    BlankEnum:
+      enum:
+      - ''
+    CapabilitiesEnum:
+      enum:
+      - patients.read
+      - encounters.outpatient
+      - encounters.inpatient
+      - scheduling
+      - clinical-documents
+      - orders
+      - results
+      - laboratory
+      - imaging
+      - nursing
+      - pharmacy
+      - billing
+      - ai.documentation
+      - ai.extraction
+      - ai.diagnostics
+      - external-ehr
+      - break-glass
+      - patient-portal
+      type: string
+      description: |-
+        * `patients.read` - Read patients
+        * `encounters.outpatient` - Outpatient encounters
+        * `encounters.inpatient` - Inpatient encounters
+        * `scheduling` - Scheduling
+        * `clinical-documents` - Clinical documents
+        * `orders` - Orders
+        * `results` - Results
+        * `laboratory` - Laboratory
+        * `imaging` - Imaging
+        * `nursing` - Nursing
+        * `pharmacy` - Pharmacy
+        * `billing` - Billing
+        * `ai.documentation` - AI documentation
+        * `ai.extraction` - AI extraction
+        * `ai.diagnostics` - AI diagnostics
+        * `external-ehr` - External EHR
+        * `break-glass` - Break glass
+        * `patient-portal` - Patient portal
+    CareSettingProfileEnum:
+      enum:
+      - solo
+      - clinic
+      - hospital_connected
+      - hospital_native
+      type: string
+      description: |-
+        * `solo` - Solo practice
+        * `clinic` - Clinic
+        * `hospital_connected` - Hospital connected
+        * `hospital_native` - Hospital native (future)
+    CurrentUserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipContext'
+      required:
+      - email
+      - id
+      - memberships
+    DeploymentModeEnum:
+      enum:
+      - native
+      - connected
+      type: string
+      description: |-
+        * `native` - HiPerCare Native
+        * `connected` - HiPerCare Connected
+    DocumentProcessingJobRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          maxLength: 200
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$
+        input_reference:
+          type: string
+          maxLength: 300
+          pattern: ^urn:hipercare:synthetic-document:[A-Za-z0-9][A-Za-z0-9._:-]{0,239}$
+      required:
+      - idempotency_key
+      - input_reference
+      - organization_id
+    ErrorClassificationEnum:
+      enum:
+      - transient
+      - permanent
+      type: string
+      description: |-
+        * `` - None
+        * `transient` - Transient
+        * `permanent` - Permanent
+    HealthResponse:
+      type: object
+      properties:
+        service:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        version:
+          type: string
+      required:
+      - service
+      - status
+      - version
+    JobTypeEnum:
+      enum:
+      - ai_draft_documentation_v1
+      - document_text_extraction_v1
+      type: string
+      description: |-
+        * `ai_draft_documentation_v1` - AI draft documentation v1
+        * `document_text_extraction_v1` - Document text extraction v1
+    MembershipContext:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        deployment_configured:
+          type: boolean
+        deployment_mode:
+          oneOf:
+          - $ref: '#/components/schemas/DeploymentModeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        care_setting_profile:
+          oneOf:
+          - $ref: '#/components/schemas/CareSettingProfileEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        repository_key:
+          type:
+          - string
+          - 'null'
+        jurisdiction_code:
+          type:
+          - string
+          - 'null'
+        country_pack_version:
+          type:
+          - string
+          - 'null'
+        configuration_version:
+          type:
+          - integer
+          - 'null'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilitiesEnum'
+      required:
+      - capabilities
+      - care_setting_profile
+      - configuration_version
+      - country_pack_version
+      - deployment_configured
+      - deployment_mode
+      - jurisdiction_code
+      - organization_id
+      - organization_name
+      - repository_key
+      - role
+    NullEnum:
+      type: 'null'
+    ReviewStateEnum:
+      enum:
+      - not_required
+      - pending
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `not_required` - Not required
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+    RoleEnum:
+      enum:
+      - physician
+      - nurse
+      - reviewer
+      - administrator
+      - patient
+      type: string
+      description: |-
+        * `physician` - Physician
+        * `nurse` - Nurse
+        * `reviewer` - Reviewer
+        * `administrator` - Administrator
+        * `patient` - Patient
+    StateEnum:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      - needs_review
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+        * `needs_review` - Needs review
+    StatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

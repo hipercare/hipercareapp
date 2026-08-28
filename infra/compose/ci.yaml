@@ -1,0 +1,15 @@
+services:
+  web:
+    build: { context: ../.., dockerfile: infra/docker/web.Dockerfile, target: production }
+  core-api:
+    build: { context: ../.., dockerfile: infra/docker/core-api.Dockerfile }
+  ai-service:
+    build: { context: ../.., dockerfile: infra/docker/ai-service.Dockerfile }
+  postgres:
+    tmpfs: [/var/lib/postgresql]
+  redis:
+    tmpfs: [/data]
+  object-storage:
+    tmpfs: [/data]
+  rabbitmq:
+    tmpfs: [/var/lib/rabbitmq]

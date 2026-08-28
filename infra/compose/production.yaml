@@ -1,0 +1,19 @@
+services:
+  edge:
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+  core-api:
+    read_only: true
+    tmpfs: [/tmp]
+  celery-worker:
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  ai-service:
+    read_only: true
+    tmpfs: [/tmp]
+  web:
+    read_only: true
+    tmpfs: [/tmp, /config/caddy, /data/caddy]

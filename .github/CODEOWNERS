@@ -1,0 +1,11 @@
+/apps/web/ @xmnlab/frontend
+/apps/mobile/ @xmnlab/frontend
+/services/core-api/ @xmnlab/backend
+/services/ai-service/ @xmnlab/clinical-ai
+/services/n8n/ @xmnlab/automation
+/packages/contracts/ @xmnlab/backend
+/infra/ @xmnlab/platform
+/docs/clinical-safety/ @xmnlab/clinical-ai
+/.github/ @xmnlab/platform
+/AGENTS.md @xmnlab/platform
+/PLAN.md @xmnlab/platform

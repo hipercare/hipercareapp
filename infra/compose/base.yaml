@@ -1,0 +1,333 @@
+x-django-environment: &django-environment
+  HIPERCARE_ENV: ${HIPERCARE_ENV:?Set HIPERCARE_ENV}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Inject DJANGO_SECRET_KEY}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:?Set DJANGO_CSRF_TRUSTED_ORIGINS}
+  HIPERCARE_DATABASE_URL: ${HIPERCARE_DATABASE_URL:-}
+  HIPERCARE_ALLOW_SYNTHETIC_FHIR: ${HIPERCARE_ALLOW_SYNTHETIC_FHIR:-false}
+  HIPERCARE_ENABLE_EXTERNAL_EHR: ${HIPERCARE_ENABLE_EXTERNAL_EHR:-false}
+  HIPERCARE_ALLOW_SYNTHETIC_WORKFLOW_ENQUEUE: ${HIPERCARE_ALLOW_SYNTHETIC_WORKFLOW_ENQUEUE:-false}
+  HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING: ${HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING:-false}
+  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Inject POSTGRES_PASSWORD}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-prefer}
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL:?Inject CELERY_BROKER_URL}
+
+services:
+  edge:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      core-api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+      CADDY_EMAIL: ${CADDY_EMAIL:?Set CADDY_EMAIL}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge, backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    image: ${HIPERCARE_WEB_IMAGE:?Set HIPERCARE_WEB_IMAGE}
+    restart: unless-stopped
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  core-api:
+    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    restart: unless-stopped
+    command: ["gunicorn", "hipercare_core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+    environment:
+      <<: *django-environment
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      AI_SERVICE_URL: http://ai-service:8001
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Inject AI_SERVICE_TOKEN}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [backend, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; request=urllib.request.Request('http://core-api:8000/api/v1/health/', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(request, timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  celery-worker:
+    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    restart: unless-stopped
+    command:
+      - celery
+      - -A
+      - hipercare_core
+      - worker
+      - --loglevel=INFO
+      - --queues=documents
+      - --hostname=documents@%h
+      - --concurrency=2
+    environment: *django-environment
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks: [backend, data]
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A hipercare_core inspect ping --destination \"documents@$$HOSTNAME\" --timeout=5"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  celery-beat:
+    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    profiles: [scheduled-tasks]
+    restart: unless-stopped
+    command:
+      - celery
+      - -A
+      - hipercare_core
+      - beat
+      - --loglevel=INFO
+      - --schedule=/tmp/celerybeat-schedule
+    environment: *django-environment
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    networks: [backend, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  flower:
+    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    profiles: [development-tools]
+    restart: unless-stopped
+    command: ["celery", "-A", "hipercare_core", "flower", "--address=0.0.0.0", "--port=5555"]
+    environment:
+      HIPERCARE_ENV: development
+      DJANGO_SECRET_KEY: flower-development-diagnostics-only
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:?Inject CELERY_BROKER_URL}
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    networks: [backend, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  ai-service:
+    image: ${HIPERCARE_AI_SERVICE_IMAGE:?Set HIPERCARE_AI_SERVICE_IMAGE}
+    restart: unless-stopped
+    command: ["uvicorn", "hipercare_ai.main:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    environment:
+      AI_ENVIRONMENT: ${AI_ENVIRONMENT:?Set AI_ENVIRONMENT}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Inject AI_SERVICE_TOKEN}
+      AI_MODEL_CALLS_ENABLED: ${AI_MODEL_CALLS_ENABLED:-false}
+      AI_APPROVED_USE_CASES: ${AI_APPROVED_USE_CASES:-}
+      AI_HIPERHEALTH_EXECUTION_ENABLED: ${AI_HIPERHEALTH_EXECUTION_ENABLED:-false}
+      AI_APPROVED_HIPERHEALTH_STAGES: ${AI_APPROVED_HIPERHEALTH_STAGES:-}
+      AI_APPROVED_PIPELINE_VERSIONS: ${AI_APPROVED_PIPELINE_VERSIONS:-}
+      OBJECT_STORAGE_ENDPOINT: http://object-storage:9000
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:?Set OBJECT_STORAGE_BUCKET}
+    depends_on:
+      object-storage-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks: [backend, data, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Inject POSTGRES_PASSWORD}
+      N8N_DB_NAME: ${N8N_DB_NAME:?Set N8N_DB_NAME}
+      N8N_DB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?Inject N8N_DB_PASSWORD}
+      IDENTITY_DB_NAME: ${IDENTITY_DB_NAME:?Set IDENTITY_DB_NAME}
+      IDENTITY_DB_USER: ${IDENTITY_DB_USER:?Set IDENTITY_DB_USER}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Inject IDENTITY_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Inject REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes: [redis_data:/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.3.5-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Inject RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:?Set RABBITMQ_DEFAULT_VHOST}
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  object-storage:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:?Inject OBJECT_STORAGE_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:?Inject OBJECT_STORAGE_ROOT_PASSWORD}
+    volumes: [object_storage_data:/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  object-storage-init:
+    image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mc alias set local http://object-storage:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        mc mb --ignore-existing "local/$$MINIO_BUCKET" &&
+        mc anonymous set none "local/$$MINIO_BUCKET"
+    environment:
+      MINIO_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:?Inject OBJECT_STORAGE_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:?Inject OBJECT_STORAGE_ROOT_PASSWORD}
+      MINIO_BUCKET: ${OBJECT_STORAGE_BUCKET:?Set OBJECT_STORAGE_BUCKET}
+    depends_on:
+      object-storage: { condition: service_healthy }
+    networks: [data]
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.34.6
+    restart: unless-stopped
+    environment: &n8n-environment
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
+      DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Inject N8N_DB_PASSWORD}
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Inject REDIS_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Inject N8N_ENCRYPTION_KEY}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:?Set N8N_EDITOR_BASE_URL}
+      N8N_DIAGNOSTICS_ENABLED: ${N8N_DIAGNOSTICS_ENABLED:-false}
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_SSRF_PROTECTION_ENABLED: "true"
+      N8N_SSRF_ALLOWED_HOSTNAMES: ai-service,core-api
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand","n8n-nodes-base.readWriteFile"]'
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    volumes: [n8n_data:/home/node/.n8n]
+    networks: [backend, data, egress]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5678/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  n8n-worker:
+    image: docker.n8n.io/n8nio/n8n:2.34.6
+    restart: unless-stopped
+    command: ["worker"]
+    environment: *n8n-environment
+    depends_on:
+      n8n: { condition: service_healthy }
+    volumes: [n8n_data:/home/node/.n8n]
+    networks: [backend, data, egress]
+
+  identity:
+    image: quay.io/keycloak/keycloak:26.4
+    profiles: [identity-local]
+    restart: unless-stopped
+    command: ["start-dev", "--health-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${IDENTITY_DB_NAME}
+      KC_DB_USERNAME: ${IDENTITY_DB_USER}
+      KC_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${IDENTITY_ADMIN_USER:-local-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${IDENTITY_ADMIN_PASSWORD:-local-admin-change-me}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend, data]
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: [development-tools]
+    restart: unless-stopped
+    networks: [backend]
+
+networks:
+  edge: {}
+  backend: { internal: true }
+  data: { internal: true }
+  egress: {}
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+  postgres_data: {}
+  redis_data: {}
+  rabbitmq_data: {}
+  object_storage_data: {}
+  n8n_data: {}

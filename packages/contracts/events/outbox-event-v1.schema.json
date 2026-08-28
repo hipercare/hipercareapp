@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hipercare.org/events/outbox-event-v1.schema.json",
+  "title": "HiPerCare outbox event envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "aggregate_type",
+    "aggregate_id",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^hipercare\\.[a-z0-9_.]+\\.v1$"
+    },
+    "aggregate_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "aggregate_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "description": "Opaque IDs and minimum-necessary workflow metadata only.",
+      "additionalProperties": false,
+      "properties": {
+        "correlation_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "object_reference": {
+          "type": "string"
+        },
+        "requested_action": {
+          "type": "string"
+        },
+        "workflow_version": {
+          "type": "string"
+        },
+        "stage_key": {
+          "type": "string"
+        },
+        "pipeline_version": {
+          "type": "string"
+        },
+        "callback_route": {
+          "type": "string",
+          "pattern": "^/internal/v1/workflow-jobs/[0-9a-f-]{36}/callbacks$"
+        }
+      },
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*_id$": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      }
+    }
+  }
+}

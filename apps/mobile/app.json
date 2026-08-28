@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "HiPerCare",
+    "slug": "hipercare",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "org.hipercare.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "org.hipercare.app"
+    },
+    "plugins": [],
+    "extra": {
+      "clinicalFeaturesEnabled": false
+    }
+  }
+}

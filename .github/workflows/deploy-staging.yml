@@ -1,0 +1,11 @@
+name: Deploy staging
+on: { workflow_dispatch: {} }
+permissions: { contents: read, packages: read }
+jobs:
+  gate:
+    environment: staging
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: test "${GITHUB_SHA}" != ""
+      - run: echo "Deployment must use digest-pinned images, migrate safely, preserve rollback, and follow docs/runbooks/deployment.md."
