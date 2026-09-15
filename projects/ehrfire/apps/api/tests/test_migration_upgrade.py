@@ -40,5 +40,9 @@ def test_source_rename_and_optional_field_upgrade_preserve_history():
         assert retained.resource_id == resource.pk
         assert retained.version == 1
         assert retained.profiles == []
+        assert retained.envelope == {}  # No invented authority/retention decisions.
+        assert retained.provenance == {}
+        assert retained.record_hash == ""
+        assert retained.previous_hash == ""
     finally:
         MigrationExecutor(connection).migrate(latest)

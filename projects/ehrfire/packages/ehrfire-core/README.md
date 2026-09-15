@@ -1,15 +1,27 @@
 # EHRFire Core
 
-Reusable Django applications for EHRFire.
+Reusable Apache-2.0 Django applications for EHRFire, without proprietary imports,
+frontends or an HTTP composition root.
 
-The current milestone implements tenant membership and a bounded FHIR R5
-resource kernel for synthetic `Patient`, `Encounter`, and `Observation`
-resources. It preserves immutable JSON history, selected derived search
-indexes, recursive tenant-local reference checks, logical-deletion tombstones,
-hashed create-idempotency records, payload-free transactional outbox events,
-and append-only access and mutation audit. It contains no HiPerCare imports or
-HTTP composition root and is not a complete FHIR server or production-ready
-EHRFire release. Outbox publication, official conformance, terminology, and
-production authorization remain outside this kernel.
+The synthetic-only Patient/Encounter/Observation kernel includes mandatory policy
+context, tenant/membership ceilings, immutable JSON versions, ETags, hashed create
+idempotency, deletion tombstones and selected search indexes. New versions retain
+versioned stewardship placeholders, policy evidence, immutable R5 Provenance
+snapshots and reference-resolution evidence. Access/mutation audit has an internal
+R5 AuditEvent representation and a tenant-local hash chain. These are not new
+FHIR endpoints, clinical signatures or complete conformance/security claims.
 
-License: Apache-2.0.
+An EHR-owned polling dispatcher adds fenced leases, bounded retries, dead letters,
+aggregate status and transactional consumer receipts. No transport is selected;
+there is no automatic broker/HTTP exposure or Pipeline task dependency. Event
+schemas are packaged under `ehrfire_core/schemas`. See the extraction-local
+[operations guide](../../docs/kernel-operations.md) for contracts and limitations.
+
+The bridge to static Patient/Observation projections requires accepted artifacts;
+it never uses diagnostic mode. Neither backend installs those artifacts. Clinical
+policy/Consent, official profiles/terminology, production roles/retention and
+live delivery remain unapproved. Default-deny authorization is unchanged.
+
+Additive migrations preserve retained labels/data. PostgreSQL guard SQL is
+maintained but has not been executed in the local diagnostic environment.
+Alternate-version SQLite tests are not declared-matrix/PostgreSQL acceptance.

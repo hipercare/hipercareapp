@@ -14,6 +14,17 @@ spec.loader.exec_module(checker)
 
 
 class M03Boundaries(unittest.TestCase):
+    def test_m04_storage_and_scope_imports_are_internal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "consumer.py"
+            for module in checker.KERNEL_INTERNALS:
+                for source in (
+                    f"from {module} import internal",
+                    f'importlib.import_module("{module}")',
+                ):
+                    path.write_text(source)
+                    self.assertIn(module, checker.imported_modules(path))
+
     def test_legacy_import_forms_are_detected(self):
         examples = [
             "from fhir.resources import R4B",

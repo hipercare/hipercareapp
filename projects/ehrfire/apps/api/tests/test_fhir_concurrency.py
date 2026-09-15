@@ -14,6 +14,9 @@ from ehrfire_core.fhir_store.services import (
     update_resource,
 )
 from ehrfire_core.tenancy.models import Tenant, TenantMembership
+from ehrfire_fhir_r5.registry import InvalidFHIRResource
+from test_kernel_evidence import kernel as kernel
+from test_kernel_evidence import observation
 
 
 @pytest.fixture(autouse=True)
@@ -146,3 +149,67 @@ def test_concurrent_updates_allow_only_one_expected_version() -> None:
     assert sorted(outcomes) == ["conflict", "updated:2"]
     assert FhirResourceVersion.objects.count() == 2
     assert FhirOutboxEvent.objects.count() == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_reference_and_delete_are_serialized(kernel):
+    require_postgresql()
+    kernel.create()
+    barrier = threading.Barrier(2)
+    results = queue.Queue()
+
+    def run(operation):
+        close_old_connections()
+        try:
+            barrier.wait(timeout=10)
+            operation()
+            results.put("committed")
+        except ResourceConflict, InvalidFHIRResource:
+            results.put("denied")
+        except Exception as exc:
+            results.put(exc)
+        finally:
+            close_old_connections()
+
+    threads = [
+        threading.Thread(target=run, args=(lambda: kernel.create(observation()),)),
+        threading.Thread(target=run, args=(kernel.delete,)),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=15)
+        assert not thread.is_alive()
+    outcomes = [results.get_nowait(), results.get_nowait()]
+    assert not any(isinstance(value, Exception) for value in outcomes)
+    assert sorted(outcomes) == ["committed", "denied"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_outbox_claim_has_one_owner(kernel):
+    from ehrfire_core.fhir_store.outbox import claim
+
+    require_postgresql()
+    kernel.create()
+    barrier = threading.Barrier(2)
+    results = queue.Queue()
+
+    def run():
+        close_old_connections()
+        try:
+            barrier.wait(timeout=10)
+            results.put(claim())
+        except Exception as exc:
+            results.put(exc)
+        finally:
+            close_old_connections()
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=15)
+        assert not thread.is_alive()
+    outcomes = [results.get_nowait(), results.get_nowait()]
+    assert not any(isinstance(value, Exception) for value in outcomes)
+    assert sum(value is not None for value in outcomes) == 1

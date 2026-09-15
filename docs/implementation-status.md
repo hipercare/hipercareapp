@@ -43,8 +43,9 @@ The bounded synthetic R5 kernel retains immutable JSON resource versions,
 content/profile hashes, hashed create idempotency, optimistic ETag updates and
 logical-deletion tombstones, selected token/string/date/reference search indexes,
 same-tenant/contained reference validation and payload-free audit/outbox rows.
-Only Patient, Encounter and Observation are supported. There is no publisher,
-full Provenance/AuditEvent implementation or conformance claim.
+Only Patient, Encounter and Observation are supported. M04 now adds an EHR-owned
+polling dispatcher (no transport selected), internal Provenance/AuditEvent evidence
+and policy-bound reference indexing. There is no conformance/production claim.
 
 Public core now owns authorization v1 contracts and repository enforcement:
 default denial, backend-error sanitization, mandatory context/action/tenant and
@@ -53,7 +54,8 @@ and transaction-bound access audit. No shipped backend permits clinical access.
 The test-only backend is excluded from wheels. Import checks forbid consumer
 chart ORM and cross-service EHR access; this is not a sandbox for hostile Python
 or raw SQL. Full obligations, Consent/grants, revocation races, policy-aware
-reference traversal and tamper-resistant database roles remain later work.
+clinical reference traversal and tamper-resistant database roles remain later work.
+M04 implements bounded local-reference decision checks and unverified PostgreSQL guard SQL.
 
 Source relocation preserves `emrfire_tenancy` / `emrfire_fhir_store`, existing
 Django migrations, table/constraint/index names and stored deletion identifiers.
@@ -108,6 +110,32 @@ pass 28 tests with two PostgreSQL skips. Official artifacts/fixtures/validator,
 accepted regeneration, actual upgrade and locked/PostgreSQL/standalone evidence
 remain open. M04 must integrate projections into existing authorized resource,
 history, audit and outbox transactions. No FHIR conformance or clinical claim follows.
+
+## M04 — transactional infrastructure advanced; milestone acceptance open
+
+New version envelopes retain source assertions and explicit unassessed stewardship
+fields, not invented authorship/Consent/retention policy. Internal R5 Provenance
+and AuditEvent snapshots link immutable version IDs. Version and per-tenant audit
+hash chains detect changes but need independent checkpoints to resist privileged
+rewrites. Legacy rows are not rewritten or retrospectively attested.
+
+The mandatory repository has transaction-local source/target policy decisions,
+final freshness checks, direct-write guards and strengthened import boundaries.
+Reference evidence is path/version-bound; active referring resources block target
+deletion, including retained sources without indexes. Search repair requires
+UPDATE permission/current ETag and commits its derived indexes/audit atomically.
+The accepted-input projection bridge is fail-closed and remains uninstalled.
+
+Resource event v1 is packaged/generated with compatibility checks. The EHR-owned
+polling dispatcher supports fenced leases, bounded retries, dead letters, aggregate
+health, missing-event detection and consumer-local transactional receipts. It is
+not a Pipeline Celery task or an enabled network integration. A reviewed transport,
+workload identity and actual end-to-end acceptance are still required.
+
+[Evidence and limitations](validation/m04-kernel.md) distinguish local diagnostics
+from unexecuted PostgreSQL guards/roles/races/recovery, official projection inputs,
+clinical/Consent policy, independent retention and live delivery. M04 remains
+**IN_PROGRESS**, and no retained database or Docker runtime was touched.
 
 ## Executed validation and blockers
 

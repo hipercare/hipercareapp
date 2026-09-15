@@ -17,7 +17,9 @@ No clinical workflow or model-backed feature is enabled.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
   The M03 Patient/Observation hybrid projections are diagnostic, uninstalled
-  artifacts, not an active chart or conformance claim.
+  artifacts, not an active chart or conformance claim. M04 adds policy-bound
+  evidence/reference/index and leased outbox infrastructure; no transport or
+  accepted projection app is enabled.
 - `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
 - `services/ehrfire`: private EHRFire composition, separate chart database.
 - `extensions/ehrfire_access`: intended-public deny-only backend; release license pending.
@@ -717,6 +719,40 @@ attribution, independent reuse and non-endorsement safeguards remain.
   evidence from the outstanding pinned, PostgreSQL, upgrade and conformance work.
 - Rationale: test reversible R5 mapping and safe boundaries now without inventing
   official artifacts, weakening clinical access or creating a second chart.
+
+### 2026-09-15 — M04 binds evidence and delivery to the EHR transaction
+
+- The existing default-deny repository now keeps source and target read/vread
+  decisions in a transaction-local scope, rechecks freshness and guards common
+  direct ORM writes. Consumer imports of storage/scope internals are prohibited.
+  This is not isolation from hostile Python/SQL or full Consent-race protection.
+- New versions retain versioned stewardship placeholders, internal R5 Provenance,
+  resolved-at-write reference evidence and chained hashes; audits have internal
+  R5 AuditEvent snapshots and tenant sequences. Unassessed clinical authorship,
+  custodian/steward, jurisdiction, authority/Consent, retention/hold and attestation
+  are not grants. Native performers/final status do not establish authors/signatures.
+- Active same-tenant references prevent target deletion, including legacy sources
+  without indexes. Historical resolutions are immutable evidence, never ongoing
+  access grants. Search reindexing requires UPDATE policy and an ETag, and is atomic.
+- Additive migrations preserve retained labels/data and leave historical evidence
+  explicitly unattested. PostgreSQL-only append/pointer/commit-evidence guards and
+  a read-only runtime-role checker are maintained, not locally verified. Owners,
+  superusers and TRUNCATE remain outside ORM/hash protection; separated runtime
+  roles and independently retained checkpoints are still required.
+- EHRFire owns a bounded polling outbox command and strict resource-event v1 schema,
+  with token-fenced leases, retry/dead letters and local transactional receipts.
+  No network transport is selected or Pipeline Celery imported. Delivery is
+  at-least-once when integrated; lost acknowledgements cause redelivery and receipts
+  are not chart authorization. Operator supervision/identity/alerts remain gates.
+- Static-projection integration rejects unavailable/unaccepted artifacts and never
+  selects diagnostic mode. Neither backend installs the generated app. Clinical
+  policy/Consent, terminology/profile and accepted projection/recovery evidence
+  remain open. No clinical/model/production/publication approval follows.
+- See `docs/validation/m04-kernel.md` and EHRFire's extraction-local operations
+  guide. Use Conda `hipercare`; skip Docker per user request without marking it
+  accepted. No retained database migration or data deletion was executed.
+- Rationale: deliver testable synthetic transaction/replay infrastructure while
+  separating actual source delivery from missing clinical, runtime and policy proof.
 
 ## Adding Future Decisions
 

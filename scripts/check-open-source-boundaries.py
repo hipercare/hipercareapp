@@ -10,6 +10,14 @@ ROOT = Path(__file__).resolve().parents[1]
 EHRFIRE_ROOT = ROOT / "projects" / "ehrfire"
 ACCESS_ROOT = ROOT / "extensions" / "ehrfire_access"
 GENERATOR_ROOT = ROOT / "packages" / "pydantic-djmodel"
+KERNEL_INTERNALS = (
+    "ehrfire_core.fhir_store.models",
+    "ehrfire_core.fhir_store.integrity",
+    "ehrfire_core.fhir_store.references",
+    "ehrfire_core.fhir_store.projections",
+    "ehrfire_core.fhir_store.outbox",
+    "ehrfire_core.authorization.scope",
+)
 
 
 def imported_modules(path: Path) -> set[str]:
@@ -135,6 +143,13 @@ def main() -> int:
             ("hipercare", "hipercare_core", "ehrfire_core.fhir_store.models"),
         )
     )
+    for root in (
+        ACCESS_ROOT,
+        ROOT / "extensions" / "hipercare_access_policies",
+        ROOT / "services" / "ehrfire" / "src",
+        EHRFIRE_ROOT / "apps" / "api" / "src",
+    ):
+        failures.extend(check_imports(root, KERNEL_INTERNALS))
     for root in (EHRFIRE_ROOT, ACCESS_ROOT):
         failures.extend(
             check_imports(root, ("fhir.resources.R4", "fhir.resources.R4B", "fhir.resources.STU3"))

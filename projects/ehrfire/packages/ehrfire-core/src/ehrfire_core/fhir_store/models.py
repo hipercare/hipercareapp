@@ -6,6 +6,7 @@ import uuid
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 from ehrfire_fhir_r5 import content_hash, validate_resource
 from ehrfire_fhir_r5.registry import profile_canonicals
 
@@ -17,6 +18,29 @@ fhir_id_validator = RegexValidator(
     message="FHIR logical ids may contain letters, numbers, hyphens, and periods",
 )
 DELETION_CONTENT_HASH = hashlib.sha256(b"emrfire.fhir.deleted.v1").hexdigest()
+
+
+def require_tenant_scope(tenant_id, *, write=False):
+    from ehrfire_core.authorization import Action
+    from ehrfire_core.authorization.enforcement import AccessDenied
+    from ehrfire_core.authorization.scope import current_scope
+
+    request = current_scope().decision.request
+    if request.tenant_id != tenant_id or (
+        write and request.action not in {Action.CREATE, Action.UPDATE, Action.DELETE}
+    ):
+        raise AccessDenied()
+
+
+class ResourceQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise TypeError("Resource changes require the authorized repository")
+
+    def delete(self):
+        raise TypeError("Resources require logical deletion")
+
+    def bulk_create(self, *args, **kwargs):
+        raise TypeError("Resources require the authorized repository")
 
 
 class FhirResource(UUIDTimeStampedModel):
@@ -32,6 +56,7 @@ class FhirResource(UUIDTimeStampedModel):
     logical_id = models.CharField(max_length=64, validators=[fhir_id_validator])
     current_version = models.PositiveBigIntegerField(default=0)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    objects = ResourceQuerySet.as_manager()
 
     class Meta:
         constraints = [
@@ -51,11 +76,18 @@ class FhirResource(UUIDTimeStampedModel):
         ]
 
     def save(self, *args: object, **kwargs: object) -> None:
+        require_tenant_scope(self.tenant_id, write=True)
         self.full_clean(validate_unique=False, validate_constraints=False)
         super().save(*args, **kwargs)
 
+    def delete(self, *args, **kwargs):
+        raise TypeError("Resources require logical deletion")
+
 
 class ImmutableVersionQuerySet(models.QuerySet["FhirResourceVersion"]):
+    def bulk_create(self, *args, **kwargs):
+        raise TypeError("Evidence requires the authorized repository")
+
     def update(self, **kwargs: object) -> int:
         raise TypeError("FHIR resource versions are append-only")
 
@@ -77,10 +109,16 @@ class FhirResourceVersion(models.Model):
     is_deleted = models.BooleanField(default=False)
     profiles = models.JSONField(default=list, blank=True)
     content_hash = models.CharField(max_length=64)
-    recorded_at = models.DateTimeField(auto_now_add=True)
+    recorded_at = models.DateTimeField(default=timezone.now, editable=False)
     actor_reference = models.CharField(max_length=200, blank=True)
     request_id = models.UUIDField(default=uuid.uuid4, editable=False)
     provenance_reference = models.CharField(max_length=200, blank=True)
+
+    # Empty values on retained rows mean legacy/unattested, not approved metadata.
+    envelope = models.JSONField(default=dict, blank=True)
+    provenance = models.JSONField(default=dict, blank=True)
+    previous_hash = models.CharField(max_length=64, blank=True)
+    record_hash = models.CharField(max_length=64, blank=True)
 
     objects = ImmutableVersionQuerySet.as_manager()
 
@@ -109,6 +147,7 @@ class FhirResourceVersion(models.Model):
     def save(self, *args: object, **kwargs: object) -> None:
         if not self._state.adding:
             raise TypeError("FHIR resource versions are append-only")
+        require_tenant_scope(self.resource.tenant_id, write=True)
         self.full_clean()
         super().save(*args, **kwargs)
 
@@ -151,6 +190,9 @@ class FhirResourceVersion(models.Model):
 
 
 class FhirAuditEventQuerySet(models.QuerySet["FhirAuditEvent"]):
+    def bulk_create(self, *args, **kwargs):
+        raise TypeError("Audit requires the authorized repository")
+
     def update(self, **kwargs: object) -> int:
         raise TypeError("FHIR audit events are append-only")
 
@@ -166,6 +208,7 @@ class FhirAuditEvent(models.Model):
         HISTORY = "history", "History"
         READ = "read", "Read"
         SEARCH = "search", "Search"
+        REINDEX = "reindex", "Rebuild derived search indexes"
         UPDATE = "update", "Update"
         VREAD = "vread", "Version read"
         DELETE = "delete", "Delete"
@@ -184,7 +227,13 @@ class FhirAuditEvent(models.Model):
     )
     actor_reference = models.CharField(max_length=200, blank=True)
     request_id = models.UUIDField(default=uuid.uuid4, editable=False)
-    recorded_at = models.DateTimeField(auto_now_add=True)
+    recorded_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    sequence = models.PositiveBigIntegerField(default=0)
+    policy = models.JSONField(default=dict, blank=True)
+    fhir = models.JSONField(default=dict, blank=True)
+    previous_hash = models.CharField(max_length=64, blank=True)
+    record_hash = models.CharField(max_length=64, blank=True)
 
     objects = FhirAuditEventQuerySet.as_manager()
 
@@ -193,7 +242,12 @@ class FhirAuditEvent(models.Model):
             models.CheckConstraint(
                 condition=models.Q(resource_type__in=FhirResource.ResourceType.values),
                 name="emrfire_fhir_audit_type_valid",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["tenant", "sequence"],
+                condition=models.Q(sequence__gt=0),
+                name="ehrfire_audit_sequence_uniq",
+            ),
         ]
         indexes = [
             models.Index(fields=["tenant", "recorded_at"], name="emrfire_fhir_audit_tenant_idx"),
@@ -206,6 +260,7 @@ class FhirAuditEvent(models.Model):
     def save(self, *args: object, **kwargs: object) -> None:
         if not self._state.adding:
             raise TypeError("FHIR audit events are append-only")
+        require_tenant_scope(self.tenant_id)
         self.full_clean()
         super().save(*args, **kwargs)
 
@@ -239,7 +294,17 @@ class FhirAuditEvent(models.Model):
 
 
 class FhirOutboxEventQuerySet(models.QuerySet["FhirOutboxEvent"]):
-    mutable_fields = frozenset({"attempts", "last_error", "published_at"})
+    mutable_fields = frozenset(
+        {
+            "attempts",
+            "last_error",
+            "published_at",
+            "lease_token",
+            "lease_until",
+            "next_attempt_at",
+            "dead_lettered_at",
+        }
+    )
 
     def update(self, **kwargs: object) -> int:
         if not set(kwargs).issubset(self.mutable_fields):
@@ -275,6 +340,10 @@ class FhirOutboxEvent(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     attempts = models.PositiveIntegerField(default=0)
     last_error = models.CharField(max_length=200, blank=True)
+    lease_token = models.UUIDField(null=True, blank=True, editable=False)
+    lease_until = models.DateTimeField(null=True, blank=True)
+    next_attempt_at = models.DateTimeField(default=timezone.now)
+    dead_lettered_at = models.DateTimeField(null=True, blank=True)
 
     objects = FhirOutboxEventQuerySet.as_manager()
 
@@ -296,7 +365,9 @@ class FhirOutboxEvent(models.Model):
         return self.__class__.__name__
 
     def save(self, *args: object, **kwargs: object) -> None:
-        if not self._state.adding:
+        if self._state.adding:
+            require_tenant_scope(self.tenant_id, write=True)
+        else:
             original = (
                 type(self)
                 .objects.only("tenant_id", "resource_id", "version_id", "event_type", "occurred_at")
@@ -338,6 +409,9 @@ class FhirOutboxEvent(models.Model):
 
 
 class ImmutableIdempotencyQuerySet(models.QuerySet["FhirIdempotencyRecord"]):
+    def bulk_create(self, *args, **kwargs):
+        raise TypeError("Idempotency evidence requires its owning transaction")
+
     def update(self, **kwargs: object) -> int:
         raise TypeError("FHIR idempotency records are append-only")
 
@@ -388,6 +462,7 @@ class FhirIdempotencyRecord(models.Model):
     def save(self, *args: object, **kwargs: object) -> None:
         if not self._state.adding:
             raise TypeError("FHIR idempotency records are append-only")
+        require_tenant_scope(self.tenant_id, write=True)
         self.full_clean()
         super().save(*args, **kwargs)
 
@@ -470,3 +545,90 @@ class FhirSearchDate(models.Model):
 
     def __str__(self) -> str:
         return self.__class__.__name__
+
+
+class FhirReferenceIndex(models.Model):
+    """Immutable resolution evidence at source-version acceptance, never a grant."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.PROTECT, related_name="references"
+    )
+    source_path = models.CharField(max_length=1000)
+    original = models.JSONField()
+    form = models.CharField(max_length=32)
+    target_type = models.CharField(max_length=64, blank=True)
+    target_logical_id = models.CharField(max_length=64, blank=True)
+    target_version = models.CharField(max_length=64, blank=True)
+    canonical_url = models.TextField(blank=True)
+    resolution = models.CharField(max_length=32)
+    resolved_version = models.ForeignKey(
+        FhirResourceVersion,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="incoming_references",
+    )
+
+    objects = ImmutableVersionQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["version", "source_path"], name="ehrfire_reference_path_uniq"
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["target_type", "target_logical_id"], name="ehrfire_reference_target_idx"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("Reference resolution evidence is append-only")
+        require_tenant_scope(self.version.resource.tenant_id, write=True)
+        if (
+            self.resolved_version_id
+            and self.resolved_version.resource.tenant_id != self.version.resource.tenant_id
+        ):
+            raise ValidationError("Reference tenant mismatch")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Reference resolution evidence is append-only")
+
+
+class FhirEventReceipt(models.Model):
+    """Idempotent local consumer commit. Network side effects need their own outbox."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    consumer = models.CharField(max_length=80)
+    event_id = models.UUIDField()
+    tenant_id = models.UUIDField()
+    envelope_hash = models.CharField(max_length=64)
+    received_at = models.DateTimeField(default=timezone.now, editable=False)
+    objects = ImmutableIdempotencyQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["consumer", "event_id"], name="ehrfire_event_receipt_uniq"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("Event receipts are append-only")
+        self.full_clean(validate_unique=False, validate_constraints=False)
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Event receipts are append-only")

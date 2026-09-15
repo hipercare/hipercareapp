@@ -138,6 +138,10 @@ REST_FRAMEWORK = {
 
 # Clinical access remains denied without an explicit deployment backend.
 EHRFIRE_AUTHORIZATION_BACKEND = os.getenv("EHRFIRE_AUTHORIZATION_BACKEND", "")
+# Private compositions may override only after input/transport acceptance. These
+# are intentionally not environment toggles or production activation approvals.
+EHRFIRE_PROJECTIONS_ENABLED = False
+EHRFIRE_EVENT_TRANSPORT = ""
 CSRF_TRUSTED_ORIGINS = [
     value.strip()
     for value in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",")

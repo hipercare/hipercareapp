@@ -21,6 +21,15 @@ from ehrfire_fhir_r5.registry import InvalidFHIRResource, profile_canonicals
 
 from ehrfire_core.authorization import Action, QueryConstraint
 from ehrfire_core.authorization.repository import protected
+from ehrfire_core.authorization.scope import current_scope
+from ehrfire_core.fhir_store.integrity import (
+    GENESIS,
+    audit_digest,
+    audit_resource,
+    policy_evidence,
+    seal_version,
+    verify_version,
+)
 from ehrfire_core.fhir_store.models import (
     DELETION_CONTENT_HASH,
     FhirAuditEvent,
@@ -33,6 +42,7 @@ from ehrfire_core.fhir_store.models import (
     FhirSearchString,
     FhirSearchToken,
 )
+from ehrfire_core.fhir_store.references import ensure_no_incoming, index_references, resolve
 from ehrfire_core.tenancy.models import Tenant
 
 SUPPORTED_SEARCH_PARAMETERS: dict[str, frozenset[str]] = {
@@ -119,20 +129,6 @@ def _index_version(version: FhirResourceVersion) -> None:
             )
 
 
-def _reference_values(value: object) -> list[str]:
-    references: list[str] = []
-    if isinstance(value, Mapping):
-        reference = value.get("reference")
-        if isinstance(reference, str) and reference:
-            references.append(reference)
-        for nested in value.values():
-            references.extend(_reference_values(nested))
-    elif isinstance(value, list):
-        for nested in value:
-            references.extend(_reference_values(nested))
-    return references
-
-
 def _contained_ids(payload: Mapping[str, Any]) -> set[str]:
     contained = payload.get("contained", [])
     if not isinstance(contained, list):
@@ -148,45 +144,6 @@ def _contained_ids(payload: Mapping[str, Any]) -> set[str]:
             raise InvalidFHIRResource("Contained resource ids must be unique")
         identifiers.add(logical_id)
     return identifiers
-
-
-def _validate_local_references(
-    tenant: Tenant,
-    payload: Mapping[str, Any],
-    *,
-    self_reference: tuple[str, str] | None = None,
-) -> None:
-    contained_ids = _contained_ids(payload)
-    for value in _reference_values(payload):
-        if value.startswith("#"):
-            if value[1:] not in contained_ids:
-                raise InvalidFHIRResource("Contained reference is unavailable")
-            continue
-        matched = LOCAL_REFERENCE_PATTERN.fullmatch(value)
-        if matched is None:
-            raise InvalidFHIRResource(
-                "External or unsupported references are not enabled for this repository"
-            )
-        target = (matched.group("resource_type"), matched.group("logical_id"))
-        requested_version = matched.group("version")
-        if target == self_reference and requested_version is None:
-            continue
-        reference = FhirResource.objects.filter(
-            tenant=tenant,
-            resource_type=target[0],
-            logical_id=target[1],
-            deleted_at__isnull=True,
-        ).first()
-        if reference is None:
-            raise InvalidFHIRResource("Referenced resource is unavailable")
-        if (
-            requested_version is not None
-            and not reference.versions.filter(
-                version=int(requested_version),
-                is_deleted=False,
-            ).exists()
-        ):
-            raise InvalidFHIRResource("Referenced resource version is unavailable")
 
 
 def _record_outbox_event(
@@ -210,10 +167,11 @@ def _append_version(
     actor: object | None,
     request_id: uuid.UUID | None,
     provenance_reference: str,
+    resolutions: list,
 ) -> FhirResourceVersion:
     next_version = resource.current_version + 1
     effective_request_id = request_id or uuid.uuid4()
-    version = FhirResourceVersion.objects.create(
+    version = FhirResourceVersion(
         resource=resource,
         version=next_version,
         payload=dict(payload),
@@ -223,6 +181,9 @@ def _append_version(
         request_id=effective_request_id,
         provenance_reference=provenance_reference,
     )
+    seal_version(version, resolutions)
+    version.save(force_insert=True)
+    index_references(version, resolutions)
     _index_version(version)
     resource.current_version = next_version
     resource.save(update_fields=["current_version", "updated_at"])
@@ -258,7 +219,19 @@ def record_audit_event(
     request_id: uuid.UUID | None = None,
 ) -> FhirAuditEvent:
     """Append an audit event without copying clinical payload content."""
-    return FhirAuditEvent.objects.create(
+    scope = current_scope()
+    if scope.decision.request.tenant_id != tenant.pk:
+        from ehrfire_core.authorization.enforcement import AccessDenied
+
+        raise AccessDenied()
+    previous = (
+        FhirAuditEvent.objects.filter(tenant=tenant, sequence__gt=0).order_by("-sequence").first()
+    )
+    if previous is not None and audit_digest(previous) != previous.record_hash:
+        from ehrfire_core.fhir_store.integrity import IntegrityFailure
+
+        raise IntegrityFailure()
+    event = FhirAuditEvent(
         tenant=tenant,
         action=action,
         resource_type=resource_type,
@@ -266,7 +239,14 @@ def record_audit_event(
         version=version,
         actor_reference=_actor_reference(actor),
         request_id=request_id or uuid.uuid4(),
+        sequence=previous.sequence + 1 if previous is not None else 1,
+        previous_hash=previous.record_hash if previous is not None else GENESIS,
+        policy=policy_evidence(),
     )
+    event.fhir = audit_resource(event)
+    event.record_hash = audit_digest(event)
+    event.save(force_insert=True)
+    return event
 
 
 @protected(Action.CREATE)
@@ -281,6 +261,8 @@ def create_resource(
     provenance_reference: str = "",
 ) -> CreateResourceResult:
     """Idempotently create the first immutable version of a supported resource."""
+    if provenance_reference:
+        raise InvalidFHIRResource("External provenance assertions are not enabled")
     if IDEMPOTENCY_KEY_PATTERN.fullmatch(idempotency_key) is None:
         raise InvalidFHIRResource("Idempotency-Key must be 8-128 safe ASCII characters")
     key_hash = hashlib.sha256(idempotency_key.encode()).hexdigest()
@@ -307,6 +289,7 @@ def create_resource(
                 or existing.request_hash != request_hash
             ):
                 raise ResourceConflict("Idempotency-Key was already used for another request")
+            verify_version(existing.version)
             record_audit_event(
                 tenant=locked_tenant,
                 action=FhirAuditEvent.Action.CREATE,
@@ -320,7 +303,7 @@ def create_resource(
         logical_id, prepared = _prepare_payload(
             payload, resource_type=resource_type, logical_id=None
         )
-        _validate_local_references(
+        resolutions = resolve(
             locked_tenant,
             prepared,
             self_reference=(resource_type, logical_id),
@@ -339,6 +322,7 @@ def create_resource(
             actor=actor,
             request_id=request_id,
             provenance_reference=provenance_reference,
+            resolutions=resolutions,
         )
         FhirIdempotencyRecord.objects.create(
             tenant=locked_tenant,
@@ -364,6 +348,8 @@ def update_resource(
     provenance_reference: str = "",
 ) -> FhirResourceVersion:
     """Append a resource version under an optimistic-concurrency lock."""
+    if provenance_reference:
+        raise InvalidFHIRResource("External provenance assertions are not enabled")
     _, prepared = _prepare_payload(payload, resource_type=resource_type, logical_id=logical_id)
     with transaction.atomic():
         try:
@@ -377,7 +363,7 @@ def update_resource(
             raise ResourceNotFound("FHIR resource was not found") from exc
         if resource.current_version != expected_version:
             raise ResourceConflict("FHIR resource version does not match If-Match")
-        _validate_local_references(
+        resolutions = resolve(
             tenant,
             prepared,
             self_reference=(resource_type, logical_id),
@@ -388,6 +374,7 @@ def update_resource(
             actor=actor,
             request_id=request_id,
             provenance_reference=provenance_reference,
+            resolutions=resolutions,
         )
 
 
@@ -425,9 +412,10 @@ def delete_resource(
             )
             return version
 
+        ensure_no_incoming(resource)
         effective_request_id = request_id or uuid.uuid4()
         next_version = resource.current_version + 1
-        version = FhirResourceVersion.objects.create(
+        version = FhirResourceVersion(
             resource=resource,
             version=next_version,
             payload=None,
@@ -437,6 +425,8 @@ def delete_resource(
             actor_reference=_actor_reference(actor),
             request_id=effective_request_id,
         )
+        seal_version(version)
+        version.save(force_insert=True)
         resource.current_version = next_version
         resource.deleted_at = timezone.now()
         resource.save(update_fields=["current_version", "deleted_at", "updated_at"])
@@ -532,6 +522,8 @@ def search_resources(
     for parameter, value in sorted(parameters.items()):
         if not value:
             raise UnsupportedSearch("Search values cannot be empty")
+        if "," in value or "$" in value:
+            raise UnsupportedSearch("OR and composite search are not enabled")
         if parameter in {"identifier", "code"}:
             system, separator, code = value.partition("|")
             if not separator:
@@ -543,7 +535,7 @@ def search_resources(
                 parameter=parameter,
                 code=code,
             )
-            if system:
+            if separator:
                 matches = matches.filter(system=system)
         elif parameter == "name":
             from ehrfire_fhir_r5.search import normalize_string
@@ -553,11 +545,21 @@ def search_resources(
                 value__startswith=normalize_string(value),
             )
         elif parameter == "subject":
+            match = LOCAL_REFERENCE_PATTERN.fullmatch(value)
+            if match is None:
+                raise UnsupportedSearch("Only local references are searchable")
+            current_scope().reference(
+                match["resource_type"],
+                match["logical_id"],
+                int(match["version"]) if match["version"] else None,
+            )
             matches = _current_index_query(FhirSearchReference, tenant, resource_type).filter(
                 parameter=parameter,
                 reference=value,
             )
         elif parameter == "date":
+            if re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2}(?:T[0-9:.+Z-]+)?)?)?", value) is None:
+                raise UnsupportedSearch("Only exact stored date lexemes are supported")
             matches = _current_index_query(FhirSearchDate, tenant, resource_type).filter(
                 parameter=parameter,
                 start_value=value,
@@ -574,3 +576,44 @@ def search_resources(
         .select_related("resource")
         .order_by("resource__logical_id")[:limit]
     )
+
+
+@protected(Action.UPDATE)
+def rebuild_search_indexes(
+    *,
+    tenant: Tenant,
+    resource_type: str,
+    logical_id: str,
+    expected_version: int,
+    actor: object | None = None,
+    request_id: uuid.UUID | None = None,
+) -> FhirResourceVersion:
+    """Explicit policy/ETag-bound repair of current derived indexes, not history."""
+    resource = (
+        FhirResource.objects.select_for_update()
+        .filter(
+            tenant=tenant,
+            resource_type=resource_type,
+            logical_id=logical_id,
+        )
+        .first()
+    )
+    if resource is None:
+        raise ResourceNotFound("FHIR resource was not found")
+    if resource.current_version != expected_version:
+        raise ResourceConflict("FHIR resource version does not match If-Match")
+    version = resource.versions.get(version=resource.current_version)
+    verify_version(version)
+    for model in (FhirSearchToken, FhirSearchString, FhirSearchReference, FhirSearchDate):
+        model.objects.filter(version=version).delete()
+    if not version.is_deleted:
+        _index_version(version)
+    record_audit_event(
+        tenant=tenant,
+        action=FhirAuditEvent.Action.REINDEX,
+        resource_type=resource_type,
+        version=version,
+        actor=actor,
+        request_id=request_id,
+    )
+    return version

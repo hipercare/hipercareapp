@@ -18,7 +18,10 @@ Current scope:
 - Tenant-bound, immutable resource history in PostgreSQL-compatible JSON fields.
 - Explicit derived indexes for the first Patient, Encounter, and Observation searches.
 - Replay-safe creates, optimistic updates/deletes, deletion tombstones, recursive
-  local-reference validation, and content-free transactional outbox records.
+  policy-aware local-reference indexing, and content-free transactional outbox records.
+- Versioned evidence/Provenance, chained access audit and an EHR-owned leased
+  polling dispatcher (no delivery transport selected). See
+  [kernel operations](docs/kernel-operations.md).
 - No frontend or Node dependency. The retained shell lives at `apps/ehrfire-web`.
 - Default-deny authorization and allowlisted `/healthz`, `/readyz` and R5 metadata.
 - Synthetic data only.
