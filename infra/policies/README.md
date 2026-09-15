@@ -6,7 +6,7 @@ fail closed and must not duplicate clinical authorization rules owned and tested
 
 Release policy must also verify the exact third-party service register, immutable image digests,
 required notices/source offers, and recorded license approval. Container isolation alone is not a
-license determination. HiperHealth belongs only in the private AI image; n8n workflows must not
+license determination. HiperHealth belongs only in the restricted AI worker image; n8n workflows must not
 install Python packages or execute HiperHealth themselves. Celery is a reviewed in-process BSD
 dependency; RabbitMQ is an unmodified private service and must remain an identifier-only delivery
 boundary rather than a result or clinical-content store.

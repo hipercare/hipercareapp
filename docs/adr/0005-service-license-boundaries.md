@@ -32,7 +32,7 @@ license conclusion. Engineering maintains the register in
 
 Permissively licensed libraries may be used in process after dependency, provenance, notice, security,
 and compatibility review. HiperHealth 0.7.0 is the initial example: it is an open-source BSD-3-Clause
-library loaded only by the private HiPerCare AI service. HiPerCare remains the proprietary product and
+library loaded only by the restricted HiPerCare AI worker. HiPerCare remains the proprietary product and
 must not be renamed or represented as HiperHealth.
 
 ADR 0009 applies this policy to Celery 5.6.3 as an in-process BSD-3-Clause dependency and RabbitMQ

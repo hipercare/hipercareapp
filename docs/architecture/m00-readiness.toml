@@ -1,0 +1,84 @@
+# Full-scope approval tracker: deferred clinical/release tasks do not block synthetic MVP work.
+# Engineering evidence is not accountable clinical/legal approval.
+schema_version = "1.0.0"
+milestone = "M00"
+
+[[tasks]]
+id = "M00-T01"
+status = "DONE"
+evidence = ["PLAN.md", "docs/implementation-status.md"]
+
+[[tasks]]
+id = "M00-T02"
+status = "DONE"
+evidence = ["packages/pydantic-djmodel/UPSTREAM.md", "projects/ehrfire/packages/fhir-r5/fhir-package-lock.json"]
+
+[[tasks]]
+id = "M00-T03"
+status = "DONE"
+evidence = ["docs/adr/0012-ehrfire-packages-and-two-backend-composition.md", "docs/adr/0013-latest-compatible-dependency-policy.md", "docs/architecture/ehrfire-migration.md"]
+
+[[tasks]]
+id = "M00-T04"
+status = "DEFERRED"
+evidence = ["docs/architecture/clinical-scope-gates.md"]
+
+[[tasks]]
+id = "M00-T05"
+status = "DEFERRED"
+evidence = ["docs/architecture/authorization-v1.md", "docs/architecture/clinical-scope-gates.md"]
+
+[[tasks]]
+id = "M00-T06"
+status = "DEFERRED"
+evidence = ["docs/architecture/clinical-scope-gates.md", "docs/adr/0010-r5-open-source-emr-and-single-django-backend.md"]
+
+[[tasks]]
+id = "M00-T07"
+status = "DEFERRED"
+evidence = ["docs/architecture/authorization-v1.md"]
+
+[[tasks]]
+id = "M00-T08"
+status = "DEFERRED"
+evidence = ["docs/architecture/ehrfire-migration.md", "docs/architecture/clinical-scope-gates.md", "docs/clinical-safety/open-decisions.md"]
+
+[[tasks]]
+id = "M00-T09"
+status = "DONE"
+evidence = ["docs/threat-models/foundation.md", "docs/data-flows/foundation.md", "docs/clinical-safety/hazard-log.md"]
+
+[[tasks]]
+id = "M00-T10"
+status = "DONE"
+evidence = ["AGENTS.md", "PLAN.md", "README.md", "docs/implementation-status.md", "docs/compliance/third-party-service-register.md", "docs/runbooks/deployment.md"]
+
+[approvals.workflow]
+status = "PENDING"
+reviewer = ""
+evidence = ""
+
+[approvals.patient_policy]
+status = "PENDING"
+reviewer = ""
+evidence = ""
+
+[approvals.conformance]
+status = "PENDING"
+reviewer = ""
+evidence = ""
+
+[approvals.authorization]
+status = "PENDING"
+reviewer = ""
+evidence = ""
+
+[approvals.publication]
+status = "PENDING"
+reviewer = ""
+evidence = ""
+
+[approvals.launch]
+status = "PENDING"
+reviewer = ""
+evidence = ""

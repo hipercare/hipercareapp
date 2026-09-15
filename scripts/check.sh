@@ -3,16 +3,38 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
+mkdir -p .cache
+export TMPDIR="$ROOT/.cache"
+
+python3 scripts/check-m00-readiness.py
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+python3 scripts/validate-publication.py
+python3 scripts/check-open-source-boundaries.py
 
 pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-uv run ruff check services scripts
-uv run ruff format --check services scripts
+uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire extensions
+uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
 uv run pytest
+uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
+uv run --package hipercare-ehrfire pytest -c projects/ehrfire/apps/api/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
+uv run --package pydantic-djmodel --group test python -c "import hypothesis"
+uv run --package pydantic-djmodel --group test pytest \
+  -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+uv run --package ehrfire-fhir-r5 --group test pytest \
+  -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+uv run --package ehrfire-fhir-r5 --extra generation python projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check
+uv run --package ehrfire-api pytest \
+  -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
 uv run python scripts/validate-contracts.py
 uv run python scripts/validate-n8n-workflows.py
+uv run python scripts/check-open-source-boundaries.py
+uv run python scripts/check-ehrfire-extraction.py
+uv run python scripts/validate-fhir-package-lock.py
 scripts/check-openapi.sh
-uv run --package hipercare-core python services/core-api/manage.py makemigrations --check --dry-run
+uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
+uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run

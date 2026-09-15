@@ -1,6 +1,6 @@
 # ADR 0006: HiperHealth execution boundary
 
-- Status: Accepted for the disabled foundation
+- Status: Superseded by ADR 0010; dependency and safety isolation remain, but a restricted Celery worker replaces FastAPI
 - Date: 2026-08-18
 
 ## Context

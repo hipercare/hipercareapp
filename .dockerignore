@@ -11,3 +11,8 @@
 env/*.env
 .env
 PLAN.md
+
+.cache
+**/.env
+**/*.sqlite3
+**/*.sqlite3-journal

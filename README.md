@@ -1,97 +1,149 @@
 # HiPerCare
 
-HiPerCare is a proprietary, security-first product for adaptable clinician workflows and reviewable
-clinical decision support. It can run in **Native** mode with a Django clinical repository or in
-**Connected** mode with a selected external EHR as clinical truth. The repository implements the
-Phase 1 foundation in [`PLAN.md`](PLAN.md); it does not yet enable a clinical or model-powered use
-case.
+HiPerCare is a proprietary clinical-workflow and clinician decision-support
+product being rebuilt around **EHRFire**, a reusable backend-only FHIR R5
+Django/DRF project. Public-ready core/REST packages can be installed into an
+isolated private Django composition; EHRFire and Pipeline are the selected two
+backend deployments, with separate databases and separate frontend services.
+All pieces remain independently packaged subprojects of this private monorepo.
 
-See [`docs/implementation-status.md`](docs/implementation-status.md) for the exact implemented and
-deliberately gated scope.
+The immediate deliverable is a **non-production, synthetic-data demonstration
+MVP** for physicians and investors, not an approved clinical system. Keep the
+core generic until a concrete client/use case is found. US-first market intent
+does not select a state or imply nationwide clinical readiness. Client-specific
+workflow/policy and production-review decisions are deferred and do not block
+M01's generic foundation work.
 
-[HiperHealth](https://github.com/hiperhealth/hiperhealth) is the separate open-source Python library
-used inside HiPerCare's private AI execution service. It is a dependency, not the application or
-hosted-service name.
+[ADR 0012](docs/adr/0012-ehrfire-packages-and-two-backend-composition.md) records
+that direction and supersedes the conflicting portions of ADRs 0010/0011.
+[ADR 0013](docs/adr/0013-latest-compatible-dependency-policy.md) retains Django
+6/Python 3.14 while evaluating newest compatible dependencies first.
 
-## Repository
+**M01 source foundations are implemented; runtime acceptance remains open.**
+M00's remaining client/clinical/release decisions are deferred, not prerequisites
+for this synthetic MVP. No clinical workflow, model call or release is approved.
+See [PLAN.md](PLAN.md), the [migration map](docs/architecture/ehrfire-migration.md)
+and [M01 validation record](docs/validation/m01-foundation.md).
 
-- `apps/web` — React 19, TypeScript, Vite clinician web foundation.
-- `apps/mobile` — Expo/React Native mobile foundation with offline PHI disabled.
-- `services/core-api` — Django/DRF product core, adaptive capabilities, organization hierarchy,
-  Native/Connected repository boundary, audit, authoritative Celery jobs, external-integration
-  outbox, and AI draft provenance.
-- `services/ai-service` — private FastAPI boundary around pinned HiperHealth 0.7.0; stage execution
-  and model calls fail closed and are disabled by default.
-- `services/n8n` — reviewed, inactive, credential-free external-integration exports.
-- `packages` — generated API client, contracts, design tokens, terminology boundary, and synthetic
-  fixtures.
-- `infra` — Sugar-selected Compose environments and container builds.
-- `docs` — ADRs, threat models, data flows, clinical safety records, and runbooks.
+## Current repository
 
-## Prerequisites
+- `projects/ehrfire` — Apache-2.0 backend-only R5/core/REST/reference packages.
+- `apps/ehrfire-web` — separately retained Apache-2.0 frontend shell.
+- `extensions/ehrfire_access` — intended-public, deny-only authorization scaffold;
+  exact release license remains pending.
+- `extensions/hipercare_access_policies` — private, empty policy registry.
+- `services/ehrfire` — thin private EHRFire Django composition and chart database.
+- `services/pipeline/api` — private product/capabilities/audit/AsyncJob Django API;
+  retains `hipercare` / `hipercare_core` Python and migration identities.
+- `services/pipeline/worker` — isolated non-HTTP Celery/HiperHealth worker; no
+  enabled clinical task, chart credentials or provider egress.
+- `packages/pydantic-djmodel` — generic MIT build-time model generator with
+  original OSL Incubator provenance retained.
+- `apps/web`, `apps/mobile` — separate private client foundations; no offline PHI.
+- `packages` — contracts, generated product client, design tokens and fixtures.
+- `publication` — component inventory; publishing/mirroring disabled.
+- `infra`, `services/n8n`, `docs` — private deployment, optional inactive external
+  integrations, decision records, safety documentation and runbooks.
+
+## Current implementation
+
+The first v2 slice includes:
+
+- exact `fhir.resources==8.3.0` implementation pin for FHIR R5 models;
+- an official `hl7.fhir.r5.core#5.0.0` package manifest whose artifact checksum
+  remains unresolved because the implementation environment could not reach
+  the registry;
+- validation and bounded search extraction for synthetic `Patient`,
+  `Encounter`, and `Observation` resources;
+- tenant membership plus immutable resource versions, content hashes, profile
+  metadata, logical-deletion tombstones, append-only access/mutation audit,
+  hashed create-idempotency records, payload-free transactional mutation
+  outbox rows, and derived token/string/date/reference search rows;
+- policy-gated create/read/update/delete/history/search FHIR endpoints; all
+  clinical access denies by default, including authenticated tenant members;
+- a public, deliberately limited R5 `CapabilityStatement`;
+- generic deterministic Django source/manifest generation and schema-diff
+  classification without `django.setup()` or runtime model creation;
+- automated open-source dependency-direction, extraction-smoke, and FHIR-lock
+  checks;
+- an AI worker image/Compose service with no inbound HTTP port.
+
+These items remain disabled or incomplete:
+
+- production identity, consent/retention policy, terminology selection, and
+  jurisdictional profiles;
+- a clinician workflow or signed clinical document;
+- complete FHIR conformance and official validator evidence;
+- model execution or provider calls;
+- R4, SMART, OpenEMR, or other external-EHR compatibility;
+- production health data or clinical deployment.
+
+See [`docs/implementation-status.md`](docs/implementation-status.md) for the
+maintained inventory.
+
+## Current prerequisites
 
 - Node.js 24 LTS and pnpm 11.22
 - Python 3.14 and uv 0.8.22+
 - Docker Engine 27+ and Compose 2.32+
 - `containers-sugar==1.19.2`
 
-The included `conda.yaml` installs the host toolchain. No environment shares data, credentials, or
-network trust with another environment.
-
-## Bootstrap
-
 ```bash
 conda env update -f conda.yaml
 conda activate hipercare
 scripts/bootstrap-dev.sh
-scripts/bootstrap-dev.sh --start
+scripts/check.sh
 ```
 
-The script creates ignored `env/development.env` from synthetic defaults, installs declared
-dependencies, validates Compose, and optionally starts the local stack. It never creates or imports
-patient data. After startup, the same-origin web/API edge is at `http://localhost:3000`.
-
-Useful commands:
+M00 engineering readiness checks (standard library only):
 
 ```bash
-scripts/check.sh
-scripts/compose-config.sh
-sugar --profile development compose ps
-sugar --profile development compose logs --services core-api --options="--tail=200"
-sugar --profile development compose down
+python3 scripts/check-m00-readiness.py
+python3 -m unittest discover -s scripts/tests -p 'test_m00_readiness.py'
+# Release/acceptance gate: intentionally fails until all required approvals exist.
+python3 scripts/check-m00-readiness.py --require-complete
 ```
 
-## Safety state
+The normal check validates evidence/status consistency, not clinical readiness.
+The strict check includes deferred full-scope approvals and is not a prerequisite
+for synthetic MVP infrastructure.
+Focused runtime checks (require resolved declared dependencies):
 
-- No clinical workflow is enabled.
-- No HiperHealth stage or model adapter is enabled, and no provider key is configured.
-- Organizations without an active deployment configuration receive no capabilities. Native Django
-  and exact `us`/`bo` foundation-pack pins implement the initial repository contract. The disabled
-  OpenEMR 8.2/FHIR R4 boundary can run only through a network-free synthetic transport; no live EHR
-  client exists.
-- The identity-provider container is an optional local development aid, not a production identity
-  decision.
-- The non-clinical API foundation exposes liveness, readiness, authenticated current-user context,
-  and the synthetic-only asynchronous job lifecycle described below. No patient or encounter API
-  exists.
-- Authenticated synthetic document-job create/status/cancel/retry APIs exercise private Celery and
-  RabbitMQ delivery without loading documents. They accept only synthetic opaque references and
-  finish in a review-required state; staging and production deny creation.
-- AI recommendation records are drafts with provenance and require an explicit reviewer before a
-  decision state.
-- The n8n job/callback contracts and inactive external-integration skeleton carry opaque lifecycle
-  metadata only. There is no dispatcher, signed callback ingress, or active workflow. n8n does not
-  run internal AI or document jobs.
+```bash
+uv run --package pydantic-djmodel pytest \
+  -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+uv run --package ehrfire-fhir-r5 pytest \
+  -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+uv run --package ehrfire-api pytest \
+  -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
+uv run python scripts/check-open-source-boundaries.py
+uv run python scripts/check-ehrfire-extraction.py
+uv run python scripts/validate-fhir-package-lock.py
+```
 
-The first-pilot product direction is recorded in
-[`ADR 0007`](docs/adr/0007-first-connected-pilot.md). Before adding clinical behavior, complete
-the owner and reviewer actions in
-[`docs/clinical-safety/open-decisions.md`](docs/clinical-safety/open-decisions.md), approve the
-intended-use statement and hazard analysis, and add object- and field-level authorization tests.
+No generated environment file, credentials, identifiable data, or production
+clinical document may be committed.
+
+Disposable verification only (never use retained operator volumes):
+
+```bash
+scripts/test-standalone.sh
+scripts/test-integration.sh --disposable
+scripts/restore-smoke-test.sh --disposable
+```
+
+The edge routes `/api/*` to Pipeline and `/fhir/*` to EHRFire. No custom BFF or
+production identity integration is enabled. Sessions/cookies and databases are
+separate; clients cannot select policy decisions or contact the broker/database.
+Locks and exact-matrix/container acceptance remain blocked in the current host;
+see the validation record before claiming a working deployment.
 
 ## License and clinical notice
 
-HiPerCare is proprietary and is not offered as open-source software. Third-party dependencies and
-isolated services retain their own licenses; see the service-boundary ADR and third-party register.
-This scaffold is engineering work, not medical, legal, or regulatory advice, and is not approved for
-production health data or clinical use.
+HiPerCare remains proprietary. EHRFire under `projects/ehrfire` is Apache-2.0 and
+`packages/pydantic-djmodel` is MIT; dependencies and generated artifacts retain
+their own terms and notices. Public release packaging still requires the
+recorded license/provenance review.
+
+This repository is engineering work, not medical, legal, or regulatory advice,
+and is not approved for production health data or clinical use.

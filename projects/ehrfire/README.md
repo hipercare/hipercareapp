@@ -1,0 +1,66 @@
+# EHRFire
+
+EHRFire is an extraction-ready, Apache-2.0, FHIR R5-first clinical-record
+platform under active development inside the HiPerCare monorepo. It is designed
+to run independently, move to its own repository, and support products other
+than HiPerCare. EHRFire never depends on proprietary HiPerCare modules or
+services.
+
+The separate frontend and public capability metadata use `EHRFire` by default.
+Operators can configure a different visible product name without changing
+stable packages, migrations, or release provenance. See
+[`docs/branding.md`](docs/branding.md).
+
+Current scope:
+
+- Django 6 and Django REST Framework as the only HTTP backend.
+- Exact FHIR R5 `5.0.0` boundary.
+- Tenant-bound, immutable resource history in PostgreSQL-compatible JSON fields.
+- Explicit derived indexes for the first Patient, Encounter, and Observation searches.
+- Replay-safe creates, optimistic updates/deletes, deletion tombstones, recursive
+  local-reference validation, and content-free transactional outbox records.
+- No frontend or Node dependency. The retained shell lives at `apps/ehrfire-web`.
+- Default-deny authorization and allowlisted `/healthz`, `/readyz` and R5 metadata.
+- Synthetic data only.
+
+The current code is an engineering foundation. It is not a complete FHIR
+server, certified health IT, medical advice, or approved for production
+clinical use.
+
+## Workspace checks
+
+From the HiPerCare monorepo root, after resolving the committed workspace with
+the pinned `uv`/`pnpm` toolchain:
+
+```bash
+uv run --package pydantic-djmodel pytest \
+  -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+uv run --package ehrfire-fhir-r5 pytest \
+  -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+uv run --package ehrfire-api pytest \
+  -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
+uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
+uv run python scripts/check-ehrfire-extraction.py
+```
+
+The official FHIR package checksum is intentionally unresolved in
+`packages/fhir-r5/fhir-package-lock.json` because the implementation environment
+could not reach the package registry. It must be downloaded, verified, vendored
+or cached according to policy, and locked before claiming conformance.
+
+License: Apache-2.0; see `LICENSE` and `NOTICE`. Each independently built Python
+distribution carries a copy of the license text. Third-party components and
+generated artifacts retain their own terms and notices.
+
+## M01 deployment boundary
+
+The reference Django project can boot with only these public backend packages.
+`EHRFIRE_AUTHORIZATION_BACKEND` is a settings-selected core protocol; missing
+selection denies clinical access, invalid selection fails startup, and backend
+errors/unknown obligations deny. No shipped backend grants clinical access.
+The test-only permit backend is excluded from wheels. Clinical code must use
+core repository services with explicit verified authorization context.
+
+Django labels `emrfire_tenancy` / `emrfire_fhir_store`, SQL identifiers and existing
+migration keys intentionally remain stable. See the monorepo migration runbook
+before using retained data. Do not change labels just to match the new imports.

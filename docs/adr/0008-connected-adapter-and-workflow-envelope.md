@@ -1,6 +1,6 @@
 # ADR 0008: Disabled OpenEMR adapter and n8n envelope foundation
 
-- Status: Accepted and implemented for synthetic-only validation
+- Status: Superseded in part by ADR 0010; existing code is historical and synthetic-only
 - Date: 2026-08-18
 
 ## Context

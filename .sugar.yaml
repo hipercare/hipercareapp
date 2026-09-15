@@ -9,15 +9,17 @@ profiles:
     config-path: [infra/compose/base.yaml, infra/compose/development.yaml]
     env-file: env/development.env
     services:
-      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker, mailpit]
+      default: [edge, web, ehrfire-api, ehrfire-postgres, pipeline-api, celery-worker, pipeline-worker, postgres, rabbitmq, redis, object-storage, mailpit]
       available: &all-services
         - { name: edge }
         - { name: web }
-        - { name: core-api }
+        - { name: pipeline-api }
+        - { name: ehrfire-api }
+        - { name: ehrfire-postgres }
         - { name: celery-worker }
         - { name: celery-beat }
         - { name: flower }
-        - { name: ai-service }
+        - { name: pipeline-worker }
         - { name: postgres }
         - { name: rabbitmq }
         - { name: redis }
@@ -31,26 +33,26 @@ profiles:
     config-path: [infra/compose/base.yaml, infra/compose/test.yaml]
     env-file: env/test.env
     services:
-      default: [postgres, rabbitmq, redis, object-storage]
+      default: [ehrfire-postgres, postgres, rabbitmq, redis, object-storage]
       available: *all-services
   ci:
     project-name: hipercare-ci
     config-path: [infra/compose/base.yaml, infra/compose/ci.yaml]
     env-file: env/ci.env
     services:
-      default: [postgres, rabbitmq, redis, object-storage]
+      default: [ehrfire-postgres, postgres, rabbitmq, redis, object-storage]
       available: *all-services
   staging:
     project-name: hipercare-staging
     config-path: [infra/compose/base.yaml, infra/compose/staging.yaml]
     env-file: env/staging.env
     services:
-      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker]
+      default: [edge, web, ehrfire-api, ehrfire-postgres, pipeline-api, celery-worker, pipeline-worker, postgres, rabbitmq, redis, object-storage]
       available: *all-services
   production:
     project-name: hipercare-production
     config-path: [infra/compose/base.yaml, infra/compose/production.yaml]
     env-file: env/production.env
     services:
-      default: [edge, web, core-api, celery-worker, ai-service, postgres, rabbitmq, redis, object-storage, n8n, n8n-worker]
+      default: [edge, web, ehrfire-api, ehrfire-postgres, pipeline-api, celery-worker, pipeline-worker, postgres, rabbitmq, redis, object-storage]
       available: *all-services

@@ -1,8 +1,8 @@
-name: E2E
+name: Synthetic two-backend integration
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["apps/**", "services/**", "packages/**", "infra/**", "scripts/test-e2e.sh"]
+    paths: ["apps/**", "projects/**", "extensions/**", "services/**", "packages/**", "infra/**", "scripts/**", "env/**"]
 permissions: { contents: read }
 jobs:
   synthetic-smoke:
@@ -10,10 +10,5 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose --env-file env/test.env.example -f infra/compose/base.yaml -f infra/compose/test.yaml up -d --build edge web core-api ai-service postgres redis object-storage object-storage-init
-      - run: docker compose --env-file env/test.env.example -f infra/compose/base.yaml -f infra/compose/test.yaml run --rm core-api python manage.py migrate --noinput
-      - run: APP_BASE_URL=http://localhost:3000 scripts/test-e2e.sh
-      - if: failure()
-        run: docker compose --env-file env/test.env.example -f infra/compose/base.yaml -f infra/compose/test.yaml logs --no-color --tail=200
-      - if: always()
-        run: docker compose --env-file env/test.env.example -f infra/compose/base.yaml -f infra/compose/test.yaml down -v || true
+      - run: scripts/test-integration.sh --disposable
+      - run: scripts/restore-smoke-test.sh --disposable

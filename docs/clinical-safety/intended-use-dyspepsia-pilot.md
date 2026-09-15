@@ -1,7 +1,9 @@
 # Intended use: adult dyspepsia documentation pilot
 
-Status: draft scope accepted by the product owner; clinical, regulatory,
-privacy, and deployment approval pending.
+Status: **withdrawn as the active pilot direction by ADR 0010**. This document
+is retained only as a candidate safety specification. Product and clinical
+owners must explicitly select or replace it before implementation; it grants
+no activation approval.
 
 This is an engineering safety specification, not clinical guidance. A named,
 qualified clinical safety owner must approve the workflow content, exclusions,
@@ -22,8 +24,8 @@ professional judgment.
   to conduct the encounter and sign its record.
 - Adult outpatient encounters in a participating clinic in Bolivia or the
   United States.
-- HiPerCare Connected, with the selected OpenEMR deployment remaining the
-  clinical system of record.
+- EMRFire as the native clinical system of record if this candidate
+  is selected under a new pilot decision.
 - A limited, monitored pilot with an identified support and clinical safety
   escalation path.
 
@@ -33,8 +35,8 @@ unlicensed staff to diagnose, triage, prescribe, or determine care.
 ## Inputs
 
 - Clinician-entered or clinician-confirmed structured encounter information.
-- The minimum relevant, authorized, source-linked data obtained through the
-  approved OpenEMR adapter.
+- The minimum relevant, authorized, source-linked data obtained from the
+  approved native R5 repository.
 - A versioned clinician-authored checklist. The checklist and its required
   fields are deterministic product content, not model-generated triage.
 - An immutable, minimum-necessary input manifest for any approved draft stage.
@@ -79,7 +81,7 @@ workflow. HiPerCare must not invent the escalation workflow.
   implies an unvalidated diagnosis or recommendation.
 - Do not hide missing, conflicting, stale, or unavailable source data.
 - Present only capabilities permitted for the organization, deployment
-  profile, role, purpose, and current adapter conformance.
+  profile, role, purpose, and current repository conformance.
 - Web and mobile must apply the same clinical contract and authorization
   policy. Initial mobile delivery must not persist clinical data for offline
   use.
@@ -91,9 +93,9 @@ workflow. HiPerCare must not invent the escalation workflow.
 2. Legal/privacy reviewers approve the data map, retention, consent/purpose,
    hosting, incident response, vendor agreements, and country-specific
    requirements.
-3. The OpenEMR adapter passes operation/profile conformance, authorization,
-   source attribution, version-conflict, retry, duplicate, and reconciliation
-   tests using synthetic data.
+3. The native R5 repository passes package/profile conformance,
+   authorization, source attribution, version-conflict, retry, duplicate, and
+   reconciliation tests using synthetic data.
 4. The deterministic and any model-backed stages pass a preregistered offline
    evaluation with clinician-authored acceptance thresholds. Evaluation must
    measure unsupported additions, material omissions, source-attribution
@@ -114,8 +116,7 @@ evaluation protocol. They must not be selected merely to fit observed results.
 
 Disable the clinical capability and queued stage immediately on suspected
 cross-tenant access, unauthorized disclosure, unsafe unsupported content,
-missing provenance, unreviewed write-back, adapter reconciliation failure,
+missing provenance, unreviewed write-back, repository reconciliation failure,
 material exclusion-handling failure, or loss of the approved provider/hosting
 or orchestration terms. Preserve a minimal incident audit trail, follow the
 incident runbook, and require documented re-approval before reactivation.
-

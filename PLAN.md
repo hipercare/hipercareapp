@@ -1,1020 +1,1360 @@
-# HiPerCare architecture blueprint
+# EHRFire Implementation Plan for HiPerCare
 
-Status: accepted foundation architecture and first connected-pilot direction;
-Phase 1 foundation implemented and synthetic-only Connected validation started
-18 August 2026
+This file is Git-tracked. It records the proposed target, the local implementation baseline, and the delivery backlog; it is not evidence of clinical activation or an approved architecture change.
 
-## Executive decision
+**Status:** Non-production demonstration MVP; generic synthetic infrastructure first, client-specific clinical/release decisions deferred
 
-Build HiPerCare as one adaptive clinical and AI product with two deployment
-modes rather than as one replacement EHR for every care setting:
+**Date:** 2026-09-14
 
-- **HiPerCare Native:** HiPerCare owns the clinical record required by a solo
-  physician or clinic that does not already have an EHR.
-- **HiPerCare Connected:** an existing clinic or hospital EHR remains the
-  clinical system of record while HiPerCare supplies the focused encounter
-  workspace, AI pipeline, review lifecycle, and integrations.
+**Scope:** Reusable EHRFire/backend and frontend foundations for a synthetic-data MVP shown to physicians and investors; US-first market intent, no selected state, production deployment or clinical use case
 
-**Product and naming boundary:** HiPerCare is the proprietary, non-open-source
-application and service described by this plan. HiperHealth is a separate
-open-source Python library used by HiPerCare's AI execution service. It is a key
-dependency, but it is not the name of the application, hosted service, clinical
-record, or user-facing product.
+**Compatibility policy:** Backward compatibility is not required. Persisted production data must still receive explicit migration plans once production data exists.
 
-Hospital-connected delivery comes before attempting a complete native hospital
-information system. A hospital can use HiPerCare without HiPerCare first
-reimplementing ADT, inpatient medication administration, pharmacy, laboratory,
-PACS, bed management, billing, and downtime workflows. Native hospital
-capabilities may be added incrementally behind the same clinical contracts when
-there is a validated need.
+## 0. Delivery tracking and local review
 
-The recommended architecture is:
+**Reviewed:** 2026-09-14, against the current local worktree, including existing modified and untracked source. No remote repository tree or CI run was used as implementation evidence. Existing user changes were retained. The subsequent M00 work records user-confirmed direction in ADRs 0012/0013 and adds engineering specifications/readiness checks. M01 subsequently migrated source/package names and two-backend deployment configuration; retained-data cutover, locked installs and container acceptance are not complete. No clinical policy, model execution or release is approved. See `docs/validation/m01-foundation.md`.
 
-- **Web:** React + TypeScript + Vite, React Router, and TanStack Query.
-- **Mobile:** React Native + TypeScript using Expo.
-- **Private product core:** Django + Django REST Framework as a modular
-  monolith. In Native mode it is also the clinical repository; in Connected
-  mode it is the authorization, encounter-experience, AI-governance, and
-  integration layer in front of the external EHR.
-- **Clinical repository boundary:** versioned domain and FHIR R4 contracts with
-  one authoritative implementation per deployment: native Django storage, a
-  generic FHIR/SMART integration, or an explicitly supported EHR adapter.
-- **Clinical AI execution:** a private Python service, normally FastAPI, that
-  wraps a pinned release of the
-  [HiperHealth library](https://github.com/hiperhealth/hiperhealth), approved
-  skills, model adapters, retrieval, deterministic validation, and evaluation.
-- **Application execution:** Celery workers over private RabbitMQ for internal
-  AI, document, notification, and maintenance work, with PostgreSQL as
-  authoritative job state.
-- **Workflow automation:** self-hosted n8n for external EHR/partner
-  integrations and operational coordination. n8n never requests HiperHealth
-  stages or owns the chart, authorization, or final clinical decision.
-- **Data:** PostgreSQL for authoritative HiPerCare state, encrypted object
-  storage for documents and derived AI artifacts, and the queue/cache service
-  required by the selected deployment. Third-party clinical and operational
-  systems keep their own authoritative databases.
-- **Identity:** standards-based OpenID Connect. Connected EHR launch uses SMART
-  App Launch where available.
-- **Interoperability:** FHIR R4 at supported external boundaries, with SMART,
-  HL7 v2, DICOMweb, or vendor APIs added only for a selected integration.
-- **Runtime:** isolated containers selected through Sugar profiles; immutable
-  images and external secret management in staging and production.
+### 0.1 Status labels and completion rules
 
-Django remains necessary even when an external EHR is selected. It owns the
-private product behavior that neither n8n nor a generic EHR should own:
-HiPerCare authorization, tenant and deployment context, capability resolution,
-immutable AI input snapshots, job/outbox state, reviewable drafts, model
-governance, provenance, idempotency, and stable client APIs.
+| Label | Meaning |
+| --- | --- |
+| `[DONE]` | The narrowly stated task is complete and its cited evidence was inspected or its stated check passed. It does not imply its parent milestone is complete. |
+| `[IN_PROGRESS]` | Partial implementation exists; the row states the missing work. This is implementation maturity, not a claim that someone is currently assigned. |
+| `[VERIFY]` | Source/tests exist for the bounded task, but required execution evidence is missing. Keep the checkbox open. |
+| `[TODO]` | Required work has no complete implementation in the current tree. |
+| `[BLOCKED]` | An explicit prerequisite currently prevents verification or activation; identify the dependency. Unblocked preparatory work may continue. |
+| `[DECISION]` | An accountable reviewer must resolve scope, architecture, policy, or approval before dependent implementation/activation. |
+| `[DEFERRED]` | Optional or deliberately outside the initial delivery; requires a separate selection/approval to start. |
+| `[SUPERSEDED]` | Historical direction only; not a deliverable of this target. |
 
-## Architecture
+Only `[DONE]` tasks use `- [x]`; all other task checkboxes remain open. Milestones close only when their exit evidence passes, their dependencies are satisfied, and relevant approvals are recorded. A schema, test file, CI definition, generated class, or successful static check is not evidence of a running service, complete authorization, FHIR conformance, or clinical readiness. **No end-to-end implementation milestone is complete in this review.**
+
+Use stable `Mxx-Tyy` task IDs in changes and validation records. Update the status, evidence, and remaining work together. Delivery owners and dates remain unassigned; do not invent commitments. The reviewer roles below describe the required accountability, not named approvals.
+
+### 0.2 Architecture reconciliation and questions
+
+**Current delivery scope (confirmed):** build a non-production MVP to recruit physicians/medical collaborators and investors and discover a concrete client/use case. Keep the core jurisdiction-neutral and use only synthetic data. The US is the first intended market, not an approved nationwide clinical launch; California and New York were possible future candidates, not selected jurisdictions. No named production reviewers, first-client workflow or state-specific clinical policy is required to start generic foundation work. Existing license obligations and basic security controls still apply.
+
+
+The product owner confirmed **EHRFire**, reusable backend-only Django packages and private compositions, separate frontends, and (in the latest explicit topology answer) **EHRFire and Pipeline as two backends**. Django 6/Python 3.14 remains the current baseline; newer compatible dependency candidates are evaluated under ADR 0013. ADR 0012 supersedes the conflicting identity/deployment parts of ADRs 0010/0011. Private composition occurs within each backend, not as a shared clinical/Pipeline database. Architecture approval is not clinical-policy approval or proof of migration.
+
+| ID / status | Question or decision required | Current evidence / consequence | Required reviewer |
+| --- | --- | --- | --- |
+| D01 `[DONE]` | EHRFire is the confirmed canonical project name; EHRFire and Pipeline are separate backends with separate frontend deployments. | ADR 0012 and `docs/architecture/ehrfire-migration.md` record composition and migration design. M01 source now uses `projects/ehrfire`/`ehrfire_*`/`EHRFIRE_`; legacy Django app/SQL/migration identities are intentionally retained. | Product confirmation; engineering migration design |
+| D02 `[DONE]` | Retain Django 6/Python 3.14; evaluate newest compatible releases first and pin the nearest earlier maintained compatible release only with evidence. | ADR 0013 replaces the proposed Django 5.2 baseline. No dependency upgrade/downgrade or claim that current pins are latest was made; implementation requires official release checks and a tested matrix. | Product confirmation; compatibility evidence pending |
+| D03 `[DEFERRED]` | Select the first real clinical workflow, resource profiles and clinical acceptance journeys when a concrete use case/client is identified. | Current scope is a non-production synthetic-data demonstration MVP for physicians/investors, not the historical dyspepsia pilot or a clinical launch. This decision does not block generic MVP infrastructure. | Future product and clinical reviewers |
+| D04 `[DEFERRED]` | Approve client/deployment-specific jurisdiction, patient identity and access rules before clinical use. | US-first market intent is confirmed; no state or nationwide clinical coverage is selected. Keep policy hooks generic; CA/NY remain possible future candidates. Identity-only country packs do not supply clinical rules. | Future client/privacy/legal/clinical/security reviewers |
+| D05 `[DEFERRED]` | Select exact clinical profiles/terminology, jurisdiction overlays and conformance claims for the first use case. | Accepted R5/immutable-JSON/generator boundaries still govern synthetic engineering. Official artifact integrity and structural test work may proceed now; no clinical or FHIR conformance claim is inferred. | Future interoperability and clinical reviewers |
+| D06 `[DEFERRED]` | Approve public publication, ownership and release licensing when publication is selected. | Internal MVP work preserves current Apache-2.0/MIT notices and dependency-license controls now. Existing obligations are not deferred; public extraction remains optional and unapproved. | Future component/release/license reviewers |
+| D07 `[DONE]` | Reusable EHRFire core/REST packages feed a private EHR composition; the separate private Pipeline composition owns product capabilities, organizations, jobs, drafts and review. | ADR 0012/migration specification map current source and isolate private extensions. Product identity is not a second clinical chart; no cross-service ORM/database access. Keep the existing edge; custom BFF deferred; upstream UI moves outside the backend. | Product-confirmed boundaries; technical ownership map |
+| D08 `[DEFERRED]` | Select production hosting/identity, operational controls, providers and accountable launch reviewers for an actual deployment. | These are future clinical/release gates, not blockers to isolated synthetic MVP development. No production health data, model/provider call or blanket US clinical readiness is approved. | Future deployment/privacy/security/clinical/release reviewers |
+
+External links and upstream archive assertions in this proposal are reference inputs, not independently verified findings of this local review. Revalidate them at the relevant dependency/publication decision, without replacing local branch evidence with a remote tree.
+
+### 0.3 Current-to-target structure and evidence map
+
+These evidence keys are referenced by the milestone tasks. Existing source is reusable only after adaptation and target-specific validation; a proposed destination is not a completed move.
+
+| Evidence | Current local source / observation | Proposed destination or missing work |
+| --- | --- | --- |
+| E01 | `packages/pydantic-djmodel/{pyproject.toml,LICENSE,UPSTREAM.md,src/pydantic_djmodel,tests}`: MIT provenance, recursive IR/graph compiler, static scalar/owned/ordered models, explicit preservation profiles, create/reconstruct adapters, CLI, manifest v3 and review-only diffs. | Exact-matrix/property/standalone acceptance remains open; E13 records M02 source and diagnostic evidence. FHIR policy remains outside the generic package. |
+| E02 | `projects/ehrfire/packages/fhir-r5`: exact `fhir.resources==8.3.0` metadata, retained three-resource registry/search plus external hybrid policy, selected DTO adaptation, static `src/ehrfire_fhir_r5/generated` models/manifest and create/read tests. Generated input provenance is explicitly diagnostic; official lock integrity is still `null`. | E14 records the bounded Patient/Observation hybrid experiment. Exact 8.3.0/official archive regeneration, official validation, PostgreSQL and active repository integration remain open. |
+| E03 | `projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/{tenancy,fhir_store}`: tenant/membership models; resource identity, immutable JSON versions, tombstones, hashed create replay, audit/outbox rows and selected search indexes. | Resource/history/search/reference modules plus stewardship, policy-aware repository, generated projections, full Provenance and reliable event delivery. |
+| E04 | `projects/ehrfire/apps/api`: independent reference settings and `/fhir/R5/...` routes for metadata, CRUD, history/vread and selected search; API and PostgreSQL concurrency tests. | `projects/ehrfire/apps/api` reusable REST/reference project plus the private `services/ehrfire` composition; approved API prefix, profile tests, snapshots and mandatory access enforcement. Current membership/role checks are not patient-directed authorization. |
+| E05 | `services/pipeline/api/src/hipercare/{jobs,ai_assistance,organizations,capabilities,jurisdictions,audit,clinical_repositories}` and `services/pipeline/api/tests`: proprietary foundation, `AsyncJob`, post-commit Celery dispatch, review-state models and synthetic transitional adapters. | Explicit ownership/migration into the private Pipeline/product boundary; no production pipeline definition/run/step engine or FHIR promotion flow yet. |
+| E06 | `services/pipeline/worker`, `infra/docker/pipeline-worker.Dockerfile`: non-HTTP worker, pinned HiperHealth wrapper, identifier envelopes, allowlists and draft validators. `tasks.py` registers no clinical task. | `services/pipeline/worker` after D07; preserve worker isolation. Model calls, clinical analysis and chart mutation remain disabled. |
+| E07 | `apps/web`, `apps/mobile`, `apps/ehrfire-web`; `packages/{api-client,contracts,design-tokens,test-fixtures}`: shells, shared tooling and current core-API contracts. | Clinical/patient UI, generated EHRFire/Pipeline clients, grants/review workflows; the standalone upstream web shell is now outside the backend with its license preserved. No clinical mobile workflow or offline PHI. |
+| E08 | `.sugar.yaml`, `infra/compose`, `infra/docker`, `scripts`, `.github/workflows`: current core API/worker stack and validation wiring. | Retain `infra/`: EHRFire/Pipeline database/credential/route/image/health definitions now exist; independent runtime acceptance remains open. |
+| E09 | `services/n8n` and its optional Compose profile: private policy and inactive canonical workflow exports. | Retain `services/n8n`; keep optional and inactive. `cds_hooks` and `smart_fhir` are not implemented. |
+| E10 | `AGENTS.md`, ADRs 0010/0011, `docs/implementation-status.md`, safety/threat/runbook records, EMRFire license/branding docs and boundary/extraction scripts. | ADRs 0012/0013 and M00/M01 records distinguish migrated source, diagnostic tests and unverified deployment; public release remains disabled. |
+| E11 | EHRFire/Pipeline paths, both extension packages and `publication/components.toml` now exist. `uv.lock` and `pnpm-lock.yaml` remain absent. | M01 source/static/diagnostic evidence is in E12; exact-matrix installs and container acceptance remain blocked. |
+| E12 | `docs/validation/m01-foundation.md`: M01 package/source migration, authorization contracts and deny-only extension, separate compositions/databases/broker configuration, publication inventory, safe disposable harness and validation results. | 29 standard-library tests; 28 EHR API/upgrade + 26 Pipeline API + 5 worker + 4 composition/extension + 4 R5 + 7 generator diagnostic passes, 2 PostgreSQL skips; full locked/runtime acceptance remains blocked. |
+| E13 | `docs/validation/m02-generator.md` and `packages/pydantic-djmodel`: generic graph compiler, registered policies, scalar/owned/ordered persistence, tagged reconstruction, CLI/schema, manifest v3, review proposals and package-only build harness. | 45 diagnostic tests pass, including 25 SQLite-persisted round trips and generated migration checks; Hypothesis is unavailable (one skipped module), clean standalone resolution fails registry DNS, and the locked approved matrix remains open. No Docker work or FHIR activation. |
+| E14 | `docs/validation/m03-r5-hybrid.md`: bounded external R5 hybrid policy, reviewed selected/residual layout, static diagnostic artifacts, reference inventory, passive XHTML guard, strict archive tools and snapshot-equivalence tests. | 47 R5 diagnostic tests including eight exact SQLite-persisted round trips; 28 retained EHR API passes with two PostgreSQL skips. Official archive, exact 8.3.0 inputs, accepted regeneration/validator and upgrade evidence remain blocked/open. No projection app is installed in either backend. |
+
+**Key gaps:** the `ehrfire-access` scaffold denies all; there is no patient grant/Consent engine, authorization-aware snapshot endpoint, active authorized generated-projection transaction pipeline (the M03 experiment is uninstalled), clinician/patient clinical UI, or live model-backed workflow. Existing reference checks support only bounded same-tenant/contained references, not the complete reference index in §7.5. Existing audit/provenance fields are not full FHIR AuditEvent/Provenance support. Outbox rows are not an outbox publisher.
+
+**Superseded source:** OpenEMR/R4 synthetic adapters remain transitional; do not port them as an R5 compatibility promise. The removed FastAPI service is not the new Pipeline API. Neither n8n nor the AI worker becomes an authorization authority or a second chart.
+
+### 0.4 Validation evidence from this review
+
+| Check | Result on 2026-09-14 | Scope / limitation |
+| --- | --- | --- |
+| `python3 scripts/check-open-source-boundaries.py` | `[DONE]` Passed | Updated EHRFire/converter, extension and cross-service import checks; not a hostile-plugin or database-privilege sandbox. |
+| `TMPDIR="$PWD/.cache" python3 scripts/check-ehrfire-extraction.py` | `[DONE]` Passed | Clean temporary-copy metadata, license/identity and syntax smoke checks; not package installation, wheel build or standalone runtime tests. |
+| `python3 scripts/validate-fhir-package-lock.py` | `[DONE]` Metadata check passed | The validator explicitly permits unresolved integrity. Archive integrity, official validator and conformance remain `[BLOCKED]`; M01 dependency acquisition also failed because public registry DNS is unavailable. |
+| `scripts/compose-config.sh` | `[DONE]` All five example-environment configurations passed | Two-backend configuration rendering and five-overlay isolation checks; not startup or database/broker runtime. |
+| AST parsing of maintained Python in services/scripts/generator/EHRFire | `[DONE]` Original review parsed 157 files; M01 adds source | Syntax only; no dependency imports, migrations or application execution. |
+| `python3 scripts/check-m00-readiness.py` and its standard-library unit suite | `[DONE]` Metadata consistency and 16 tests passed | Covers missing/forged completion metadata, evidence paths, approval fields and PLAN status drift; not human sign-off validation. |
+| `python3 scripts/check-m00-readiness.py --require-complete` | `[BLOCKED]` Correctly exits 2 | M00-T04–T08 and six approval records remain deferred/open. Strict full-scope rejection is expected and does not block generic synthetic MVP infrastructure. |
+| Full declared-matrix Python/TypeScript tests, builds and OpenAPI regeneration | `[BLOCKED]` Not complete | pnpm/Node 24 and resolved dependencies/locks are missing. A local uv executable was found outside PATH, but the offline cache lacks exact FHIR 8.3.0 and registry DNS fails. Local Ruff passes; alternate-version diagnostic results are E12, not accepted pin changes. |
+| Container builds, PostgreSQL concurrency, broker integration, health and recovery tests | `[BLOCKED]` Not run | Docker 27.5.0 client exists, but daemon socket access is denied. CI definitions are not proof of passing runs. |
+
+M01 replaces unsafe integration/restore cleanup with a random, collision-checked disposable Compose project and explicit `--disposable` option. Existing/operator projects, external volumes and writable host mounts are rejected, and application secrets are not inherited. Guard tests pass; Docker/restore execution is still blocked and explicitly skipped for the current work per the 2026-09-15 user direction. Local commands must activate Conda `hipercare`. Never delete retained volumes to repair an upgrade or migration.
+
+## 1. Executive decision
+
+HiPerCare will implement its own EHR backend, named **EHRFire**, as independently reusable backend-only Django packages and a minimal standalone project, consumed by a private Django REST composition/service. Web/mobile interfaces are separate components and deployments; backend authorization, domain validation and audit remain mandatory. EHRFire will use models from [`fhir.resources`](https://github.com/nazrulworld/fhir.resources) as its validation and serialization contract. A substantially improved version of [`pydantic-djmodel`](https://github.com/osl-incubator/pydantic-djmodel) will generate deterministic Django persistence models and bidirectional mappers from the Pydantic models.
+
+The Clinical Intelligence/Pipeline Service remains independent. It may read authorized, version-pinned clinical snapshots from EHRFire and submit proposed clinical updates, but it cannot write EHRFire tables directly.
+
+All components will initially live in one **private canonical monorepo**, including components intended for later open-source publication and components intended to remain private. No repository split is required for the first version. EHRFire and `pydantic-djmodel` must nevertheless remain extractable: they cannot import private HiPerCare packages, must build and test independently, and must carry an explicit publication manifest. When the first useful version is stable and publication is desirable, their directories can be moved to independent repositories without redesigning runtime boundaries.
+
+The target consists of two bounded services:
+
+1. **EHRFire:** authoritative clinical records, FHIR API, record history, consent, clinical access control, audit and terminology enforcement.
+2. **Pipeline Service:** pipeline definitions, plugins, runs, AI gateway, AI drafts, human review workflow and AI provenance.
+
+Each service is internally a modular monolith composed from independently packaged components and owns a separate PostgreSQL database. The private EHRFire composition installs public-ready EHRFire packages and selected private policy/business extensions; the Pipeline service never installs clinical ORM apps or shares chart credentials. See ADR 0012 and the M00 migration specification.
+
+## 2. Confirmed assumptions and decisions
+
+### Confirmed within the supplied target proposal
+
+Accepted architecture/identity/runtime direction is recorded in ADRs 0012/0013 and §0.2. Clinical, legal, access-policy and conformance assertions below remain requirements subject to the open approval gates; they are not implemented controls.
+
+- Django is the EHRFire application framework.
+- PostgreSQL is the EHRFire database.
+- `fhir.resources` supplies the Pydantic resource models.
+- FHIR R5 `5.0.0` is the only FHIR release targeted by the initial implementation.
+- `fhir.resources==8.3.0` is the initial exact package pin.
+- `pydantic-djmodel` is developed locally inside the HiPerCare monorepo first.
+- General improvements will later be moved to an independent upstream package.
+- EHRFire and its supporting HiPerCare services are home-built; Marley and GNU Health are not runtime, codebase or data-model foundations.
+- The complete monorepo is private during initial development.
+- EHRFire and `pydantic-djmodel` are candidates for later open-source publication but remain private until an explicit release decision.
+- The web app, mobile app and Clinical Pipeline Service are private product components by default.
+- Repository co-location does not change runtime boundaries: EHRFire and the Pipeline Service have separate deployments and authoritative data responsibilities.
+- Patient self-access is a protected baseline entitlement, subject only to explicit jurisdictional exceptions.
+- Patient grants may target practitioners or organizations and are intersected with roles, relationships, purposes and resource policies.
+- RBAC alone is insufficient; EHRFire combines RBAC, ReBAC, ABAC, consent/grants, legal authority and FHIR security labels.
+- The concrete authorization implementation is the in-process Django extension `ehrfire-access`; it is separately packaged but loaded into the EHRFire service and uses the EHRFire database.
+- Authorization enforcement points and fail-closed behavior remain mandatory EHRFire core responsibilities.
+- Celery belongs to the Pipeline Service initially.
+- n8n remains an external integration adapter and never accesses either database directly.
+- No backward-compatibility layer is required for existing Python APIs or database schemas.
+
+### FHIR release decision
+
+EHRFire will use **FHIR R5 `5.0.0`** as its canonical and only FHIR release for the initial implementation. The dependency lockfile will pin **`fhir.resources==8.3.0`**, whose root package provides R5 models.
+
+R4, R4B and STU3 models, adapters, endpoints and generated tables are out of scope. Code must import models only from the R5 root namespace; imports from versioned legacy subpackages are prohibited by CI. EHRFire's `CapabilityStatement`, implementation guide, generation manifest and API tests must all declare `fhirVersion` `5.0.0`.
+
+An external system that does not support R5 will require a separately approved integration adapter or gateway in a future phase. It must not change the canonical EHRFire schema implicitly. Adding another FHIR release later is a new architecture decision and is not a backward-compatibility requirement for the initial product.
+
+### Upstream repository status
+
+`osl-incubator/pydantic-djmodel` was archived and made read-only on 2026-06-08. Its author is part of the HiPerCare project and can unarchive it when the upstreaming phase begins. The archived status is therefore not an implementation blocker. Until then, the monorepo copy is the canonical development version.
+
+## 3. Target runtime architecture
 
 ```mermaid
 flowchart TD
-    U["Clinician or patient"] --> E["TLS edge, WAF and rate limits"]
-    E --> C["React web or React Native mobile"]
-    C --> A["HiPerCare Django API"]
-    A --> P["Capability and authorization policy"]
-    A --> R["Clinical repository boundary"]
-    R --> ND["Native Django clinical repository"]
-    R --> FE["External EHR via FHIR/SMART, HL7, or adapter"]
-    A --> D["HiPerCare PostgreSQL and object storage"]
-    A --> Q["Transactional outbox and jobs"]
-    Q --> N["Private n8n workers"]
-    N --> H["Private HiPerCare AI service using HiperHealth"]
-    N --> X["Approved external services"]
-    H --> A
-    N --> A
-    FE --> O["Optional ERP, LIS, PACS, or hospital systems"]
+    Clients["React web / mobile / integrations"] --> Edge["API gateway or BFF"]
+    Edge --> EHR["Private EHRFire Django composition"]
+    EHR --> Core["Reusable EHRFire core + REST + access packages"]
+    EHR --> Private["Private business / policy extensions"]
+    Edge --> Pipeline["Pipeline Service"]
+    Pipeline --> Workers["Celery AI workers"]
+    EHR <--> Pipeline
 ```
 
-The browser and mobile app never call n8n, a model provider, PostgreSQL,
-object storage, or a third-party EHR with a general-purpose service credential.
-All normal access passes through the Django API. A SMART-launched application
-may use narrowly scoped, user-delegated EHR access through the approved
-integration path, but HiPerCare still records its own security and AI events.
+Shared infrastructure may include an identity provider, object storage, broker cluster and observability platform. The initial authorization decision engine runs in-process through `ehrfire-access`; it is not a separately deployed policy service. Sharing infrastructure does not permit shared schemas, credentials or authorization shortcuts.
 
-n8n receives opaque job IDs and, when unavoidable, short-lived object
-references. It must not receive complete charts or raw documents merely for
-convenience. The HiPerCare AI service uses the HiperHealth library and retrieves
-the minimum authorized snapshot from Django using a short-lived service grant.
+### Required boundaries
 
-### Source-of-truth rule
+Package isolation does not require a new service per package. EHRFire and Pipeline are the selected backend deployments; the minimal public EHRFire project is a standalone/testable alternative composition, not a third mandatory production backend. Frontend builds are never required to import, migrate, test or run reusable Django packages.
 
-Each deployment has exactly one authoritative clinical repository. Native and
-external repositories must never become competing copies of the chart.
+- Clients never call workers, brokers, model providers or databases.
+- EHRFire owns all authoritative clinical resources.
+- The Pipeline Service owns all pipeline execution state and AI drafts.
+- The services communicate only through authenticated APIs and versioned events.
+- Neither service imports the other's ORM models.
+- Neither service reads or writes the other's database.
+- Shared packages contain contracts and clients, not shared persistence entities.
+- Source co-location inside the private monorepo must not weaken these runtime boundaries.
+- `ehrfire-access` is a source/package boundary inside EHRFire, not a network or data-ownership boundary.
 
-| Concern | Native mode | Connected mode |
-| --- | --- | --- |
-| Patient, encounter, observations, signed notes | Django/PostgreSQL | Selected external EHR |
-| HiPerCare identity mapping and deployment context | Django/PostgreSQL | Django/PostgreSQL |
-| AI input snapshots, jobs, drafts, validation, review provenance | Django/PostgreSQL and encrypted object storage | Django/PostgreSQL and encrypted object storage |
-| Accepted clinical result | Written transactionally to native chart | Written through the approved EHR adapter with provenance |
-| Billing, inventory, laboratory, imaging | Native modules only when implemented; otherwise an integrated service | Existing authoritative service, optionally including Odoo, LIS, or PACS |
-| n8n execution history | Never authoritative | Never authoritative |
-| HiperHealth Parquet session | Derived, encrypted execution artifact | Derived, encrypted execution artifact |
+## 4. Source of truth, stewardship and authority
 
-### Responsibility boundaries
-
-| Component | Owns | Must not own |
-| --- | --- | --- |
-| React web/mobile | Contextual presentation, local form state, accessibility, safe local caching | Authorization decisions, clinical truth, long-lived secrets |
-| Django API | Identity mapping, RBAC/ABAC, capability profiles, repository selection, native clinical state when selected, consent, audit, transactions, AI drafts, jobs, stable client contracts | Long-running workflow execution or autonomous treatment actions |
-| Clinical repository adapter | Mapping, concurrency/version checks, idempotent reads/writes, terminology and provenance translation | UI policy, model execution, a shadow copy of the external chart |
-| HiPerCare AI service | Execution of the pinned HiperHealth library, pipelines and skills, model routing, extraction, de-identification, structured output, deterministic checks, evaluation metadata | User sessions, authoritative Parquet charts, direct EHR mutation, final diagnosis/order/prescription |
-| Celery/RabbitMQ | Private application execution and identifier-only delivery | Authorization authority, authoritative result state, clinical payloads in messages, direct clinician approval |
-| n8n | External connectors, scheduled imports/exports, partner coordination, bounded integration retries, reconciliation | Internal AI/document execution, public product API, authorization authority, source of truth, unreviewed clinical write-back |
-| PostgreSQL | Authoritative HiPerCare transactional state and durable job/outbox state | Large raw imaging/document binaries |
-| Object storage | Encrypted documents, exports, derived sessions, model artifacts | Publicly accessible patient objects or undocumented retention |
-| External EHR/ERP/LIS/PACS | Its explicitly assigned domain of record | HiPerCare AI governance or hidden duplicate workflow state |
-
-Start with a modular monolith rather than distributing the product core across
-microservices. Suggested Django apps are `identity`, `organizations`,
-`capabilities`, `patients`, `encounters`, `consent`, `clinical`,
-`clinical_repositories`, `ai_assistance`, `integrations`, and `audit`. Extract a
-component only after it demonstrates independent scaling, isolation, or release
-needs. HiperHealth is the justified early exception because its Python/native
-dependencies, model access, release cadence, and execution risk differ from the
-core API.
-
-## Adaptive product and deployment profiles
-
-Physician, clinic, and hospital experiences share one domain model and codebase.
-They are not forks or separate editions. A deployment profile supplies safe
-defaults, and an explicit capability registry determines which server actions
-and UI workspaces are available.
-
-| Profile | Default capabilities and experience |
+| Information | Authoritative service |
 | --- | --- |
-| Solo practice | Patient search, appointments, outpatient encounter, documents, prescriptions where legally supported, and AI workspace; organization hierarchy stays implicit |
-| Clinic | Multiple practitioners, care teams, departments, shared scheduling, referrals, external laboratory flows, billing integration, and stronger role separation |
-| Hospital connected | SMART/SSO launch, ADT/context synchronization, orders/results views, departmental queues, PACS links, and write-back to the hospital EHR |
-| Hospital native, future | Inpatient admission, locations/beds, nursing, orders, medication administration, pharmacy, laboratory, imaging, and operational resilience only as separately validated modules |
+| Patient, RelatedPerson and demographics | EHRFire |
+| Practitioner, PractitionerRole and Organization | EHRFire |
+| Appointment, Encounter and EpisodeOfCare | EHRFire |
+| Observation, Condition and AllergyIntolerance | EHRFire |
+| ServiceRequest, DiagnosticReport and Specimen | EHRFire |
+| Medication and MedicationRequest | EHRFire |
+| DocumentReference metadata and clinical Binary references | EHRFire |
+| Consent and clinical relationship data | EHRFire |
+| Pipeline definition, version and safety profile | Pipeline |
+| Pipeline run and step state | Pipeline |
+| AI prompt/model/policy version | Pipeline |
+| Unreviewed AI hypothesis or recommendation | Pipeline |
+| Clinician review record and AI provenance | Pipeline, correlated to EHRFire identity |
+| Approved clinical record update | EHRFire |
+| Authentication identity | Identity provider |
+| Security audit | Each service, forwarded to a protected central sink |
 
-Representative capabilities include:
+The Pipeline Service sends a `ProposedClinicalUpdate`; EHRFire revalidates the payload, current resource versions, clinician authorization and required approval before creating or updating a resource.
+
+### 4.1 Do not model healthcare data with one ambiguous `owner`
+
+Every clinical resource must have accountable parties, but the word `owner` is too ambiguous for authorization, clinical integrity and jurisdictional compliance. EHRFire must distinguish:
+
+| Responsibility | Meaning |
+| --- | --- |
+| Subject | The patient or person the clinical information is about |
+| Author/asserting agent | Person, device, organization or process that asserted the content |
+| Custodian | Organization responsible for maintaining the authoritative record or document |
+| Steward | HiPerCare/EHRFire tenant responsible for operating controls over the stored copy |
+| Source system | System from which the data originated or was imported |
+| Legal authority | Consent, treatment relationship, contract, law or other basis permitting an action |
+| Provenance | Immutable chain describing how the current version came to exist |
+
+The patient is the data subject and receives a baseline right to read and obtain their records under the HiPerCare product policy, subject only to explicit jurisdictional exceptions. That right does not make the patient the clinical author or permit them to overwrite signed clinician-authored content. Patients may add patient-generated data and request corrections; accepted corrections and disagreements create new versions rather than erasing history.
+
+An organization or practitioner does not gain ownership of the patient's entire record merely by receiving access. A grant conveys specified actions over specified data for specified purposes and periods. Granting shared record-management access does not transfer authorship, custodianship or the ability to broaden the grant.
+
+### 4.2 Required stewardship metadata
+
+The handwritten `FHIRResource` envelope must carry or index, as applicable:
+
+- patient/subject and patient-compartment identity;
+- author/asserting-agent references;
+- custodian and managing organization;
+- source system and import identity;
+- tenant and jurisdiction;
+- confidentiality, sensitivity, integrity and provenance labels;
+- legal-authority and consent references used at collection or disclosure;
+- retention/hold class;
+- signed/final/amended status;
+- immutable version and provenance references.
+
+FHIR-native fields remain authoritative where the relevant resource defines them. The envelope provides uniform enforcement metadata across resource types and must never silently contradict the FHIR payload.
+
+## 5. Monorepo target
 
 ```text
-patients.read            encounters.outpatient       encounters.inpatient
-scheduling               clinical-documents          orders
-results                   laboratory                  imaging
-nursing                   pharmacy                    billing
-ai.documentation          ai.extraction               ai.diagnostics
-external-ehr              break-glass                 patient-portal
+projects/
+  ehrfire/                         # intended-public, backend only
+    packages/ehrfire-core/         # models, domain/repository, core authorization contracts
+    packages/fhir-r5/              # R5 validation, profiles/mapping, generated artifacts
+    apps/api/                      # packaged REST adapters + minimal standalone Django project
+extensions/
+  ehrfire_access/                  # intended-public in-process access backend
+  hipercare_access_policies/       # private product/jurisdiction extensions
+services/
+  ehrfire/                        # private thin Django composition, installs reusable packages
+  pipeline/                       # private separate backend/database
+    api/                          # independently packaged product/run/job/review modules
+    worker/                       # independently packaged restricted non-HTTP AI runtime
+apps/
+  web/                            # private, independently deployed React frontend
+  mobile/                         # private Expo client
+  ehrfire-web/                    # retained independent UI candidate, publication undecided
+packages/
+  pydantic-djmodel/                # existing MIT generic generator; do not rename just for layout
+  api-client/                     # existing generated product client
+  contracts/                      # existing private/undecided product contracts
+  design-tokens/                  # shared client design primitives
+  test-fixtures/                  # synthetic only
+  ehrfire-client/                 # narrow versioned API client, publication undecided
+infra/                            # current maintained path; naming move not a reuse prerequisite
+services/n8n/                     # current optional external-integration source
+publication/
+  components.toml                 # future validated source/classification/extraction manifest
+  README.md                       # release gates and ownership
 ```
 
-The server computes capabilities from the deployment mode, installed/approved
-modules, organization configuration, user role, care relationship, purpose of
-use, and resource state. The frontend may hide unavailable complexity, but
-every operation remains deny-by-default on the server.
+The exact source/namespace/schema mapping, private ownership boundaries and non-destructive move order are specified in `docs/architecture/ehrfire-migration.md`. Public core authorization/event contracts must not depend on a private or undecided contracts package. Every meaningful reusable package gets independent metadata/tests; avoid a distribution per trivial internal module. No target source move has occurred yet.
 
-The organizational model must scale without forcing hospital concepts into a
-solo-practice screen:
+Do not vendor all generated `fhir.resources` source into the repository. Pin the dependency and record its version and schema fingerprint in the generation manifest.
 
-```text
-Organization
-  -> Facility
-    -> Department or service
-      -> Location, ward, room, or bed
-        -> Care team and practitioner assignments
-```
+### 5.1 Private-monorepo incubation policy
 
-Solo deployments can create implicit defaults for this hierarchy. Stable public
-identifiers, effective dates, and merge/correction workflows are required so a
-deployment can grow without re-keying clinical history.
+The private monorepo is the only canonical source during initial development. Labels such as `intended-public` describe a future publication option; they do not make code public or change existing licenses, attribution, or third-party obligations.
 
-## Clinical repository boundary
+Every top-level component must be classified in `publication/components.toml` as one of:
 
-The first implementation supports **Native Django** plus a synthetic FHIR
-adapter used by contract tests. Do not build several vendor adapters before a
-deployment selects them.
+- `private`: expected to remain part of the proprietary HiPerCare product;
+- `intended-public`: designed for later extraction and open-source publication;
+- `undecided`: cannot be published until ownership, dependency and security review is complete.
 
-The boundary exposes only the clinical operations HiPerCare actually needs,
-not a pretend universal abstraction over every EHR:
+The initial classifications are:
 
-- resolve patient, practitioner, organization, location, and encounter context;
-- read the minimum authorized longitudinal snapshot for an approved use case;
-- create or amend a clinician-signed document with version/provenance checks;
-- read and, where authorized, write selected observations, conditions, orders,
-  results, medication requests, consents, and document references;
-- record external identifiers, version IDs, idempotency keys, and reconciliation
-  status without copying the entire chart;
-- surface conflicts and partial support rather than silently degrading.
-
-Candidate external backends are evaluated as independent services:
-
-| Candidate | Potential fit | Constraint |
+| Component | Initial classification | Expected destination |
 | --- | --- | --- |
-| Existing commercial or institutional EHR | Preferred hospital-connected target | Vendor-specific scopes, certification, contracts, sandboxes, and APIs |
-| OpenEMR | Optional physician or ambulatory clinic service | Validate exact FHIR/SMART surface and deployment obligations |
-| OpenMRS/Bahmni | Optional clinic or hospital service | Multi-service operations and incomplete/implementation-specific FHIR behavior require an adapter |
-| GNU Health/Tryton | Optional Python hospital service | Current documented FHIR interface is read-only; avoid private in-process modifications unless separately approved |
-| Odoo | Optional ERP for billing, inventory, purchasing, and accounting | Treat as operational, not clinical truth; private in-process clinical modules require a separate licensing and safety decision |
-| Medplum or HAPI FHIR | Optional FHIR platform/validator | They are platforms, not complete EHR workflows; avoid creating two authoritative clinical stores |
+| `projects/ehrfire` | `intended-public` | Independent backend-only EHRFire repository when release-ready |
+| `services/ehrfire` | `private` | Private composition installing reusable EHRFire packages |
+| `packages/pydantic-djmodel` | `intended-public` | Unarchived upstream repository |
+| `extensions/ehrfire_access` | `intended-public` | Independent package or EHRFire distribution extra when release-ready |
+| `extensions/hipercare_access_policies` | `private` | Remain in the HiPerCare private monorepo |
+| `apps/web` and `apps/mobile` | `private` | Remain in the HiPerCare private monorepo |
+| `apps/ehrfire-web` | `undecided` | Backend-independent UI; preserve existing Apache-2.0 notices |
+| `services/pipeline` | `private` | Remain in the HiPerCare private monorepo initially |
+| production infrastructure and n8n workflows | `private` | Remain private |
+| reusable clients/contracts | `undecided` | Publish only when they enable a real integration use case |
 
-Selection requires a synthetic vertical slice and an ADR. Configuration is
-preferred over forks. If an upstream service must be modified or extended
-in-process, reassess licensing, upgrade ownership, security, and clinical
-validation before proceeding.
+### 5.2 Extractability rules
 
-## Authentication and safe client-to-backend connections
+An `intended-public` component must satisfy all of the following while still private:
 
-### Web
+- it has no imports from `private` or `undecided` components;
+- its dependency direction is enforced by CI architecture tests;
+- it has its own `pyproject.toml`, tests, documentation, changelog and ownership metadata;
+- its build and test commands run from a clean checkout using only declared dependencies;
+- its fixtures contain no production data, PHI, customer identifiers or private model prompts;
+- it has no dependency on private deployment configuration or secrets;
+- generated artifacts record their public input dependencies and can be reproduced independently;
+- HiPerCare-specific behavior is provided through documented interfaces rather than embedded private imports;
+- extraction tooling can create a clean candidate repository from its directory;
+- the candidate repository is scanned and reviewed before any public push.
 
-- Serve the web app and `/api` under the same site through the edge proxy.
-- Use server-managed sessions in `HttpOnly; Secure; SameSite` cookies. Do not put
-  access tokens, refresh tokens, session IDs, or PHI in `localStorage` or
-  `sessionStorage`.
-- Keep Django CSRF protection enabled for state-changing requests. Use strict
-  CORS rules rather than `*`.
-- Add a restrictive Content Security Policy, HSTS, clickjacking protection,
-  dependency integrity where applicable, and output encoding.
-- For SMART launch, exchange and retain tokens only in the server-side
-  integration session when possible; never expose a broad backend credential to
-  browser code.
+Commits may change several monorepo components while development is private. Before extraction, rewrite or split history only through a reviewed release process. Never publish the private monorepo or assume that filtering a directory automatically removes sensitive commit messages, fixtures, binary objects or historical secrets.
 
-### Mobile
+### 5.3 Publication decision gate
 
-- Use OpenID Connect Authorization Code with PKCE in the system browser, not an
-  embedded web view.
-- Store refresh credentials only in the iOS Keychain or Android Keystore through
-  an audited secure-storage module. Never use AsyncStorage for credentials or
-  unencrypted PHI.
-- Keep offline PHI disabled by default. When a validated use case requires it,
-  minimize it, encrypt it with OS-backed keys, apply a short TTL, and clear it
-  on sign-out or remote revocation.
+Publication is optional and occurs only after the first useful version exists. Before publishing EHRFire or `pydantic-djmodel`:
 
-### Authorization
+1. freeze the candidate directory for the release review;
+2. confirm authorship and third-party license compatibility;
+3. select the project license and contributor policy;
+4. remove HiPerCare-private names, configuration, data and dependencies that are not part of the public project;
+5. generate and inspect the candidate repository and its full history;
+6. run standalone build, test, security and secret-scanning pipelines;
+7. create or unarchive the destination repository;
+8. publish a tagged initial release;
+9. decide whether the independent repository or the monorepo directory becomes canonical from that point forward.
 
-Authentication answers who the caller is; every endpoint must also decide
-whether that caller may perform that action on that organization, facility,
-patient, encounter, field, workflow state, and purpose.
+Until this gate passes, no automation may publish, mirror or synchronize an `intended-public` directory externally.
 
-Use deny-by-default authorization combining:
+## 6. Local `pydantic-djmodel` development strategy
 
-- role: physician, nurse, reviewer, administrator, patient, integration;
-- organization, facility, department, and deployment membership;
-- care-team or patient relationship;
-- purpose of use and selected clinical repository;
-- resource and field sensitivity;
-- emergency break-glass access with justification, alerts, and review.
+### 6.1 Monorepo development and future extraction
 
-Test object-, property-, action-, and repository-level authorization. UUIDs,
-hidden menus, external EHR permissions, and SMART scopes do not replace
-HiPerCare authorization checks.
+Develop the package in `packages/pydantic-djmodel/` while preserving its MIT license and authorship metadata. Preserve or reconnect its earlier repository history where practical, but do not let history migration block implementation. Keep all converter changes under this directory and prohibit HiPerCare-specific imports.
 
-### Service-to-service
+The private monorepo copy is canonical until the publication decision gate. Later, unarchive the author-controlled upstream repository, extract the directory through the reviewed release process and push the approved history and source. HiPerCare-specific FHIR mapping policies must live outside the generic package.
 
-- Private DNS/networking; expose only the edge proxy publicly.
-- Workload identity or short-lived OAuth client credentials between services.
-  Use mTLS where the platform supports it.
-- HMAC-sign any unavoidable n8n webhook, include timestamp and nonce, reject
-  replay, and require an idempotency key.
-- Give every EHR adapter a separately scoped identity. Never reuse a human or
-  global administrator credential.
-- Egress allowlists for HiperHealth and n8n. Enable n8n SSRF protection and
-  exclude arbitrary command/filesystem nodes unless an isolated, reviewed
-  workflow genuinely needs them.
-- Encrypt in transit and at rest using centrally managed keys. Rotate keys and
-  credentials; never bake secrets into images or committed environment files.
+### 6.2 Redesign objective
 
-## HiperHealth and clinical AI safety
+The converter must become a deterministic build-time code generator, not an implicit runtime model factory.
 
-HiPerCare uses HiperHealth as a versioned execution library, not as an EHR or an
-authorization boundary. Its screening, intake, diagnosis, exam, treatment, and
-prescription stages are workflow stages; their outputs remain assistive drafts
-until an authorized professional reviews and signs an allowed action.
+Generated Django source and migrations must be:
 
-### Execution boundary
+- deterministic;
+- reviewable;
+- reproducible from pinned inputs;
+- checked into the monorepo;
+- stable when inputs have not changed;
+- explicitly regenerated when Pydantic/FHIR versions change.
 
-- Install a pinned HiperHealth release in the private `ai-service` image; do not
-  install it dynamically in an ordinary n8n Code node.
-- n8n requests a stage using an opaque job ID, stage key, approved pipeline
-  version, idempotency key, and internal callback route.
-- The HiPerCare AI service exchanges the job ID for a short-lived, minimum-data
-  snapshot from Django and executes the pinned HiperHealth library.
-- Pin every skill, prompt, schema, model adapter, terminology version, and
-  deterministic validator. Record exact versions with the result.
-- Disable arbitrary runtime skill-channel installation. Git-backed skills must
-  be allowlisted, reviewed, pinned to an immutable commit/package digest,
-  tested, signed, and promoted through CI.
-- Treat HiperHealth Parquet sessions as derived execution artifacts. Encrypt
-  them, store them outside n8n, hash/reference them from the job record, apply a
-  retention schedule, and never use them as the authoritative chart.
-- OCR and native extraction dependencies run in the HiperHealth container with
-  resource limits, malware/content checks, and no unnecessary network access.
+Never generate or alter Django models during application startup.
 
-### Safe result lifecycle
-
-1. The Django API authorizes the request and resolves the authoritative
-   repository, encounter, intended use, and permitted HiperHealth stage.
-2. It creates an immutable, versioned input snapshot or a reproducible minimum
-   data manifest and commits authoritative `AsyncJob` state.
-3. The post-commit dispatcher sends only job, tenant, and correlation IDs to a
-   private Celery queue; the worker revalidates the persisted job and policy.
-4. The Celery worker invokes the HiPerCare AI service, which retrieves the minimum necessary input through a
-   short-lived service grant and executes the pinned HiperHealth pipeline.
-   Documents and retrieval content are treated as untrusted data, never
-   instructions.
-5. The model returns a versioned structured schema. It cannot directly invoke a
-   clinical repository write.
-6. Deterministic validators check required fields, terminology,
-   contraindications, ranges, units, evidence references, and policy rules.
-7. Django stores the output as an `AIRecommendation` draft, never directly as a
-   diagnosis, prescription, order, or signed clinical note.
-8. The UI shows evidence, limitations, missing data, and uncertainty. A
-   clinician accepts, edits, or rejects the draft.
-9. Only a signed clinician action may update the authoritative repository or
-   trigger a clinical action. External writes include idempotency, version, and
-   provenance checks and may enter reconciliation rather than being assumed
-   successful.
-10. HiPerCare records the decision, edits, model metadata, evidence references,
-    external version, and outcome for audit and evaluation.
-
-Never store or expose hidden model reasoning. Store useful provenance instead:
-
-- use case, HiperHealth pipeline/stage, skill, and prompt-template versions;
-- provider, model, and exact model version;
-- input snapshot/manifest hash and approved retrieval document IDs;
-- structured output and evidence references;
-- validator versions and results;
-- latency, token/cost metrics, and sanitized error category;
-- clinician acceptance, edits, rejection reason, and sign-off identity;
-- destination repository, external resource/version IDs, and reconciliation.
-
-### Model governance
-
-- Maintain an approved-model registry and kill switch per use case, tenant,
-  care setting, stage, skill, and model version.
-- Require offline clinical evaluation before enablement, followed by shadow
-  mode, limited pilot, canary rollout, and reversible promotion.
-- Measure sensitivity, specificity, calibration, false-negative severity,
-  abstention, citation correctness, hallucination, subgroup performance,
-  workflow time, and clinician override rate as appropriate.
-- Use synthetic or properly governed/de-identified data outside production.
-  Never copy the production database into development or CI.
-- Complete contracts and provider controls appropriate to the jurisdiction
-  before identifiable health data leaves the approved environment.
-- Test prompt injection, data exfiltration, poisoning, denial-of-wallet, unsafe
-  tools, cross-patient leakage, stale snapshots, and malicious documents.
-- Maintain an evidence set, safety case, model card, dataset documentation,
-  change log, post-market monitoring plan, and rollback criteria.
-
-Start with low-immediacy, reversible assistance such as chart summarization
-with evidence references, missing-information detection, draft documentation,
-or report extraction. Avoid autonomous triage, dosing, emergency alerts, image
-diagnosis, or final treatment recommendations until intended-use classification
-and clinical validation explicitly permit them.
-
-## Health data model and interoperability
-
-- Keep a clean internal domain model while using interoperability resources as
-  first-class design inputs.
-- Start external integrations with market-appropriate FHIR R4 profiles using
-  `Patient`, `Practitioner`, `PractitionerRole`, `Organization`, `Location`,
-  `Encounter`, `EpisodeOfCare`, `Observation`, `Condition`, `ServiceRequest`,
-  `MedicationRequest`, `DiagnosticReport`, `DocumentReference`, `Consent`,
-  `Provenance`, and `AuditEvent` where applicable.
-- Use SMART App Launch for user-delegated EHR access and SMART Backend Services
-  for system integrations. Request the narrowest supported scopes.
-- Maintain an explicit capability/conformance record per adapter. Unsupported
-  fields and operations fail closed or require a documented manual workflow.
-- Use optimistic concurrency, source version IDs, idempotency keys, and
-  reconciliation for external writes. Never use last-write-wins for signed
-  clinical content.
-- Use standard terminologies appropriate to the market and license: SNOMED CT,
-  LOINC, RxNorm or local medication vocabularies, and ICD-10 variants.
-- If images enter scope, add a DICOM/DICOMweb boundary and PACS/VNA integration;
-  do not send diagnostic images through n8n execution payloads.
-- Separate operational audit logs from FHIR `AuditEvent` and `Provenance`.
-
-FHIR supplies exchange and security building blocks, not a complete security
-solution. Authentication, authorization, consent enforcement, audit protection,
-and safe workflow behavior remain implementation responsibilities.
-
-## Data security and privacy baseline
-
-- Classify data, map every flow, document controller/processor roles, and define
-  an explicit legal basis and purpose for each use.
-- Data minimization by default: clients, adapters, n8n, and workers receive only
-  fields needed for the current task.
-- Tenant isolation at every query. Consider PostgreSQL Row Level Security as
-  defense in depth while retaining application authorization tests.
-- Field- or envelope-encrypt especially sensitive values where the threat model
-  requires it. Use KMS-managed keys and separate environments/accounts.
-- Append-only audit trail for sign-in, failed access, patient reads, search,
-  export, mutation, AI invocation, consent change, privilege change,
-  break-glass, repository synchronization, and external write conflict.
-- Keep PHI out of URLs, analytics, crash reports, traces, metrics, support
-  tools, and routine logs. Redact at the application and telemetry collector.
-- Define retention, legal hold, deletion, export, correction, consent
-  withdrawal, incident response, breach notification, backup, restore, and
-  disaster-recovery procedures before production.
-- Backups are encrypted, isolated, access-tested, and restored regularly.
-- Treat FHIR/HL7 identifiers, URLs, n8n execution metadata, and object keys as
-  potentially sensitive even when they contain no obvious patient name.
-
-Compliance is a product and organizational program, not a property inherited
-from Django, an EHR, a container, FHIR, or a model provider.
-
-## n8n: recommended and prohibited uses
-
-### Good n8n use cases
-
-- receive a committed HiPerCare job/outbox event containing an opaque ID;
-- invoke a selected HiperHealth stage and route its signed callback;
-- scheduled import from an approved EHR/FHIR endpoint;
-- operational notifications without unnecessary PHI;
-- external CRM, support, billing, and ERP workflows isolated from clinical
-  truth;
-- long-running non-critical integrations, human approval routing, retry,
-  dead-letter handling, and reconciliation.
-
-### Avoid in n8n
-
-- login, session, authorization, tenant, or consent logic;
-- authoritative patient, encounter, AI draft, or clinical records;
-- direct execution of the HiperHealth Python package in general Code nodes;
-- synchronous time-critical clinical decisions;
-- unrestricted code, filesystem, community nodes, or outbound HTTP;
-- direct browser/mobile webhooks;
-- complete charts, Parquet sessions, or raw clinical documents when an opaque
-  ID or short-lived reference is sufficient;
-- direct final write-back of a model result without a clinician-signed Django
-  command.
-
-### Production hardening
-
-- Use PostgreSQL, the documented compatible queue backend, queue mode, and
-  separate main/webhook/worker processes for scaled deployments. Pin and test
-  all components together.
-- Set and protect `N8N_ENCRYPTION_KEY`; all workers must share it. Prefer an
-  external secret store where supported.
-- Minimize saved success/error payloads and apply aggressive execution pruning.
-  n8n history must not become a secondary health-data store.
-- Keep binaries and HiperHealth sessions outside n8n; pass short-lived object
-  references where unavoidable.
-- Enable isolated task runners, SSRF protection, egress restrictions, security
-  audits, telemetry controls, node allowlists/exclusions, and workflow timeouts.
-- Restrict the editor with SSO/MFA/RBAC, separate editor and webhook ingress,
-  and promote reviewed, inactive canonical workflow exports through CI.
-- Resolve n8n product licensing before launch. If customers supply credentials,
-  access the editor, or receive functionality substantially derived from n8n,
-  obtain written confirmation or the appropriate commercial/OEM agreement.
-
-## Software license and service-isolation policy
-
-HiPerCare is proprietary and is not distributed as an open-source application.
-Its private source may use dependencies whose licenses have been approved for
-in-process use. HiperHealth remains an independently licensed open-source
-library; using it does not change the HiPerCare product name or source model.
-Separately deployed reciprocal/GNU-licensed services are not automatically
-prohibited when they are useful and do not impose terms on the private HiPerCare
-programs.
-
-An externally licensed service is acceptable only after review confirms that:
-
-- it runs as a separate process/container and communicates through a documented
-  standard or arm's-length protocol such as HTTP, FHIR, HL7, DICOMweb, S3, or
-  RESP;
-- HiPerCare does not import, link, copy, or embed its code, private APIs, or
-  internal data structures;
-- the upstream service is used unmodified whenever possible;
-- private in-process plugins/modules are not added unless their licensing has
-  been separately approved;
-- its data, credentials, upgrade path, notices, source availability, and
-  distribution obligations are documented;
-- the service can be replaced without relicensing the private product core;
-- security updates, support status, and operational fitness are acceptable.
-
-Containers are an operational boundary, not by themselves a legal conclusion.
-GPL, LGPL, AGPL, MPL, source-available, commercial, terminology/data, model, and
-content licenses require separate analysis. AGPL modifications exposed over a
-network and any redistribution of container images require particular review.
-n8n's Sustainable Use License is a commercial-use question independent of GNU
-copyleft analysis.
-
-CI must generate an SBOM for application and container dependencies, scan
-direct/transitive licenses, retain upstream notices, and fail on unreviewed
-licenses. Maintain an approved-component register recording version, license,
-use boundary, modification status, source location, owner, and review date.
-This section defines an engineering policy, not a legal conclusion.
-
-## Monorepo layout
+### 6.3 Package architecture
 
 ```text
-hipercare/
-├── apps/
-│   ├── web/                    # Adaptive React clinician/patient portal
-│   └── mobile/                 # Expo / React Native
-├── services/
-│   ├── core-api/               # Django product core and native repository
-│   ├── ai-service/             # FastAPI wrapper around pinned HiperHealth
-│   └── n8n/
-│       ├── workflows/          # Reviewed, scrubbed, inactive canonical JSON
-│       └── README.md           # Promotion, data, credential, and license rules
-├── packages/
-│   ├── api-client/             # Generated OpenAPI clients
-│   ├── contracts/              # OpenAPI, JSON Schema, event, and AI contracts
-│   ├── fhir-profiles/          # Selected profiles, examples, validation assets
-│   ├── design-tokens/          # Colors, spacing, accessibility tokens
-│   ├── clinical-terminology/   # Licensed codes and mappings
-│   └── test-fixtures/          # Synthetic data only
-├── infra/
-│   ├── compose/
-│   │   ├── base.yaml
-│   │   ├── development.yaml
-│   │   ├── test.yaml
-│   │   ├── ci.yaml
-│   │   ├── staging.yaml
-│   │   └── production.yaml
-│   ├── terraform/              # Cloud, network, KMS, database, storage
-│   └── policies/               # Authorization, security, license policy
-├── env/
-│   ├── development.env.example
-│   ├── test.env.example
-│   ├── ci.env.example
-│   ├── staging.env.example     # Names/references, never secret values
-│   └── production.env.example
-├── docs/
-│   ├── adr/                    # Architecture and backend-selection decisions
-│   ├── threat-models/
-│   ├── data-flows/
-│   ├── clinical-safety/
-│   ├── interoperability/
-│   ├── licenses/
-│   └── runbooks/
-├── .github/workflows/
-├── .sugar.yaml
-├── pnpm-workspace.yaml
-└── README.md
+pydantic_djmodel/
+  inspection/       # Pydantic v2 model/core-schema inspection
+  ir/               # framework-neutral intermediate representation
+  mapping/          # type and relationship mapping policies
+  naming/           # stable model, table, field and constraint names
+  generation/       # Django AST/source renderer
+  runtime/          # Pydantic <-> Django conversion helpers
+  diagnostics/      # unsupported-type reports and generation warnings
+  manifest/         # source versions, hashes and generation metadata
+  cli/              # inspect, generate, check and diff commands
 ```
 
-Use `pnpm` workspaces for TypeScript and `uv` for Python. Generate TypeScript
-clients from Django's versioned OpenAPI schema rather than hand-maintaining
-duplicate request/response types. Share contracts and design tokens, not the
-entire web component tree, between web and native. Clinical repository adapters
-belong behind Django service interfaces; do not expose vendor-specific schemas
-through the public client API.
+The intermediate representation is mandatory. Directly translating arbitrary annotations into Django fields with nested `if` statements will become unmaintainable for FHIR.
 
-### Sugar and deployment profiles
+### 6.4 Required intermediate-representation nodes
 
-Sugar centralizes Compose paths, environment files, service selection, and
-operator commands. Keep two concepts distinct:
+- scalar and constrained scalar;
+- nullable/optional field;
+- enum and literal;
+- date, datetime, time, decimal and URI-like scalar;
+- nested owned Pydantic model;
+- ordered collection;
+- map/dictionary;
+- union and discriminated union;
+- recursive model reference;
+- external/resource reference;
+- opaque/custom value;
+- field alias and serialization alias;
+- validation constraint;
+- model-level constraint;
+- source-model metadata.
 
-- **environment profile:** development, test, CI, staging, production;
-- **product/deployment profile:** Native, Connected, and the approved
-  physician/clinic/hospital capabilities stored in application configuration.
+Unsupported constructs must fail generation with a path-specific diagnostic. Silent fallback to `TextField` or `JSONField` is forbidden unless an explicit mapping policy selects that fallback.
 
-Do not use a Compose profile as the clinical authorization mechanism.
+### 6.5 Mapping profiles
 
-```yaml
-backend: compose
-defaults:
-  profile: "${{ env.HIPERCARE_ENV }}"
-  project-name: "hipercare-${{ env.HIPERCARE_ENV }}"
+The generic package should support pluggable mapping profiles:
 
-profiles:
-  development:
-    config-path:
-      - infra/compose/base.yaml
-      - infra/compose/development.yaml
-    env-file: env/development.env
-    services:
-      default: [edge, web, core-api, ai-service, postgres, queue, n8n]
-      available:
-        - name: edge
-        - name: web
-        - name: core-api
-        - name: ai-service
-        - name: postgres
-        - name: queue
-        - name: object-store
-        - name: n8n
-        - name: mock-fhir
-        - name: mailpit
+- `default`: conservative generic Pydantic-to-Django mapping;
+- `fhir_hybrid`: FHIR-aware relational mapping with explicit JSON-preservation rules;
+- project-supplied profiles through registered hooks.
 
-  test:
-    config-path: [infra/compose/base.yaml, infra/compose/test.yaml]
-    env-file: env/test.env
+The FHIR profile must not be hard-coded into the generic inspection or generation layers.
 
-  ci:
-    config-path: [infra/compose/base.yaml, infra/compose/ci.yaml]
-    env-file: env/ci.env
+### 6.6 Initial mapping policy
 
-  staging:
-    config-path: [infra/compose/base.yaml, infra/compose/staging.yaml]
-    env-file: env/staging.env
+| Pydantic construct | Django representation |
+| --- | --- |
+| `str`, `int`, `bool`, `float`, `Decimal` | Appropriate scalar field with constraints |
+| `date`, `datetime`, `time` | Native Django temporal field |
+| Optional value | `null=True`; API omission remains separately tracked where required |
+| Enum/Literal | Scalar storage plus validator/choices when stable |
+| Nested owned model | Generated owned component model and relation |
+| Ordered list of components | Child table with parent relation and ordinal |
+| Ordered list of scalars | Generated child-value table with ordinal |
+| FHIR `Reference` | Dedicated reference representation; not a database foreign key |
+| FHIR `value[x]` choice | Explicit alternative fields plus discriminator/check constraint |
+| `Extension` and primitive extensions | Lossless JSONB representation initially |
+| `contained` resources | Lossless JSONB representation initially |
+| `Narrative.div` | Dedicated text/XHTML field with safe rendering policy |
+| Arbitrary/unsupported type | Generation error unless explicitly overridden |
 
-  production:
-    config-path: [infra/compose/base.yaml, infra/compose/production.yaml]
-    env-file: env/production.env
+FHIR references may be relative, absolute, logical, versioned, contained or temporarily unresolved. Consequently, a generated relational foreign key must not replace the original FHIR `Reference` value.
+
+### 6.7 Generator commands
+
+The package should eventually provide commands equivalent to:
+
+```text
+pydantic-djmodel inspect <python-model>
+pydantic-djmodel generate --config generation.toml
+pydantic-djmodel check --config generation.toml
+pydantic-djmodel diff --config generation.toml
 ```
 
-An optional EHR, ERP, LIS, PACS, or object-store service is added only by its
-approved deployment overlay and is never a default dependency of every profile.
-Use Sugar for a consistent local/operator interface. Deploy the same immutable
-images through an appropriate managed container platform for production systems
-that require stronger availability, isolation, and scaling.
+`check` must fail CI when committed generated code differs from fresh generation.
 
-## Environment policy
+### 6.8 Generation manifest
 
-| Environment | Data | Access | Deployment |
+Every generation should record:
+
+- generator version and commit;
+- Python version;
+- Django version;
+- Pydantic version;
+- `fhir.resources` version;
+- FHIR release;
+- selected resource/profile list;
+- mapping-profile version;
+- source schema hashes;
+- output hash.
+
+Generated files must include a header stating that they are generated and must not be edited manually.
+
+## 7. FHIR persistence kernel
+
+A purely normalized representation of every FHIR datatype would create a very large, fragile schema. A single JSONB table would make Django models and relational integrity largely irrelevant. Use a hybrid design.
+
+### 7.1 Resource envelope
+
+Create a hand-written `FHIRResource` model containing infrastructure metadata that does not belong in generated clinical content:
+
+- internal UUID primary key;
+- tenant/organization scope;
+- FHIR logical ID;
+- resource type;
+- FHIR release;
+- current version number;
+- last-updated timestamp;
+- current/deleted state;
+- patient-compartment key where applicable;
+- security-label index;
+- profile URLs;
+- content hash.
+
+Require uniqueness for `(tenant, resource_type, logical_id)`.
+
+### 7.2 Immutable resource history
+
+Create `FHIRResourceVersion` with:
+
+- resource envelope relation;
+- immutable version ID;
+- validated FHIR JSON payload;
+- canonical content hash;
+- operation (`create`, `update`, `delete`, `restore`);
+- actor and principal type;
+- request/correlation ID;
+- timestamp;
+- provenance reference;
+- reason for change where required.
+
+FHIR recommends version-aware updates, `vread` and history support. HiPerCare should support them from the first persistent implementation rather than retrofitting history later.
+
+### 7.3 Generated current-state projections
+
+Generate relational models for the current operational state of supported resources and selected components. On every accepted write, one database transaction must:
+
+1. validate input through the selected `fhir.resources` model;
+2. validate supported HiPerCare profiles and terminology rules;
+3. enforce authorization and optimistic concurrency;
+4. update the generated relational projection;
+5. append an immutable JSON resource version;
+6. rebuild affected reference/search indexes;
+7. append audit and outbox records.
+
+No code may update generated resource tables directly. All writes pass through the EHRFire resource repository/service.
+
+### 7.4 Round-trip invariant
+
+For every supported resource:
+
+```text
+FHIR JSON
+→ fhir.resources validation
+→ generated Django persistence
+→ fhir.resources reconstruction
+→ canonical FHIR JSON
+```
+
+must preserve all supported content. The write transaction must fail if projection and serialized snapshot disagree.
+
+### 7.5 Reference index
+
+Maintain a `FHIRReferenceIndex` containing source resource, source version/path, original reference text, target type, target logical ID/version, canonical URL, identifier and resolution status.
+
+Reference resolution must enforce tenant and authorization boundaries. Never resolve a reference merely because the target logical ID exists.
+
+### 7.6 Search indexes
+
+Implement FHIR search incrementally using explicit indexes for:
+
+- token;
+- string;
+- date;
+- number;
+- quantity;
+- reference;
+- URI;
+- composite parameters later.
+
+SearchParameter definitions and supported modifiers must be versioned. Do not claim support for a search parameter until its extraction, indexing, authorization filtering and tests exist.
+
+## 8. Profiles, terminology and validation
+
+`fhir.resources` provides valuable structural Pydantic validation, but it is not the complete clinical validation layer. Its documentation notes that enum constraints are not automatically enforced. FHIR profiles, invariants, terminology bindings and jurisdiction-specific rules therefore require separate validation.
+
+Create a HiPerCare implementation guide/profile registry that defines:
+
+- supported resources;
+- required profiles;
+- permitted extensions;
+- Must Support fields;
+- invariant policy;
+- terminology bindings;
+- accepted code systems;
+- jurisdiction and tenant overlays;
+- profile/version compatibility.
+
+Do not encode evolving medical value sets as permanent Django `choices`. Validate codes through the terminology subsystem and retain `system`, `version`, `code`, `display` and user-selected text.
+
+Initially support only JSON. Add FHIR XML only when required by a real integration.
+
+## 9. Initial resource scope
+
+Do not generate and expose every FHIR resource at once. Start with a clinically coherent subset. Status below concerns the full support contract, not whether `fhir.resources` includes a model. D03 selects the first-release subset; M05/M09 track implementation and later expansion.
+
+### Foundation milestone
+
+- [ ] `[IN_PROGRESS]` Patient — experimental JSON kernel/API only (E02–E04); M03/M04/M05-T01.
+- [ ] `[TODO]` RelatedPerson — M05-T02.
+- [ ] `[TODO]` Practitioner — M05-T02.
+- [ ] `[TODO]` PractitionerRole — M05-T02.
+- [ ] `[TODO]` Organization — M05-T02.
+- [ ] `[TODO]` Location — M05-T02.
+
+### First clinical milestone
+
+- [ ] `[TODO]` Appointment — M05-T03.
+- [ ] `[IN_PROGRESS]` Encounter — experimental JSON kernel/API only (E02–E04); M03/M04/M05-T01.
+- [ ] `[TODO]` EpisodeOfCare — M05-T03.
+- [ ] `[IN_PROGRESS]` Observation — experimental JSON kernel/API only (E02–E04); M03/M04/M05-T01.
+- [ ] `[TODO]` Condition — M05-T03.
+- [ ] `[TODO]` AllergyIntolerance — M05-T03.
+- [ ] `[TODO]` Procedure — M05-T03.
+- [ ] `[TODO]` DocumentReference — M05-T03.
+
+### Diagnostic milestone
+
+- [ ] `[TODO]` ServiceRequest — M09-T01 (use-case selection required).
+- [ ] `[TODO]` DiagnosticReport — M09-T01 (use-case selection required).
+- [ ] `[TODO]` Specimen — M09-T01 (use-case selection required).
+- [ ] `[TODO]` ImagingStudy reference support — M09-T01 (use-case selection required).
+
+### Medication and care milestone
+
+- [ ] `[TODO]` Medication — M09-T02 (prescribing/care activation separately gated).
+- [ ] `[TODO]` MedicationRequest — M09-T02 (prescribing/care activation separately gated).
+- [ ] `[TODO]` MedicationStatement — M09-T02 (prescribing/care activation separately gated).
+- [ ] `[TODO]` CarePlan — M09-T02 (prescribing/care activation separately gated).
+
+### Governance and interoperability milestone
+
+- [ ] `[TODO]` Consent — canonical resource/profile and transactional policy compilation; M07-T07.
+- [ ] `[TODO]` Provenance — optional provenance-reference strings are not FHIR resource support; M04-T08/M07-T12.
+- [ ] `[TODO]` AuditEvent export/mapping — existing internal audit rows are not this mapping; M04-T08/M07-T12.
+- [ ] `[IN_PROGRESS]` CapabilityStatement — bounded reference metadata only; M06-T01/T08.
+- [ ] `[IN_PROGRESS]` OperationOutcome — reference API error helper; full contract/conformance evidence remains M06-T02/T08.
+- [ ] `[IN_PROGRESS]` Bundle — search/history response construction only; snapshot, batch and transaction semantics remain M06-T04/T05.
+
+Only a resource/profile that has persistence, round-trip, authorization, search and API contract tests is considered supported.
+
+## 10. EHRFire API
+
+**Accepted baseline (ADR 0013): Django 6/Python 3.14.** Evaluate newest compatible dependencies first, record demonstrated incompatibilities and pin the nearest earlier maintained compatible release only when necessary. Verify current official versions during dependency updates; this plan does not claim an untested upgrade. Django owns backend models/domain enforcement and REST, not frontend rendering or builds. Use Django REST Framework or focused Django views for HTTP concerns; validate and serialize FHIR payloads through `fhir.resources` rather than duplicating every FHIR rule in DRF serializers.
+
+### Initial FHIR interactions
+
+- `GET /fhir/metadata`
+- `POST /fhir/{ResourceType}`
+- `GET /fhir/{ResourceType}/{id}`
+- `PUT /fhir/{ResourceType}/{id}`
+- `DELETE /fhir/{ResourceType}/{id}` as versioned logical deletion
+- `GET /fhir/{ResourceType}/{id}/_history`
+- `GET /fhir/{ResourceType}/{id}/_history/{vid}`
+- supported type-level searches
+- JSON batch/transaction Bundle after single-resource semantics are stable
+
+### Concurrency and HTTP rules
+
+- Return and honor version ETags.
+- Require `If-Match` for safety-critical updates.
+- Maintain server-controlled `meta.versionId` and `meta.lastUpdated`.
+- Return FHIR `OperationOutcome` for validation and business failures.
+- Use idempotency keys for create commands where clients may retry.
+- Enforce JSON content types explicitly.
+- Publish exact capabilities and supported profiles in `CapabilityStatement`.
+
+### Internal pipeline API
+
+Avoid forcing the Pipeline Service to issue many loosely correlated FHIR searches. Provide a narrowly scoped internal endpoint such as:
+
+```text
+POST /internal/v1/clinical-snapshots
+```
+
+It returns an authorized Bundle plus the exact resource/version references used. The request includes patient, encounter/case, purpose of use and requested data categories. EHRFire applies minimum-necessary policy before constructing the snapshot.
+
+## 11. Security, identity and audit
+
+FHIR schemas describe healthcare data; they do not provide tenant isolation or a complete authorization system. RBAC alone is insufficient for patient-directed, cross-organization clinical access. EHRFire must combine role-based access control (RBAC), relationship-based access control (ReBAC), attribute-based access control (ABAC), patient consent/grants, legal authority and FHIR security labels.
+
+### 11.1 EHRFire core and `ehrfire-access`
+
+Use **`ehrfire-access`** as the package/distribution name and **`ehrfire_access`** as the Python package and Django application label. Do not call it `ehrfire-rbac`, because roles are only one input to the authorization decision.
+
+The boundary is:
+
+| EHRFire core | `ehrfire-access` extension |
+| --- | --- |
+| Authorization-aware resource repository | RBAC, ReBAC and ABAC policy evaluation |
+| Policy enforcement points for every data path | Roles, relationships, grants and legal-authority models |
+| Stable `AuthorizationBackend` protocol | Default `AuthorizationBackend` implementation |
+| Request/decision/query-constraint/obligation contracts | Policy compilation and database predicates |
+| Deny-by-default and fail-closed behavior | FHIR Consent compilation and grant-management APIs |
+| Stewardship/security metadata and protected audit hooks | Patient transparency APIs and policy packs |
+
+The extension is separately packaged for modularity and future extraction, but it runs inside the EHRFire Django process, uses the EHRFire PostgreSQL database and participates in the same transactions. It is not a microservice and introduces no HTTP call between enforcement and decision evaluation.
+
+Dependency direction is one way: `ehrfire-access` imports the stable EHRFire authorization contracts; EHRFire core does not import the concrete extension. Django settings select the backend explicitly:
+
+```python
+INSTALLED_APPS += ["ehrfire_access"]
+EHRFIRE_AUTHORIZATION_BACKEND = "ehrfire_access.backend.EHRFireAccessBackend"
+```
+
+All non-test environments must load an approved backend. If none is configured, EHRFire must fail startup or expose only health/metadata endpoints through a deny-all backend; it must never serve clinical data with authorization disabled. Tests cannot monkey-patch or bypass the policy-aware repository except in isolated unit fixtures.
+
+`ehrfire-access` owns its Django migrations for `Principal`, `RoleAssignment`, `CareRelationship`, `AccessGrant`, `LegalAuthority`, `PolicySet`, `BreakGlassSession` and decision indexes. Core EHRFire continues to store the canonical FHIR `Consent`, `AuditEvent`, `Provenance` and clinical resources. The extension compiles Consent into enforcement data transactionally and retains links to the exact Consent and Provenance versions.
+
+Keep generic enforcement and reference policies in `ehrfire-access`, making it an intended-public component alongside EHRFire. Put proprietary workflows, customer rules and jurisdiction-specific HiPerCare policy packs in `hipercare-access-policies`, which may extend but cannot bypass the generic engine.
+
+### 11.2 Core authorization principles
+
+- Authenticate every human, application and service through OIDC/OAuth or an approved workload-identity mechanism.
+- Deny by default and grant the minimum actions, resources, purposes and duration required.
+- Make EHRFire—not the frontend, BFF, identity provider or token—the final authorization enforcement point for clinical data.
+- Apply the same policy to REST reads, searches, history, reference resolution, `_include`, `_revinclude`, operations, Bundles, exports, attachments, internal snapshots, admin tools and background jobs.
+- Evaluate access using the exact resource instance and current request context, not only endpoint-level roles.
+- Record the policy version, authority, grant and reason behind every consequential decision.
+- Prefer resource- or clinically defined category-level segmentation. Element-level redaction is allowed only through tested profiles that preserve valid, clinically safe FHIR resources.
+- Never reveal whether a hidden patient or resource exists when policy requires non-disclosure.
+
+### 11.3 Patient access policy
+
+The product baseline is that an authenticated, identity-proofed patient can read, search and export all records in which they are the subject, across custodians represented in EHRFire. An ordinary organization administrator, practitioner, patient grant or tenant policy cannot revoke this self-access entitlement.
+
+The entitlement is still evaluated through the policy engine so that jurisdiction-mandated exceptions can be represented explicitly. Any exception must be narrowly scoped, carry a machine-readable legal/policy basis, expire or be reviewed, and appear in protected audit and patient-facing transparency workflows where disclosure of the exception is lawful. The product must not promise technically unconditional access before the launch jurisdiction's rules for minors, personal representatives, sealed records, third-party information and specially protected notes are approved.
+
+Patient self-access permits:
+
+- read, search, history and export;
+- viewing custodianship, authorship, provenance and access history;
+- granting, narrowing and prospectively revoking delegated access where the patient has authority;
+- submitting patient-generated information;
+- requesting an amendment and attaching a statement of disagreement.
+
+Patient self-access does not permit:
+
+- altering or deleting signed clinician-authored facts;
+- impersonating an author or changing provenance;
+- deleting records subject to clinical, legal, retention or safety obligations;
+- revoking access that rests on an independent legal authority unless applicable policy permits it;
+- silently invalidating copies already lawfully disclosed.
+
+### 11.4 Combined authorization model
+
+An access decision evaluates all of the following:
+
+| Layer | Examples |
+| --- | --- |
+| RBAC | patient, practitioner, nurse, lab professional, claims reviewer, organization administrator, auditor, service account |
+| ReBAC | self, personal representative, treating practitioner, care-team member, organization member, assigned lab, delegated record manager |
+| ABAC | tenant, jurisdiction, resource type, patient compartment, custodian, author, encounter, status, time, location, assurance level and security labels |
+| Consent/grant | grantee, permitted actions, data categories, purpose, period, restrictions, delegation and redisclosure conditions |
+| Legal/policy basis | patient direction, treatment, payment, operations, contract, public-health duty, court order or another jurisdiction-defined authority |
+| Request context | requested action, purpose of use, interactive/background mode, token scope, device/session risk and emergency context |
+
+Roles establish the maximum kinds of actions a principal may perform; they never establish patient-record access by themselves. Relationships and grants identify the records to which those actions may apply. Attributes, security labels, purpose and legal policy further narrow the result.
+
+For a practitioner acting through an organization, effective permission is the intersection of:
+
+```text
+patient grant or independent legal authority
+∩ active organization membership and PractitionerRole
+∩ assigned care/work relationship
+∩ role action ceiling
+∩ requested purpose of use
+∩ resource sensitivity and policy
+∩ time, tenant, jurisdiction and request context
+```
+
+A patient may grant access directly to a practitioner or to an organization. An organization grant enables access only for active members whose role and work assignment qualify. An organization cannot broaden the patient's grant, and a member leaving the organization or care team loses derived access immediately.
+
+### 11.5 Grant and relationship model
+
+Implement normalized, immutable-versioned authorization entities outside generated FHIR resource tables:
+
+- `Principal`: human, organization, application, device or service identity;
+- `PrincipalLink`: verified mapping to Patient, RelatedPerson, Practitioner, PractitionerRole and Organization;
+- `RoleAssignment`: role, organization, jurisdiction, validity and assurance requirements;
+- `CareRelationship`: patient, practitioner/organization, encounter/care team, relationship type, source and validity;
+- `AccessGrant`: grantor, grantee, actions, data categories, purpose, period, delegation/redisclosure rules and status;
+- `AccessGrantVersion`: immutable terms, evidence/signature reference, actor, reason and timestamp;
+- `LegalAuthority`: authority independent of or constraining patient consent;
+- `PolicySet`: versioned rules and jurisdiction/tenant overlay;
+- `BreakGlassSession`: actor, patient, reason, approval/context, scope and expiry;
+- `AccessDecisionRecord`: decision, policy version, matched authorities/grants, obligations and correlation ID.
+
+Represent interoperable patient choices using a profiled FHIR R5 `Consent` resource, including grantor, grantee, purpose and period. Do not make raw `Consent` JSON the only enforcement database. Compile validated Consent plus organizational and jurisdictional policies into the normalized decision inputs, while preserving the original directive, signatures and Provenance.
+
+Grants must be explicit and versioned. Avoid open-ended wildcard grants by default. The patient-facing grant flow should show the grantee, data categories, actions, purpose, expiry, downstream-sharing rule and consequences of revocation in plain language.
+
+### 11.6 Action model and record integrity
+
+Do not reduce permissions to `read` and `write`. At minimum distinguish:
+
+- discover/search;
+- read and vread/history;
+- export/download;
+- create/append;
+- edit draft;
+- correct/amend signed content;
+- sign/finalize;
+- share/disclose;
+- manage grants/delegates;
+- archive/logically delete;
+- execute a clinical operation;
+- break glass.
+
+Default action boundaries:
+
+| Actor | Default authority |
+| --- | --- |
+| Patient | Read/export own record, manage permitted grants, contribute patient-generated data and request amendments |
+| Treating professional | Minimum-necessary clinical access for an active relationship and purpose; create/sign within professional role |
+| Organization | Custodial and operational actions over records it manages, constrained by member role, purpose and legal basis |
+| Laboratory | Access orders and relevant context; append/finalize its results; no unrelated-record access |
+| Insurer/payer | Minimum-necessary payment/coverage data; no general clinical editing |
+| Pipeline Service | Read approved snapshots and create proposals; never directly alter authoritative clinical records |
+| Auditor/privacy officer | Protected audit/report access without ordinary clinical editing |
+
+A finalized clinical assertion is amended by a new immutable version linked through Provenance. No patient, clinician, institution, administrator or automated process may rewrite history in place.
+
+### 11.7 Policy decision and enforcement architecture
+
+```mermaid
+flowchart TD
+    Request["Authenticated request"] --> PEP["EHRFire policy enforcement"]
+    PEP --> PDP["Authorization decision engine"]
+    PDP --> Facts["Roles, relationships, grants and legal policy"]
+    PDP --> Metadata["Resource metadata and security labels"]
+    PDP --> Decision["Permit, deny and obligations"]
+    Decision --> PEP
+    PEP --> Data["Authorized query or write"]
+```
+
+The decision engine returns a structured result containing:
+
+- `permit` or `deny`;
+- query constraints or the authorized resource set;
+- permitted actions and data categories;
+- masking/redaction obligations where valid;
+- matched role, relationship, grant and legal-authority identifiers;
+- policy version and machine-readable reason codes;
+- audit, notification, retention or review obligations;
+- decision and correlation identifiers.
+
+List and search authorization must compile into database/search predicates. Fetching unauthorized rows and filtering them in application memory is prohibited. Direct unrestricted ORM use from API views is prohibited; all clinical reads and writes pass through an authorization-aware resource repository.
+
+OAuth/SMART scopes are ceilings delegated to a client, not proof that the actor may access a specific record. Never embed the entire mutable permission graph into long-lived JWTs. Tokens carry stable identity, coarse scopes and context handles; EHRFire evaluates current grants, relationships, revocations and labels at request time.
+
+### 11.8 Revocation, delegation and background work
+
+- Revocation blocks future access promptly and invalidates affected sessions/refresh grants where feasible.
+- Revocation is prospective; it does not silently delete lawfully retained clinical records or copies already disclosed.
+- Delegation is non-transitive unless the patient and applicable policy explicitly allow further delegation.
+- A grantee cannot delegate more actions, data, purposes or time than it received.
+- Scheduled exports, Celery tasks and Pipeline steps reauthorize before reading each new snapshot or committing a result.
+- Broker messages contain identifiers and authorization context references, never reusable broad permissions or unnecessary PHI.
+- Consent and relationship changes emit versioned events; consumers are idempotent and fail closed when current authority cannot be confirmed.
+
+### 11.9 Representatives, minors and shared decision-making
+
+Personal representatives, guardians, caregivers and substitute decision-makers use their own identities; shared accounts are forbidden. Store the source, scope, jurisdiction, verification evidence, effective period and limitations of representative authority. Support multiple concurrent representatives and conflicts without merging their identities with the patient.
+
+Age-of-majority transitions, emancipated-minor rules, dependent access, confidential adolescent care, patient incapacity and post-mortem access must be supplied by versioned jurisdiction policy packs. These policies are production blockers for affected use cases, not assumptions to leave to frontend behavior.
+
+### 11.10 Break-glass access
+
+Emergency access is a separate, high-friction action rather than a privileged role. It requires an authenticated eligible professional, declared patient, treatment purpose, reason, narrow scope and short expiry. Every use generates a protected `AuditEvent`, security/privacy review and notification where policy permits. Break-glass never permits silent data modification, grant management or bulk export.
+
+### 11.11 Audit, provenance and patient transparency
+
+Record immutable or append-only audit for:
+
+- successful and denied clinical access decisions;
+- searches, reads, history, exports and disclosures;
+- resource creation, signing, amendment and logical deletion;
+- grant creation, acceptance, narrowing, expiry and revocation;
+- role, organization-membership, relationship and policy changes;
+- break-glass requests and use;
+- service and AI snapshot access.
+
+Use FHIR `AuditEvent` for security/privacy events and `Provenance` for how resource versions came to be. Raw audit storage is restricted and tamper-evident; ordinary logs must remain PHI-safe. Provide patients with a comprehensible access/disclosure history derived from protected audit records without exposing security-sensitive internals or another person's protected information.
+
+## 12. Pipeline Service integration
+
+### Starting a run
+
+1. The user requests analysis through the public API/BFF.
+2. The Pipeline Service authorizes the requested pipeline capability.
+3. It requests a minimum-necessary, version-pinned clinical snapshot from EHRFire.
+4. It persists the run, resource/version references and snapshot hash.
+5. After commit, it dispatches a Celery task containing identifiers only.
+6. Workers execute restartable pipeline steps and store AI outputs as drafts.
+
+Prefer retaining EHRFire resource/version references over duplicating entire patient histories. If reproducibility requires preserving a snapshot payload, encrypt it, record the purpose and retention policy, and minimize its contents.
+
+### Completing a run
+
+1. Pipeline output is validated into a structured HiPerCare result.
+2. The result remains advisory and is marked `needs_review`.
+3. A clinician accepts, edits or rejects it.
+4. The Pipeline Service creates a `ProposedClinicalUpdate` referencing the clinician, provenance and input versions.
+5. EHRFire rechecks authorization, stale inputs and FHIR/profile validity.
+6. EHRFire creates the authoritative FHIR resource/version.
+7. Both services retain the same correlation and provenance identifiers.
+
+Suitable finalized FHIR resources may include `ClinicalImpression`, `RiskAssessment`, `DetectedIssue`, `ServiceRequest`, `CarePlan` or another profile selected for the actual use case. Do not force every internal AI result directly into a FHIR resource.
+
+### Events
+
+EHRFire outbox events should initially include:
+
+- `EhrResourceCreated`
+- `EhrResourceUpdated`
+- `EhrResourceDeleted`
+- `EncounterClosed`
+- `DiagnosticResultAvailable`
+- `ConsentChanged`
+
+Pipeline events should include:
+
+- `PipelineRunStarted`
+- `PipelineRunCompleted`
+- `ClinicalReviewRequired`
+- `ClinicalRecommendationReviewed`
+
+Event payloads contain identifiers, versions and classifications—not unnecessary PHI.
+
+## 13. Development and deployment topology
+
+Sugar-managed local development should run:
+
+- EHRFire API;
+- EHRFire PostgreSQL;
+- Pipeline API;
+- Pipeline PostgreSQL;
+- Celery worker;
+- RabbitMQ;
+- React frontend;
+- identity provider;
+- object-storage emulator when needed;
+- n8n only in the integration profile;
+- observability services only in the relevant profile.
+
+Use separate database users and credentials. If one PostgreSQL cluster or RabbitMQ cluster is shared locally, use separate databases/schemas and broker virtual hosts. Production deployment remains independently scalable.
+
+EHRFire may later receive its own worker application for imports, terminology indexing and large Bundle processing. It must use EHRFire-specific queues and task contracts rather than importing Pipeline Celery tasks.
+
+## 14. Testing strategy
+
+### `pydantic-djmodel`
+
+- unit tests for every IR node and mapping rule;
+- property-based tests for constrained/optional/union types;
+- recursive and cyclic graph tests;
+- naming-collision tests;
+- deterministic generation golden tests;
+- unsupported-type diagnostic tests;
+- Django system checks and migration generation tests;
+- Pydantic-to-Django-to-Pydantic round trips;
+- supported Python, Pydantic and Django version matrix.
+
+### FHIR persistence
+
+- official example resources and curated edge cases;
+- primitive extension preservation;
+- `value[x]` exclusivity;
+- ordered repeating-element preservation;
+- contained and external references;
+- unresolved and versioned references;
+- extension round trips;
+- optimistic concurrency;
+- history and logical deletion;
+- transaction rollback on projection/snapshot mismatch;
+- terminology and profile failures;
+- schema regeneration drift.
+
+### Security
+
+- startup fails closed when no approved authorization backend is configured;
+- every clinical API, admin and internal path is covered by an EHRFire core policy enforcement point;
+- API code cannot bypass the authorization-aware repository through direct ORM access;
+- `ehrfire-access` migrations and Consent projections remain transactionally consistent with EHRFire resources;
+- cross-tenant read/write/search denial;
+- patient self-read across multiple custodians;
+- patient export and access-history visibility;
+- patient amendment request without rewriting signed content;
+- patient-compartment and instance-level access;
+- direct practitioner grant and organization-level grant;
+- active/inactive PractitionerRole and care-team relationships;
+- organization member cannot exceed the patient grant or role ceiling;
+- lab, payer and other purpose-limited access profiles;
+- expired, narrowed and revoked consent/grants;
+- non-transitive delegated access;
+- personal-representative scope and expiry;
+- jurisdiction exception and legal-authority precedence;
+- purpose-of-use and security-label mismatch;
+- break-glass eligibility, expiry, audit and review;
+- service-account scopes;
+- unauthorized reference traversal;
+- unauthorized `_include`, `_revinclude`, Bundle, history and attachment access;
+- database-level filtering of mixed authorized/unauthorized search results;
+- denied categories/resources in clinical snapshots;
+- revocation between task enqueue and execution;
+- token remains valid while underlying grant is revoked;
+- audit completeness and tamper resistance;
+- patient-facing disclosure report privacy;
+- PHI absence from ordinary logs and broker messages.
+
+### Service integration
+
+- EHRFire API contract tests consumed by Pipeline;
+- stale snapshot detection before committing recommendations;
+- worker retry and idempotency;
+- outbox delivery and duplicate-event handling;
+- clinician review and approved-update flow;
+- EHRFire or Pipeline restart during execution;
+- representative end-to-end clinical journeys.
+
+## 15. Implementation milestones and task backlog
+
+This section expands the earlier phase outline into evidence-based delivery tasks. Phase numbers are preserved as M00–M10. Evidence keys resolve to current source in §0.3, not to the unimplemented target paths. No task authorizes production data, external publication or model execution.
+
+### 15.1 Milestone dashboard and dependency order
+
+| Milestone | Status | Delivery outcome | Hard prerequisites / release gates |
 | --- | --- | --- | --- |
-| Development | Synthetic only | Developer local | Mutable local images allowed |
-| Test | Generated fixtures | Automated tests | Ephemeral |
-| CI | Synthetic, isolated per run | CI service identity | Pinned ephemeral dependencies |
-| Staging | Synthetic or explicitly governed test cohort | Restricted, production-like | Immutable signed images |
-| Production | Live health data | Least privilege, MFA, audited | Approvals, immutable images, rollback |
-
-No environment shares databases, buckets, encryption keys, identity clients,
-n8n credentials, EHR service accounts, model API keys, or network trust with
-another environment. Native and Connected integration tests use synthetic EHR
-sandboxes or local mocks; CI never calls a live clinical system.
-
-## Delivery and operations
-
-- Protect the main branch and require code-owner review for security, clinical
-  logic, repository adapters, migrations, HiperHealth skills, workflows, and
-  infrastructure.
-- CI gates: lint/typecheck, unit/integration/contract/E2E tests, migrations,
-  secret scan, SAST, dependency/license scan, container scan, SBOM, image
-  signing, FHIR validation, and adapter conformance tests.
-- Use short-lived deployment identity through OIDC, not stored long-lived cloud
-  credentials.
-- Deploy database changes with expand/migrate/contract discipline and tested
-  rollback/forward recovery.
-- Use flags for capabilities, adapters, AI stages, skills, and model versions.
-  Flags cannot bypass authorization, licensing approval, or safety validation.
-- Instrument with OpenTelemetry but allowlist attributes and redact before
-  export. Correlation IDs must not contain patient identifiers.
-- Define SLOs for API availability, job latency, external EHR reconciliation,
-  recovery point/time, and integration backlog. Clinical safety alerts have
-  separate ownership from infrastructure alerts.
-- Test backup restore and external-repository reconciliation. A successful
-  HiPerCare restore must not overwrite a newer external chart.
-
-## Suggested delivery sequence
-
-### Phase 0 — intended use, boundaries, hazards, and data map
-
-- Obtain clinical/regulatory approval for the accepted adult outpatient
-  dyspepsia documentation intended-use statement and exclusions.
-- Determine the United States and Bolivian classification, regulatory, privacy,
-  and operating-entity obligations for the exact function.
-- Formalize the selected Connected pilot and OpenEMR 8.2.0 adapter profile.
-- Create the data-flow diagram, threat model, privacy assessment, hazard
-  analysis, vendor/service register, license-boundary register, and retention
-  schedule.
-- Approve the production identity provider and hosting region, obtain required
-  vendor agreements, and obtain written n8n terms confirmation for the exact
-  delivery model.
-
-### Phase 1 — adaptive secure platform foundation
-
-- Monorepo, Sugar environment profiles, CI, edge routing, identity,
-  organizations/facilities, capability registry, RBAC/ABAC, audit, PostgreSQL,
-  object storage, secrets, backups, synthetic fixtures, and mock FHIR service.
-- Define repository contracts and implement Native Django plus conformance tests
-  before a vendor adapter.
-- No LLM feature until authorization, audit, tenant/patient-boundary, and
-  repository-conflict tests pass.
-
-### Phase 2 — non-AI encounter workflow
-
-- Implement the selected outpatient encounter end to end against the repository
-  contract with clinician signature, correction/addendum behavior,
-  accessibility, audit, and restore.
-- Run the workflow first against the synthetic FHIR adapter, then implement the
-  selected OpenEMR 8.2.0 adapter and its authorization, source/version,
-  write-conflict, retry, duplicate, and reconciliation tests.
-- Demonstrate capability-driven solo and clinic workspaces without code forks.
-
-### Phase 3 — HiperHealth assistance pilot
-
-- Wrap a pinned HiperHealth version in the private service and implement one
-  low-risk stage such as extraction or source-linked draft documentation.
-- Add immutable snapshots, n8n job envelope, structured schema, deterministic
-  validation, clinician accept/edit/reject, provenance, and kill switch.
-- Complete offline evaluation and prompt/document attack testing, then shadow
-  mode, limited clinician pilot, and monitored canary.
-- Record edits and rejections for evaluation; do not silently train on them.
-
-### Phase 4 — Connected EHR and clinical integrations
-
-- Promote the selected SMART/FHIR or vendor adapter, scoped service identities,
-  dead-letter/reconciliation, and operational runbooks.
-- Add laboratory, ERP, notification, or PACS integrations only when the chosen
-  workflow requires them.
-- Harden n8n queue mode and workflow promotion; complete penetration testing,
-  disaster-recovery exercise, and regulatory/security evidence package.
-
-### Phase 5 — broader care settings
-
-- Add clinic and hospital-connected capabilities from observed workflow needs,
-  not from a generic feature checklist.
-- Treat every native inpatient, nursing, pharmacy, laboratory, imaging, or
-  medication-administration module as a separately scoped safety project.
-- Do not claim native hospital-system equivalence until the required workflows,
-  resilience, integrations, validation, and jurisdictional obligations are met.
-
-## Confirmed pilot direction and user actions required
-
-The product owner accepted this first-pilot direction on 18 August 2026; ADR
-0007 records the complete boundary:
-
-1. One country-neutral core with versioned Bolivia and United States packs.
-2. A bounded adult outpatient dyspepsia/suspected-gastritis documentation
-   workflow for licensed clinicians. It collects structured history, presents a
-   clinician-authored checklist, identifies missing information, and produces a
-   source-linked draft note; it does not diagnose, triage, prescribe, determine
-   treatment, or replace judgment.
-3. Connected mode, with OpenEMR 8.2.0 as the first target system of record and
-   no direct database integration. Odoo may be evaluated later as an
-   operational ERP, not as the first EHR.
-4. Simultaneous web and mobile delivery, with mobile offline clinical storage
-   disabled initially.
-5. One clinic organization per country deployment, with independent data,
-   keys, backups, credentials, and audit boundaries.
-6. Identifiable health data denied to external model providers by default;
-   approved deterministic de-identification occurs locally.
-7. Private Celery/RabbitMQ selected for internal application execution and
-   self-hosted n8n selected for external integration choreography. Both handle
-   opaque HiPerCare-controlled job envelopes only and cannot own clinical
-   truth, run HiperHealth outside the AI service, or make autonomous health
-   decisions.
-8. Service isolation and exact license/terms review remain mandatory.
-
-No further product choice is required to design the pilot contracts. The
-following owner actions still block clinical activation or production health
-data:
-
-1. Identify each operating legal entity, participating clinic, and accountable
-   privacy, security, clinical-safety, and licensing reviewer.
-2. Approve a region for each deployment. US ePHI requires an applicable cloud
-   BAA; obtain one from Hetzner or use an approved provider that will execute
-   it.
-3. Select the production identity provider and workforce-access lifecycle.
-4. Obtain written n8n confirmation for the exact self-hosted commercial
-   delivery model and record the applicable license and acceptable-use terms.
-5. Approve the exact OpenEMR deployment, security/support ownership, API/FHIR
-   conformance target, license, and notices.
-6. Complete US and Bolivian legal/privacy review, retention, data map, purpose
-   and consent, transfers/residency, incident duties, and vendor agreements.
-7. Name a clinical safety owner and approve the intended use, country-specific
-   content, hazard analysis, offline evaluation, human factors, kill switch,
-   rollout, monitoring, and residual risk.
-8. If identifiable health data may ever reach an external model, separately
-   approve the provider contract/BAA, eligible service and retention mode, and
-   revised privacy/security evidence before enabling it.
-
-## Primary references
-
-- [HiperHealth library](https://github.com/hiperhealth/hiperhealth)
-- [Sugar repository](https://github.com/sugar-org/sugar/) and
-  [sample `.sugar.yaml`](https://github.com/sugar-org/sugar/blob/main/.sugar.yaml)
-- [n8n queue mode](https://docs.n8n.io/deploy/host-n8n/configure-n8n/scaling/enable-queue-mode),
-  [credential encryption](https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/configuration-examples/set-a-custom-encryption-key),
-  [SSRF protection](https://docs.n8n.io/deploy/host-n8n/configure-n8n/security/enable-ssrf-protection),
-  [license-use guidance](https://support.n8n.io/article/can-i-use-your-license-for-my-use-case),
-  and [Customer Acceptable Use Policy](https://n8n.io/legal/customer-acceptable-use-policy/)
-- [HL7 FHIR R4](https://hl7.org/fhir/R4/),
-  [FHIR security and privacy](https://hl7.org/fhir/R4/security.html), and
-  [SMART App Launch](https://hl7.org/fhir/smart-app-launch/)
-- [OpenEMR releases](https://www.open-emr.org/releases/),
-  [OpenEMR 8 API](https://www.open-emr.org/wiki/index.php/OpenEMR_8.0.0_API),
-  [OpenEMR licensing FAQ](https://www.open-emr.org/wiki/index.php/FAQ),
-  [OpenMRS FHIR implementation guide](https://fhir.openmrs.org/),
-  [Bahmni component architecture](https://bahmni.atlassian.net/wiki/spaces/BAH/pages/61997323/Bahmni%20Online%20Demo),
-  and [GNU Health FHIR usage](https://docs.gnuhealth.org/his/techguide/fhir/usage.html)
-- [Medplum FHIR datastore](https://www.medplum.com/docs/fhir-datastore) and
-  [HAPI FHIR JPA server](https://hapifhir.io/hapi-fhir/docs/server_jpa/introduction.html)
-- [GNU license FAQ on aggregation and containers](https://www.gnu.org/licenses/gpl-faq.en.html)
-  and [GNU AGPL network-use explanation](https://www.gnu.org/licenses/why-affero-gpl.html)
-- [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
-  and [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-- [OAuth 2.0 for Native Apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252)
-  and [OAuth 2.0 Security Best Current Practice, RFC 9700](https://datatracker.ietf.org/doc/rfc9700/)
-- [HHS HIPAA Security Rule summary](https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html)
-- [HHS cloud-computing guidance](https://www.hhs.gov/hipaa/for-professionals/special-topics/health-information-technology/cloud-computing/index.html)
-  and [HHS de-identification guidance](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html)
-- [Bolivia AGETIC digital and personal-data legal overview](https://agetic.gob.bo/sites/default/files/2025-06/bolivia_digital.pdf),
-  [Bolivian Ministry of Health cybersecurity and clinical-confidentiality overview](https://minsalud.gob.bo/9215-ciberseguridad-en-el-sector-salud),
-  and [Bolivian Medical Practice Law 3131](https://www.lexivox.org/norms/BO-L-3131.xhtml)
-- [Hetzner data-protection and DPA guidance](https://docs.hetzner.com/general/company-and-policy/data-protection-at-hetzner/)
-- [OpenAI API BAA guidance](https://help.openai.com/en/articles/8660679-how-can-i-get-a-business-associate)
-  and [HIPAA-eligible services and retention guidance](https://help.openai.com/en/articles/20001069-hipaa-eligible-products-and-functionality)
-- [FDA Clinical Decision Support Software final guidance, January 2026](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software)
-- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
-  and [Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence)
-- [OpenTelemetry handling sensitive data](https://opentelemetry.io/docs/security/handling-sensitive-data/)
-- [React Native: start a new project with Expo](https://reactnative.dev/docs/environment-setup)
-
-This blueprint is engineering guidance, not legal, regulatory, or clinical
-advice. Qualified clinical safety, privacy, security, regulatory, and licensing
-professionals must review the intended use, jurisdictions, third-party service
-boundaries, and pilot evidence before production clinical use.
-
-
--------
-
-UPDATE: New Architecture Proposal
-
-Celery will become the application’s asynchronous execution layer between Django and the AI/document-processing services. n8n remains dedicated to external integrations.
-
-## Celery integration plan
-
-### Phase 1 — Infrastructure
-
-Add these services to the Sugar-managed development stack:
-
-* RabbitMQ as Celery’s broker.
-* Celery worker using the Django application image.
-* Optional Celery Beat service, disabled initially.
-* Private Flower instance for development diagnostics only.
-
-Production decisions:
-
-* Use RabbitMQ quorum queues with durable messages.
-* Do not expose RabbitMQ, workers, or Flower publicly.
-* Keep n8n’s Redis infrastructure separate from Celery.
-* Store authoritative job state in PostgreSQL—not Celery’s result backend.
-
-### Phase 2 — Django integration
-
-Add Celery inside the Django service:
-
-```text
-services/api/
-├── config/
-│   ├── celery.py
-│   └── settings/
-├── apps/
-│   ├── jobs/
-│   │   ├── models.py
-│   │   ├── services.py
-│   │   └── tasks.py
-│   ├── ai/
-│   │   └── tasks.py
-│   ├── documents/
-│   │   └── tasks.py
-│   └── notifications/
-│       └── tasks.py
-```
-
-Create an `AsyncJob` model containing:
-
-* UUID
-* tenant and requesting user
-* job type and status
-* progress percentage
-* idempotency key
-* correlation ID
-* timestamps
-* retry/error classification
-* input and output references
-* clinician-review state
-
-Recommended states:
-
-```text
-queued → running → succeeded
-                 → failed
-                 → cancelled
-                 → needs_review
-```
-
-### Phase 3 — Reliable dispatch
-
-Implement a job-dispatch service rather than calling `.delay()` throughout the codebase.
-
-The service should:
-
-1. Authorize the request.
-2. Create the database job record.
-3. Commit the transaction.
-4. Publish the Celery task using `transaction.on_commit()`.
-5. Eventually migrate to a transactional outbox if stronger delivery guarantees are required.
-
-Celery messages should contain identifiers only:
-
-```json
-{
-  "job_id": "uuid",
-  "tenant_id": "uuid",
-  "correlation_id": "uuid"
-}
-```
-
-Do not place patient records, prompts, documents, model responses, tokens, or credentials in broker messages.
-
-### Phase 4 — Queue separation
-
-| Queue            | Purpose                        | Worker characteristics            |
-| ---------------- | ------------------------------ | --------------------------------- |
-| `ai_interactive` | Clinician-requested analysis   | High priority, strict concurrency |
-| `documents`      | OCR and document extraction    | Memory-limited                    |
-| `embeddings`     | RAG indexing                   | Batch-oriented, rate-limited      |
-| `notifications`  | Email and push notifications   | High concurrency                  |
-| `maintenance`    | Cleanup and internal schedules | Low priority                      |
-
-Run dedicated workers for AI and document queues. This prevents large uploads or embedding jobs from delaying interactive clinician requests.
-
-### Phase 5 — Task safety standards
-
-Every task must have:
-
-* Idempotent behavior.
-* Explicit network timeouts.
-* Bounded retries with exponential backoff and jitter.
-* Maximum execution time.
-* Tenant validation when loading data.
-* Structured audit events.
-* Cancellation checks between processing stages.
-* Safe error messages that exclude PHI.
-* A dead-letter or terminal-failure procedure.
-
-External side effects—emails, EHR writes, notifications—must use idempotency keys to prevent duplicates after retries.
-
-### Phase 6 — API and frontend
-
-Add Django endpoints such as:
-
-```text
-POST   /api/v1/analysis-jobs
-GET    /api/v1/jobs/{job_id}
-POST   /api/v1/jobs/{job_id}/cancel
-POST   /api/v1/jobs/{job_id}/retry
-POST   /api/v1/analysis-jobs/{job_id}/review
-```
-
-Return `202 Accepted` when work is queued:
-
-```json
-{
-  "job_id": "uuid",
-  "status": "queued",
-  "status_url": "/api/v1/jobs/uuid"
-}
-```
-
-Initially, the frontend can poll the status endpoint. Add Server-Sent Events later if faster progress updates are valuable.
-
-### Phase 7 — AI execution
-
-The Celery AI task should:
-
-1. Load authorized inputs using the job ID.
-2. Create a sanitized request for the FastAPI AI service.
-3. Record model, prompt-template, knowledge-base and policy versions.
-4. Validate structured model output.
-5. Save the output as a draft.
-6. Set the job to `needs_review`.
-7. Notify the requesting clinician.
-
-Celery workers should not directly approve or commit AI-generated conclusions into the clinical record.
-
-### Phase 8 — n8n boundary
-
-Keep these in n8n:
-
-* Partner and EHR connectors.
-* Non-clinical notifications.
-* Import/export coordination.
-* Administrative approval workflows.
-* Low-code operational automations.
-
-Django should trigger n8n through authenticated private endpoints. n8n must call documented Django service APIs rather than directly modifying clinical database tables.
-
-Scheduling ownership:
-
-* Application maintenance: Celery Beat.
-* External integration schedules: n8n.
-* ML training and large historical pipelines: future Airflow.
-
-### Phase 9 — Testing and observability
-
-Add:
-
-* Unit tests with mocked Celery dispatch.
-* Integration tests using a real RabbitMQ container.
-* Worker-crash and task-redelivery tests.
-* Duplicate-delivery/idempotency tests.
-* Tenant-isolation tests.
-* AI-provider timeout and rate-limit tests.
-* Queue depth, runtime, retry and failure metrics.
-* Alerts for stuck jobs and increasing queue latency.
-* Correlation IDs across Django, Celery and the AI service.
-
-Avoid relying exclusively on Celery eager mode because it does not reproduce real broker and worker behavior.
-
-### Rollout order
-
-1. Add RabbitMQ and one Celery worker.
-2. Implement `AsyncJob` and centralized dispatch.
-3. Migrate one low-risk workload, such as document text extraction.
-4. Add monitoring and failure recovery.
-5. Migrate AI analysis.
-6. Add separate queues and workers.
-7. Introduce Celery Beat only when needed.
-8. Load-test and complete the security review before production.
-
-The first milestone is complete when Django can accept a document-processing request, return `202`, process it through Celery, expose progress, safely retry failures, and produce no PHI in RabbitMQ or worker logs.
+| M00 / Phase 0 | `[IN_PROGRESS]` | Reconciled architecture, scope, policy contracts and inventory | D01–D08; accountable reviewers |
+| M01 / Phase 1 | `[IN_PROGRESS]` | Generic synthetic MVP package/service foundations | D01/D02/D07; current license/boundary controls and usable toolchain; no production approval prerequisite |
+| M02 / Phase 2 | `[IN_PROGRESS]` | Generic deterministic generator and bidirectional mappers | M00 mapping contract; M01 package/toolchain checks |
+| M03 / Phase 3 | `[IN_PROGRESS]` | Reviewed R5 hybrid mapping and reproducible artifacts | M02; D05; official package integrity |
+| M04 / Phase 4 | `[IN_PROGRESS]` | Policy-aware transactional persistence, history, references and events | M01 enforcement contracts; M03 for projections; M07 for access policy |
+| M05 / Phase 5 | `[IN_PROGRESS]` | Approved resource/profile set for one non-AI encounter | D03–D05; M03/M04; terminology/profile evidence |
+| M06 / Phase 6 | `[IN_PROGRESS]` | Versioned FHIR/internal API contracts and snapshots | M04/M05; M07 policy tests before any clinical exposure |
+| M07 / Phase 7 | `[TODO]` | Access extension, patient governance and non-AI web vertical slice | D03/D04/D08; M01 contracts; M04–M06 integration |
+| M08 / Phase 8 | `[BLOCKED]` | Authorized Pipeline integration and clinician-reviewed proposal promotion | M07 non-AI acceptance plus separate AI/use-case/provider approval; synthetic scaffolding may proceed |
+| M09 / Phase 9 | `[TODO]` | Selected expansion and production-readiness evidence | Scope-specific M05–M08 evidence; D08 approvals |
+| M10 / Phase 10 | `[DEFERRED]` | Optional independently published components | D06 and explicit release decision; standalone/security/history review |
+
+M01 enforcement contracts and M07 policy design start before new clinical endpoints. M04–M07 are integrated workstreams, not permission to postpone authorization until after an API ships. M03 can use synthetic fixtures before clinical content is selected, but cannot claim official conformance without integrity-pinned inputs and validator evidence. M08's synthetic client/run scaffolding is not blocked by model-provider selection; **clinical/model execution is**.
+
+**Next executable work:** proceed with M01's generic, synthetic-only infrastructure under the confirmed architecture: isolate reusable packages/private compositions, separate frontend deployment, restore the supported toolchain, implement deny-all contracts and validate independent builds/migrations. Production reviewers, client selection and state-specific policy do not block this work. Generic R5/generator, tenant isolation, audit/history and simulated review flows can be developed with synthetic fixtures; enabling actual clinical workflows/model calls or making conformance claims retains its separate gates.
+
+### M00 / Phase 0 — Architecture decisions, scope and inventory
+
+**Status:** `[IN_PROGRESS]` for the original full scope; engineering artifacts delivered and five clinical/release approval tasks deliberately deferred beyond the synthetic MVP. M01 foundation work may proceed now. Readiness is tracked in `docs/architecture/m00-readiness.toml`; `--require-complete` checks the original full scope, not permission to start MVP infrastructure. Deferred approvals are not marked done.
+
+- [x] `[DONE]` **M00-T01** Inventory the local target/source gap, converter implementation/tests, current reference API, retained product state, workers, UI and infrastructure. Evidence: E01–E11 and §0; this is not a completed runtime review.
+- [x] `[DONE]` **M00-T02** Locate the declared R5 `5.0.0` / `fhir.resources==8.3.0` pin, MIT provenance and accepted build-time/immutable-history decisions. Evidence: E01/E02/E10. Lock resolution and official integrity remain separate tasks.
+- [x] `[DONE]` **M00-T03** Record D01/D02/D07 and the explicit current-to-target source, ownership, namespace, Django app/table, credential and retained-data migration design. Evidence: ADRs 0012/0013 and `docs/architecture/ehrfire-migration.md`. Architecture/design is recorded; actual source/schema moves are M01, not completed here.
+- [ ] `[DEFERRED]` **M00-T04** Select and approve the first non-AI workflow, actors, exact required resources/profiles, exclusions and acceptance journeys; separately select later AI scope. Decision packet: `docs/architecture/clinical-scope-gates.md`. No workflow or clinical reviewer has been supplied; do not choose the historical dyspepsia proposal automatically. **MVP scope update:** Current stage is explicitly a generic non-production demonstration MVP for physicians/investors. First real workflow/profile selection is deferred until a concrete client/use case; synthetic demo journeys are not clinical activation.
+- [ ] `[DEFERRED]` **M00-T05** Approve patient self-access, custodian/tenant identity, representatives/minors, sensitive categories, authority/consent conflicts, amendment/retention and emergency rules for named launch jurisdictions. Engineering requirements: `docs/architecture/authorization-v1.md` and the scope decision packet. Jurisdictions/policy approval remain missing. **MVP scope update:** US-first market intent is recorded; no state or nationwide clinical deployment is selected. Client-specific access/jurisdiction policies and reviewer sign-off are deferred, while generic policy hooks and tenant isolation proceed now.
+- [ ] `[DEFERRED]` **M00-T06** Retain accepted lossless JSON/derived-projection authority and approve exact profiles/terminology, normalization/equality and reference policies and conformance claims. The engineering requirements are recorded in `docs/architecture/clinical-scope-gates.md`; exact inputs, official integrity and reviewer approval remain open. **MVP scope update:** Client-specific profile/terminology selection and conformance-claim approval are deferred. Generic R5 integrity acquisition, JSON preservation, generator and structural tests may proceed now without a conformance claim.
+- [ ] `[DEFERRED]` **M00-T07** Deliver the versioned authorization technical specification covering DTOs/entities, actions, precedence/conflicts, query constraints, fail-closed obligations, Consent transactions, revocation/caches, REST interfaces and migration/test requirements. Evidence: `docs/architecture/authorization-v1.md`. The engineering draft exists; clinical/privacy/security approval is still required. **MVP scope update:** The engineering contract draft remains available for synthetic scaffolding. Clinical/legal policy acceptance is deferred until a concrete use case; backend-absence denial and generic authorization interfaces can be implemented now.
+- [ ] `[DEFERRED]` **M00-T08** Classify candidate component visibility and preserve current licenses using the migration specification; obtain exact license/ownership decisions and named launch/release reviewers, hosting/identity/provider-PHI/broker approvals. Evidence: scope decision packet and open-decisions register. No production/publication approval has been invented. **MVP scope update:** Production reviewers, hosting/provider arrangements and public release decisions are deferred. Preserve current licenses/notices and private publication boundaries throughout MVP development; no release permission is implied.
+- [x] `[DONE]` **M00-T09** Extend the engineering threat model, hazard log and data flows for two APIs, organizational grants, patient identity/access, snapshots, consent abuse, emergency access, prompt/document attacks and audit tampering. Evidence: `docs/threat-models/foundation.md`, `docs/clinical-safety/hazard-log.md`, `docs/data-flows/foundation.md`. Clinical risk acceptance remains an explicit gate, not a completed review.
+- [x] `[DONE]` **M00-T10** Record confirmed supersessions in ADRs 0012/0013 and synchronize PLAN.md, AGENTS.md, README, implementation status, open safety decisions, licensing register and deployment runbook with accepted direction versus current source. Unapproved §16 policy topics remain pending; no runtime migration is claimed.
+
+**Original full-scope exit evidence (deferred beyond MVP):** approved clinical/workflow/profile decisions and named reviewers, with consistent decision records. The current synthetic MVP foundation is allowed to proceed from the recorded architecture and engineering drafts; this does not close the deferred approval tasks or enable policy-dependent clinical endpoints.
+
+### M01 / Phase 1 — Monorepo, service isolation and developer foundation
+
+**Status:** `[IN_PROGRESS]` · **Depends on:** confirmed D01/D02/D07 and current license/boundary controls, not future D06 publication or clinical-launch approval. **Accountability:** platform and architecture; owners pending.
+
+- [x] `[DONE]` **M01-T01** Retain the converter's local upstream provenance, authorship and MIT license, and EMRFire's existing Apache-2.0 LICENSE/NOTICE files. E01/E10 inspected; original Git history is not claimed to have been imported.
+- [x] `[DONE]` **M01-T02** Perform the approved path/namespace migration into the §5 layout. EHRFire imports/workspaces/tests/CODEOWNERS/CI/Docker/env/docs now use the target paths; the frontend is outside Django. Original notices and Django app/table/migration identities are preserved. Evidence: E12 and the migration map; retained-data cutover is not claimed.
+- [ ] `[VERIFY]` **M01-T03** Independently package EHRFire core/REST/reference project and private EHRFire/Pipeline compositions with separate PostgreSQL services, non-superuser owners, credentials, sessions and health/readiness contracts. Source/configuration and diagnostic composition/upgrade tests exist (E12). Exact-matrix standalone installation and actual two-database/negative-credential runtime tests remain blocked.
+- [x] `[DONE]` **M01-T04** Create the independently packaged `extensions/ehrfire_access` app, metadata/config, owned initial migration, core protocol dependency and deny-only tests, plus the private empty policy-pack boundary. E12 records diagnostic tests; no clinical policy or public release license is approved. Combined installed-package acceptance remains T03/T13.
+- [x] `[DONE]` **M01-T05** Define public core v1 principal/action/request, decision, query-constraint, obligation and `AuthorizationBackend` contracts. Settings selects the implementation without a core-to-extension/private import. Unknown versions/actions/restrictions and unhandled obligations deny; future clinical actions/handlers remain gated. Evidence: E12, core authorization package and negative tests.
+- [ ] `[VERIFY]` **M01-T06** Implement default denial, startup rejection for malformed backend configuration, sanitized backend failures, mandatory repository context, membership/action ceilings, search constraints and transactional freshness checks. HTTP metadata/health remain nonclinical. Backend-removal, forged-context/repository-bypass and CI chart-import tests exist and diagnostics pass (E12); declared-matrix and PostgreSQL evidence remain open. Trusted Python/raw SQL is not sandboxed; full clinical policy/DB hardening remains M04/M07.
+- [x] `[DONE]` **M01-T07** Add `publication/components.toml`, JSON schema, dependency-free validator and complete maintained-component inventory including shared packages and the moved UI. Enforce intended-public/private/undecided dependency direction and private JS package flags; disable automatic registry push/mirror/publication. Negative tests pass (E12). Existing MIT/Apache licenses remain; the new access extension license stays pending.
+- [ ] `[IN_PROGRESS]` **M01-T08** Extend CI to cross-service/chart-ORM and extension import rules, R5-only imports, publication validation, current generator determinism and clean-copy extraction. Add an isolated public-wheel build/test job using only public inputs and declared dependencies. Static checks pass; wheel execution and exact-matrix jobs are blocked, and generated FHIR drift cannot be checked until M02/M03 creates those artifacts (E12).
+- [ ] `[BLOCKED]` **M01-T09** Provision Node 24/pnpm 11.22 and resolve the declared Python/Django/dependency matrix with uv/Sugar, commit real `uv.lock`/`pnpm-lock.yaml`, then enable frozen installs. A local uv 0.10.10 was found outside PATH, but exact FHIR 8.3.0 is not cached and registry DNS fails. Node remains 26.6.0 and pnpm is absent. No downgrade or fabricated lock is used (E12).
+- [ ] `[VERIFY]` **M01-T10** Adapt all five Sugar/Compose profiles for private EHRFire/Pipeline databases, separate application credentials/sessions, worker broker identity/vhost/queue and broker-only networking, same-origin routing and optional identity/n8n/observability. Five example renders and overlay isolation checks pass. Broker initialization, actual network/credential denial, image startup and recovery require Docker acceptance (E12).
+- [x] `[DONE]` **M01-T11** Retain the thin Caddy edge: same-origin routing only, no clinical authorization or persistence and no custom BFF. `/api/*` reaches Pipeline; `/fhir/*` reaches EHRFire. Preserve backend session/CSRF controls with separate cookies/keys and private infrastructure. OIDC/PKCE remains a future identity integration, not an implemented feature. Evidence: edge config and deployment/architecture records; route runtime verification remains T13.
+- [x] `[DONE]` **M01-T12** Replace unsafe integration/restore traps with a generated, collision-checked disposable project requiring `--disposable`; reject retained/external volumes, fixed names and writable host mounts, and ignore inherited application credentials. Guard tests pass. Fresh-role bootstrap and explicit operator migration/cutover commands are documented; no automatic production migrations or retained-data cleanup. Docker restore execution remains T13 (E12).
+- [ ] `[BLOCKED]` **M01-T13** Run the complete pinned API/worker/frontend suites, migration/OpenAPI checks, independently installed public wheels and both private APIs/workers against clean PostgreSQL databases. E12 records passing local Ruff/static checks and alternate-version SQLite diagnostics, not exact-matrix acceptance. Frontend/tools, dependency/lock resolution, Docker socket, PostgreSQL concurrency, broker/health/restore and full declared-matrix acceptance remain unverified. Diagnostic Pipeline/worker suites and OpenAPI generation pass; the cookie security scheme is regenerated, with JSON types unchanged.
+
+**Exit evidence:** independently starting APIs with tested credential/database isolation, non-bypassable deny-all contracts, reproducible installs, private publication controls, independently buildable/testable packages and validated safe local workflows. Passing current Compose rendering alone does not close this milestone.
+
+### M02 / Phase 2 — Generic converter core and bidirectional mapping
+
+**Status:** `[IN_PROGRESS]` — source implemented; exact-matrix/property/standalone acceptance open (E13). **Depends on:** M00 generic mapping direction, M01 package boundary; unresolved toolchain evidence remains explicit. **Accountability:** generator maintainers; owners pending.
+
+On 2026-09-15 the user requested using Conda `hipercare`, skipping Docker work for now and proceeding to M02. Docker acceptance is deferred, not passed or permanently waived. Generic synthetic generator work does not require the deferred clinical decisions.
+
+- [x] `[DONE]` **M02-T01** Run the original deterministic rendering, naming, overrides, unknown-type rejection, stable-write and manifest-diff regressions. All seven pass under the documented diagnostic environment; a subprocess verifies generation does not initialize Django. Lists now map relationally by default and explicit JSON uses tagged preservation (E13).
+- [ ] `[VERIFY]` **M02-T02** Recursive type/model IR now records all §6.4 node categories, aliases/validation/serialization aliases, nullable/omitted fields, constraints, union alternatives/discriminators, external-value markers, source validators and normalized core-schema fingerprints. Unsupported inputs fail with model/field diagnostics. Local tests pass; approved-version matrix validation remains T10. Arbitrary Python model rules are source-validation contracts, not inferred SQL (E13).
+- [x] `[DONE]` **M02-T03** Implement stable model/table/field/constraint naming, bounded hashed SQL identifiers, dependency-first traversal, named recursive/cyclic schema edges, case-insensitive model/child/field/attname/reverse-name collision diagnostics. Deterministic and mutually recursive graph tests pass; cyclic value instances are rejected (E13).
+- [ ] `[VERIFY]` **M02-T04** Implement generic scalar/constraint/typed enum/literal/temporal/URI rendering, explicit Decimal precision, preserved defaults without executing source factories, protected owned component relations and ordered scalar/component child tables with ordinal uniqueness. Generated Django checks/migrations and SQLite tests pass; exact-matrix/native database behavior remains unverified (E13/T10).
+- [x] `[DONE]` **M02-T05** Register versioned `default`, explicit `preserve`, and consumer mapping selectors. Unsupported strategies/implicit preservation and duplicate registration fail closed; custom field expressions require a consumer-owned runtime adapter. Generic code has no FHIR/profile/jurisdiction imports (E13).
+- [ ] `[VERIFY]` **M02-T06** Add typed Pydantic ↔ persisted Django create/reconstruct helpers over static generated classes, tagged JSON v1 and trusted class registries. Preserve aliases, omission/nulls, order, union/enum identities and nested ownership; verify scalar projections, source schema freshness and Pydantic invariants, re-read before commit, and roll back failures. Twenty-five synthetic round trips plus negative checks pass; exact-matrix acceptance is T10. Updates, cleanup, authorization and concurrent snapshot isolation remain explicit consumer responsibilities (E13).
+- [x] `[DONE]` **M02-T07** Emit manifest v3 with generator version/supplied commit, actual installed Python/Django/Pydantic versions, policy version, consumer-supplied metadata and source/core-schema/config/input/output/binding hashes. Unknown provenance is explicitly `null`/unavailable, never invented. No FHIR metadata policy or automatic v2 artifact migration is embedded (E13).
+- [x] `[DONE]` **M02-T08** Add `inspect`, `generate`, `check`, `diff` and `schema` CLI commands, packaged configuration JSON Schema, deterministic 0/1/2 exit codes, unchanged-file preservation and stale source/manifest detection. CLI positive/negative tests pass (E13).
+- [x] `[DONE]` **M02-T09** Diff relationships, constraints, type/policy/validator changes, renames, additions and removals. Emit deterministic classified review proposals; never guess/apply a migration or overwrite retained schema. Additive/destructive/ambiguous/data-migration and unchanged-input tests pass (E13).
+- [ ] `[BLOCKED]` **M02-T10** Golden/schema/negative/property tests, generated checks/migrations, persisted round trips and a package-only wheel/sdist install-test script are implemented and wired into CI. Local result: 45 passed, one Hypothesis module skipped. Actual Hypothesis execution, the approved locked Python/Pydantic/Django matrix and clean standalone builds remain blocked on dependency acquisition; standalone `uv sync` failed registry DNS before any build. Diagnostic Django 6.0.5/pytest 9.0.3 are not the declared matrix. No Docker checks are attempted for this work, per user direction (E13).
+**Exit evidence:** representative non-FHIR models generate byte-stable source/manifests/migration proposals and reconstruct correctly after database persistence. All mapping/diagnostic/property tests and standalone builds pass; no runtime model generation or hidden domain dependency.
+
+### M03 / Phase 3 — Official R5 inputs and hybrid mapping profile
+
+**Status:** `[IN_PROGRESS]` — bounded source/diagnostic artifacts exist; integrity/pinned/conformance acceptance remains open (E14). **Depends on:** M02 interfaces and generic R5 direction; D05 client/clinical profile choices remain deferred. **Accountability:** interoperability and generator integration; owners pending.
+
+- [ ] `[BLOCKED]` **M03-T01** Bounded archive inspection, strict byte/hash/metadata/StructureDefinition verification, independently reviewed digest requirements and immutable content-addressed caching are implemented and tested using explicitly synthetic archives. Actual official archive and exact Python release-metadata requests fail DNS; the real `hl7.fhir.r5.core#5.0.0` lock remains `integrity: null`. Neither self-declared metadata nor a synthetic archive is accepted official evidence (E14).
+- [ ] `[VERIFY]` **M03-T02** Add external `fhir_hybrid/1.0.0`, base Patient/Observation profile/resource allowlists, selected/residual field inventories, exact installed dependency/model-file/implementation hashes, and R4/R4B/STU3 import guards. No Python FHIR tree is vendored or endpoint activated. Exact 8.3.0/official-artifact acceptance remains open; checked-in metadata records actual diagnostic versions, not a downgrade (E14).
+- [ ] `[VERIFY]` **M03-T03** Static projection DTO adaptation and mappers preserve aliases, source paths, selected owned components, ordered repetitions, absent/null distinctions, aligned primitive-extension arrays, partial dates and exact decimal/offset lexemes. Every accepted unselected field is explicitly inventoried in lossless residual JSON. Eight database round trips pass diagnostically; pinned/PostgreSQL acceptance remains T07/T08 (E14).
+- [x] `[DONE]` **M03-T04** Implement dedicated Reference values/projections and complete validated-source inventory, including references in residual/contained fields. Preserve original text/identifier/path; classify relative, versioned-relative/absolute, absolute, logical, contained, URN and unresolved forms. All remain unresolved; no fetch, chart-target FK, implicit tenant inference or automatic resolution. Form/inventory/context tests pass; policy-aware resolution belongs to later repository work (E14).
+- [x] `[DONE]` **M03-T05** Generate source-derived choice discriminators/value-presence flags and SQL exclusivity/coherence constraints for selected alternatives; retain extension-only choices and explicit Extension/primitive-extension/contained residuals. Preserve accepted passive-subset Narrative XHTML; reject active/XML-declaration content and preview only escaped text. Malicious-input and database-choice tests pass. This is narrower than full FHIR XHTML and does not claim conformance (E14).
+- [ ] `[VERIFY]` **M03-T06** Replace the old JSON-fallback spike implementation with checked-in static Patient/Observation/selected-component models, manifest and create/read mappers. Wire fresh-generation `--diagnostic --check` into CI/full checks. Artifacts remain `accepted_inputs=false` and uninstalled in both backends; default strict generation/use rejects them. Accepted regeneration requires the actual archive and declared matrix. `ProjectionSnapshot` is only a test envelope, not a new chart (E14).
+- [ ] `[VERIFY]` **M03-T07** Add synthetic/base-profile/hostile/golden tests for numbers, dates, aliases, primitives/extensions, contained/reference forms, choices, repetitions and exact persisted JSON round trips. Local result: 47 R5 tests pass, including generated checks/migrations, eight round trips, tenant/version denial and rollback. Actual official fixtures, locked/standalone/PostgreSQL execution remain open; no fake official fixture or validator evidence was committed (E14).
+- [ ] `[IN_PROGRESS]` **M03-T08** Enforce projection/state/reference-inventory equivalence with the source snapshot; reject tampering, context drift and transactional disagreement. Deterministic regeneration and reviewed rename/schema-change proposals are tested. Actual approved-input regeneration, retained-data projection-schema upgrade migrations and exact official-validator evidence are still missing. No whole-FHIR, profile-conformance or clinical-readiness claim is made (E14).
+
+**Exit evidence:** at least Patient and Observation pass lossless persisted round trips and deterministic generation from integrity-pinned inputs, with reviewed mapping exclusions and versioned artifacts. Current diagnostic SQLite results do not satisfy official/pinned/validator acceptance. M04 still owns integration with the existing authorized version/audit/outbox transaction; the experimental app must not be installed to bypass that work.
+
+### M04 / Phase 4 — Transactional persistence kernel and durable events
+
+**Status:** `[IN_PROGRESS]` · **Depends on:** M01 enforcement contracts, M03 projections, M07 policy integration. **Accountability:** EHRFire backend; owners pending.
+
+- [ ] `[VERIFY]` **M04-T01** Validate the existing tenant/resource/logical-ID uniqueness, monotonic JSON versions, profile/hash storage and history/vread behavior on PostgreSQL (E03/E04). These are the current hand-written kernel, not generated persistence.
+- [ ] `[VERIFY]` **M04-T02** Run create-idempotency/replay/conflict, ETag update, logical-delete/tombstone and transactional rollback tests, including concurrent create/update tests. Preserve prior versions and content-free tombstones; no database reset workaround.
+- [ ] `[TODO]` **M04-T03** Complete the envelope/history schema in §§4.2/7.1/7.2: FHIR release, subject/compartment, author/source, custodian/steward, jurisdiction, security labels, profiles/hash, authority/Consent links, retention/hold, signed/amended status, operation/reason and immutable Provenance. Define restore semantics only through approved retention/amendment policy.
+- [ ] `[TODO]` **M04-T04** Make the resource repository/unit of work the mandatory authorization boundary for every read/write. Pass current principal, purpose, action and policy context; no view/admin/plugin/background code may bypass it with unrestricted ORM access. Existing service functions accept a tenant but do not implement the target decision contract.
+- [ ] `[IN_PROGRESS]` **M04-T05** Extend mutation atomicity to structural/profile/terminology validation, policy evaluation, optimistic concurrency, generated projection, snapshot equality, reference/search indexes, Consent projections, Provenance, audit and outbox. Existing transactions cover only the bounded JSON kernel; inject failures at every new step.
+- [ ] `[IN_PROGRESS]` **M04-T06** Build the version/path-aware `FHIRReferenceIndex` in §7.5 and authorized resolution/status transitions. Existing recursive same-tenant/contained checks (E03) neither store the full index nor support the full reference policy; test target deletion, hidden targets and concurrent changes.
+- [ ] `[IN_PROGRESS]` **M04-T07** Validate and extend token/string/date/reference indexes and versioned SearchParameter extraction, then add number/quantity/URI only with declared semantics/tests. Make updates/deletes/reindexing correct; reject unsupported parameters/modifiers and avoid unauthorized result-count/pagination leakage.
+- [ ] `[IN_PROGRESS]` **M04-T08** Complete immutable FHIR Provenance/AuditEvent linkage and tamper-evident retention/access controls. Current optional provenance strings and append-only ORM methods are not full resources or database-role tamper protection; test privileged/direct-write boundaries.
+- [ ] `[IN_PROGRESS]` **M04-T09** Version event schemas for resource and selected clinical/Consent events (§12), retaining identifiers/versions/classifications only. Existing payload-free mutation outbox rows (E03) require contract generation and compatibility tests.
+- [ ] `[TODO]` **M04-T10** Add reliable outbox publishing/reconciliation, leases/checkpoints, bounded retry, dead-letter handling, monitoring and idempotent consumer receipts. Choose an EHRFire-owned delivery mechanism consistent with Celery initially belonging to Pipeline; do not import Pipeline tasks or claim exactly-once delivery.
+- [ ] `[TODO]` **M04-T11** Run PostgreSQL lock/race, crash/replay, concurrent reference/delete, projection rebuild and backup/recovery tests; verify that committed state cannot lose required event delivery and incomplete writes cannot escape. Include policy/Consent changes racing resource writes.
+
+**Exit evidence:** Patient/Observation lifecycle passes in PostgreSQL through the policy-aware repository, preserving immutable history and atomic projections/indexes/audit/Provenance/outbox; durable delivery/recovery evidence is recorded. Clinical activation still requires M07/M09 approvals.
+
+### M05 / Phase 5 — Resource/profile support and the non-AI clinical model
+
+**Status:** `[IN_PROGRESS]` · **Depends on:** D03–D05, M03/M04. **Accountability:** interoperability, backend and clinical reviewers; owners pending.
+
+- [ ] `[IN_PROGRESS]` **M05-T01** Promote the experimental Patient/Encounter/Observation registry (E02–E04) to approved generated persistence, profiles, authorization/search/API tests and published support declarations. Current JSON validation is not completion of any full resource support row.
+- [ ] `[TODO]` **M05-T02** Implement the foundation set: RelatedPerson, Practitioner, PractitionerRole, Organization and Location, alongside Patient. The first §19 slice requires Organization/Practitioner; current proprietary organization models are not their FHIR implementation.
+- [ ] `[TODO]` **M05-T03** Add the selected first clinical set incrementally: Appointment, EpisodeOfCare, Condition, AllergyIntolerance, Procedure and DocumentReference, alongside Encounter/Observation. Keep each type disabled until its support matrix passes; D03 determines which are required for the first encounter.
+- [ ] `[TODO]` **M05-T04** Create the versioned IG/profile registry: required profiles, permitted extensions, Must Support rules, invariants, jurisdiction/tenant overlays and compatible versions. Store official validator results and negative fixtures; Pydantic validation alone cannot close this task.
+- [ ] `[TODO]` **M05-T05** Integrate approved terminology validation and exact package/license pins, preserve system/version/code/display/text and enforce bindings. Do not build a terminology server or hard-code evolving clinical value sets into Django choices; specify failure behavior when validation is unavailable.
+- [ ] `[TODO]` **M05-T06** Build patient compartments, stewardship/relationship indexes and verified identity links to Patient/RelatedPerson/Practitioner/PractitionerRole/Organization. Coordinate extension-owned principal/role/care facts with canonical FHIR versions rather than duplicating clinical truth.
+- [ ] `[TODO]` **M05-T07** Add controlled patient-generated data, drafts, signing/finalization, correction/amendment/disagreement and logical-archive workflows. Preserve authorship, authority and signed history; test actor/action/property restrictions through the repository.
+- [ ] `[TODO]` **M05-T08** Implement DocumentReference/Binary-reference access through the authorized backend and encrypted private storage: minimum-necessary upload/download, integrity checks, approved scanning, retention and attachment audit. No direct browser/provider/object-store access.
+- [ ] `[TODO]` **M05-T09** Provide safe read-only operational/admin views and explicitly authorized maintenance commands; never expose unrestricted generated-model editing. Include history, reference, attachment and cross-tenant access tests.
+- [ ] `[TODO]` **M05-T10** Maintain a per-resource/profile support matrix covering generation, persisted round trip, terminology/invariants, authorization, search, history, API and official conformance evidence. Use the resource checklist in §9 and selected expansion tasks in M09.
+
+**Exit evidence:** one approved non-AI encounter can be represented, validated, searched, versioned and audited, including its identity/relationship context. All selected resource/profile matrix rows pass; broader lists remain TODO/deferred, not implicitly supported.
+
+### M06 / Phase 6 — FHIR contracts, internal snapshots and client APIs
+
+**Status:** `[IN_PROGRESS]` · **Depends on:** M04/M05 and M07 authorization before clinical exposure. **Accountability:** EHRFire API/contracts; owners pending.
+
+- [ ] `[IN_PROGRESS]` **M06-T01** Adapt the bounded reference `CapabilityStatement` to the approved base URL/profile/search/interaction matrix and engine/security provenance. Decide `/fhir/...` versus current `/fhir/R5/...` in versioned contracts; never advertise generated but unsupported resources (E04).
+- [ ] `[VERIFY]` **M06-T02** Run current create/read/update/delete/search/history/vread, `If-Match`/ETag, server `meta`, idempotency, FHIR JSON media-type, CSRF and OperationOutcome tests (E04). Target interactions require additional policy/profile validation, tracked separately.
+- [ ] `[TODO]` **M06-T03** Route every target interaction through M04's policy-aware repository, including errors, unknown resources, method/media handling, pagination and signed-content actions. Reconcile status/precondition semantics with the selected R5 conformance cases; maintain non-disclosure.
+- [ ] `[TODO]` **M06-T04** Implement JSON batch/transaction Bundle only after single-resource semantics pass. Define all-or-nothing transaction behavior, per-entry policy, intra-Bundle references, preconditions, replay and rollback; existing search/history Bundle output is not transaction support.
+- [ ] `[TODO]` **M06-T05** Implement `POST /internal/v1/clinical-snapshots` with authenticated workload/user context, patient/encounter/purpose/category constraints, minimum-necessary authorized Bundle, exact resource versions, content hash and decision/authority references. Reauthorize each retrieval.
+- [ ] `[TODO]` **M06-T06** Define versioned grant/transparency, amendment, proposed-update and internal/public API contracts with validated errors and request limits. Generate OpenAPI/clients rather than hand-maintaining duplicate DTOs; keep clinical content out of URLs and routine logs.
+- [ ] `[TODO]` **M06-T07** Add narrowly scoped FHIR/client packages and consumer contract tests for the Pipeline service and web UI. Preserve private/intended-public dependency boundaries and explicit publication classifications.
+- [ ] `[TODO]` **M06-T08** Run official R5/profile conformance and object/property/cross-tenant/purpose tests for every declared interaction, snapshot and reference path. Unsupported include/revinclude/operations/export paths must reject safely until implemented and tested.
+
+**Exit evidence:** generated, versioned contracts match the running API and declared capabilities; conformance, authorization, error/media and snapshot minimum-necessary tests pass. No clinical route is activated merely because its handler exists.
+
+### M07 / Phase 7 — Access engine, patient governance and non-AI web slice
+
+**Status:** `[TODO]` · **Depends on:** D03/D04/D08, M01 contracts and M04–M06 integration. E03's tenant roles and E07's UI shells are reuse inputs, not an implementation of this milestone. **Accountability:** access/backend, frontend, security/privacy and clinical safety; owners pending.
+
+#### M07A — Identity, authorization and governance
+
+- [ ] `[TODO]` **M07-T01** Integrate approved OIDC/OAuth/workload identities and patient/workforce proofing, lifecycle, assurance, termination and service scopes. Browser sessions retain CSRF/secure-cookie controls; mobile uses the system browser/PKCE. Scopes remain ceilings, never patient authorization.
+- [ ] `[TODO]` **M07-T02** Implement versioned extension entities and migrations: Principal/PrincipalLink, RoleAssignment, CareRelationship, AccessGrant/AccessGrantVersion, LegalAuthority, PolicySet, BreakGlassSession and AccessDecisionRecord. Test the combined core/extension migration graph and exact FHIR version links.
+- [ ] `[TODO]` **M07-T03** Implement the RBAC + ReBAC + ABAC backend with purpose, sensitivity/security labels, context, authority precedence and machine-readable decisions/obligations. Organization grants intersect active membership, PractitionerRole, assignment and role ceiling; no wildcard or role-only chart access by default.
+- [ ] `[TODO]` **M07-T04** Compile authorization into database/search predicates; enforce the same current policy on reads, writes, history, references, includes, Bundles, operations, attachments, snapshots, exports, admin and background work. Test that filtering cannot occur only after unauthorized rows are fetched.
+- [ ] `[TODO]` **M07-T05** Implement protected patient self-read/search/history/export across the approved custodian model, with explicit reviewed jurisdiction exceptions. Test verified identity linkage, exception expiry/review, non-disclosure and preservation of tenant isolation under D04.
+- [ ] `[TODO]` **M07-T06** Implement direct practitioner and organization grant creation/acceptance/narrowing/expiry/revocation, plain-language scope/purpose/expiry terms, immutable evidence, delegation limits and independent legal-authority handling. Patient grants never rewrite authorship/custody or broaden received authority.
+- [ ] `[TODO]` **M07-T07** Profile canonical R5 Consent and transactionally compile version-linked enforcement inputs with Provenance. Test rollback, invalid directives, conflicting grants, concurrent policy changes and regeneration of materialized decision inputs.
+- [ ] `[TODO]` **M07-T08** Implement prompt revocation and relationship/membership invalidation, bounded caches/session handling and reauthorization at every background snapshot or proposed write. Test a still-valid token and an already-queued/retried job after authority is revoked; failure to confirm current authority denies access.
+- [ ] `[TODO]` **M07-T09** Implement representative/guardian/caregiver authority with separate identities, evidence, scope, jurisdiction, validity and conflict handling. Supply age/majority/incapacity/post-mortem transitions only through approved, exact-version policy packs.
+- [ ] `[TODO]` **M07-T10** Enforce create/append, edit-draft, sign/finalize, correct/amend, disclose/export, manage-grants, logical-delete and clinical-operation actions independently. Add property-level restrictions and approved safe-redaction profiles; patient contributions cannot overwrite signed facts.
+- [ ] `[TODO]` **M07-T11** Implement narrow, expiring break-glass sessions for eligible professionals with reason/purpose, audit, policy-permitted notification and retrospective review. Prohibit grant administration, silent edits and bulk export through emergency authority.
+- [ ] `[TODO]` **M07-T12** Record protected permit/deny, disclosure, mutation, grant, role/relationship, policy and service/AI access events. Map/export FHIR AuditEvent and link Provenance; provide privacy-safe patient transparency without exposing another person's data or security internals.
+- [ ] `[TODO]` **M07-T13** Implement approved private `hipercare-access-policies` packs using extension hooks only; pin exact jurisdiction/policy versions and fail closed for absent/unknown rules. Do not add invented clinical/legal policy to the identity-only country packs.
+- [ ] `[TODO]` **M07-T14** Execute the full §14 security matrix: patient/practitioner/organization/lab/payer/representative/service/emergency roles, property and tenant isolation, denied traversals, mixed-result queries, grant/revocation races, backend absence/bypass, audit tamper resistance and PHI-safe logs/messages.
+
+#### M07B — User-facing non-AI workflow and acceptance
+
+- [ ] `[TODO]` **M07-T15** Extend the React foundation through generated clients: authenticated context, authorized patient/encounter lookup, clinical read/create/edit/sign/amend/history, stale-version conflict UX, provenance and safe error states. Visibility is presentation only; server policy remains authoritative.
+- [ ] `[TODO]` **M07-T16** Add patient record/export/access-history, grants/revocation, representative context, patient contribution and amendment-request journeys, plus authorized clinician/organization workflows. Avoid persistent browser PHI, unsafe narrative rendering and clinical analytics/crash payloads.
+- [ ] `[TODO]` **M07-T17** Add accessibility, human-factors and synthetic end-to-end tests for the approved non-AI encounter and patient governance. Verify least-privilege sessions, clinically safe conflicts/amendments, no unauthorized disclosures and backend restart behavior.
+- [ ] `[DECISION]` **M07-T18** Review the non-AI acceptance evidence with the named product, privacy/security and clinical-safety reviewers. This technical checkpoint is a prerequisite, not production activation approval or approval to enable AI.
+- [ ] `[DEFERRED]` **M07-T19** Select a later mobile clinical milestone only after the non-AI web workflow is validated; retain Expo/shared contracts/tokens and offline-PHI-disabled defaults. Mobile clinical release, notifications and offline storage require separate privacy/security/use-case evidence.
+
+**Exit evidence:** §19.1's non-AI technical checkpoint passes, every selected clinical data path is policy-enforced, the patient/governance positive and negative matrices pass, and accountable reviewers accept the evidence. Production operations/release still require M09.
+
+### M08 / Phase 8 — Pipeline lifecycle and reviewed clinical proposals
+
+**Status:** `[BLOCKED]` for clinical/model activation; synthetic implementation tasks remain `[TODO]`/`[IN_PROGRESS]`. **Depends on:** M01 service ownership, M06 contracts, M07 acceptance and separate AI approval. **Accountability:** Pipeline/AI, API, clinical safety and security; owners pending.
+
+- [ ] `[IN_PROGRESS]` **M08-T01** Port the E05 PostgreSQL `AsyncJob` lifecycle and E06 non-HTTP HiperHealth boundary into the approved private Pipeline structure. Retain identifier-only RabbitMQ messages, bounded retries/cancellation, private queues and no authoritative Celery result backend; re-run lifecycle/isolation tests after migration.
+- [ ] `[TODO]` **M08-T02** Implement versioned pipeline definitions, plugins/SDK, safety profiles, runs and restartable steps with durable PostgreSQL state. Define idempotency, allowed plugin capabilities, input/output contracts, execution allowlists and provenance; shared packages contain no EHRFire ORM entities.
+- [ ] `[TODO]` **M08-T03** Integrate the generated EHRFire client and minimum-necessary snapshots; pin input resource versions/hash, requesting clinician, purpose and decision/grant/authority references. Prefer references over duplicated charts; any retained snapshot requires approved encryption/retention.
+- [ ] `[TODO]` **M08-T04** Reauthorize before each snapshot, step data read, retry and proposed update. Keep broker tasks to opaque job/tenant/correlation IDs and look up authorization context through an approved interface, not a transferable permission token or PHI payload.
+- [ ] `[TODO]` **M08-T05** Close the post-commit dispatch gap with durable reconciliation/outbox handling; add lease/recovery, duplicate and delayed delivery, poison-job and bounded retry tests. E05's `transaction.on_commit` publishing is not proof of crash-safe dispatch.
+- [ ] `[TODO]` **M08-T06** Implement a synthetic no-model pipeline first, returning versioned structured drafts marked `needs_review`. Add draft validation, model/prompt/plugin/policy versions, input hashes, evidence references and safe failure outcomes; never persist hidden reasoning.
+- [ ] `[TODO]` **M08-T07** Add clinician accept/edit/reject APIs and React review UI with object/property/tenant policy, immutable decisions, no self-approval by workers and review-time reauthorization. Existing review-state model validation does not provide this workflow.
+- [ ] `[TODO]` **M08-T08** Define and implement idempotent `ProposedClinicalUpdate` submission/promotion: EHRFire verifies clinician action, current authority, stale input/current versions, FHIR/profile/terminology validity and approved resource mapping before its own transaction commits a new version. Pipeline/AI never writes EHRFire tables.
+- [ ] `[TODO]` **M08-T09** Correlate both services' versioned resource/run/review/Consent/relationship events, audit and Provenance; implement idempotent consumers and revocation invalidation. Events contain identifiers/versions/classifications, not chart/prompt/result content.
+- [ ] `[TODO]` **M08-T10** Test snapshot denial, stale proposal rejection, duplicate acceptance, revoke-after-enqueue, service/API/worker restart, partial failure and replay across the synthetic end-to-end review/promotion flow. Confirm no unrestricted DB credentials or chart mutation path exists in plugins/workers.
+- [ ] `[DECISION]` **M08-T11** Approve the actual AI intended use, HiperHealth stages/pipeline versions, resource mapping, model/provider terms, minimum data, retention and provider-PHI policy; complete clinical evaluation, prompt/document attack tests, monitoring, rollout and kill-switch review. Historical scope/pins do not authorize model calls.
+- [ ] `[BLOCKED]` **M08-T12** Enable and evaluate one approved model-backed workflow only after T11, M07 and applicable privacy/safety/operational gates pass. Current worker has no registered clinical task; keep model execution and provider PHI denied until explicitly approved.
+
+**Exit evidence:** the synthetic review/promotion/recovery path passes first; the full §19.2 AI checkpoint closes only with independent use-case approval and successful model-backed evaluation. A synthetic no-model run must never be reported as AI execution.
+
+### M09 / Phase 9 — Selected expansion, operations and production hardening
+
+**Status:** `[TODO]` · **Depends on:** selected workflow evidence from M05–M08 and D08. **Accountability:** platform, security/privacy, interoperability, clinical safety and release; owners pending.
+
+- [ ] `[TODO]` **M09-T01** If required by an approved use case, implement ServiceRequest, DiagnosticReport, Specimen and ImagingStudy references with the complete resource/profile support matrix, diagnostic provenance and result events. Do not add types solely because the Python package contains them.
+- [ ] `[TODO]` **M09-T02** If selected, implement Medication, MedicationRequest, MedicationStatement and CarePlan with approved profiles/terminology/action rules. Storage support does not activate prescribing, ordering or autonomous treatment; these remain separately gated.
+- [ ] `[TODO]` **M09-T03** Expand number/quantity/URI/composite search, selected modifiers/chaining/includes and Bundle behavior only with extraction/indexing/query authorization, limits, performance and conformance tests. Keep undeclared operations disabled.
+- [ ] `[TODO]` **M09-T04** Add selected import/export/terminology/indexing workers through EHRFire-owned task/API contracts, or approved adapters; define source mapping, version conversion, reconciliation, quotas and authorized attachment/export delivery. Reauthorize long-running work and protect private egress.
+- [ ] `[TODO]` **M09-T05** Implement deployment-grade TLS/OIDC/workload credentials, least-privilege DB/object roles, encryption/key rotation, secret injection, session/termination controls, request/rate/size limits and PHI-safe observability. Test EHRFire/Pipeline credential and network non-interchangeability.
+- [ ] `[TODO]` **M09-T06** Validate production RabbitMQ queues/vhosts/TLS/failure domains, delivery limits, dead letters, reconciliation, backpressure and worker concurrency. Preserve private identifier-only Celery delivery; Beat/Flower remain opt-in and private, and temporary control/event queues must remain exclusive.
+- [ ] `[TODO]` **M09-T07** Run load/capacity and denial-of-service tests for policy-filtered search, snapshots, writes, references, projection growth, event lag and audit throughput; define approved SLOs/alerts from measured evidence rather than invented targets.
+- [ ] `[TODO]` **M09-T08** Prove encrypted backups/restores, retention/holds, disaster recovery and reconciliation across both databases, object content, versions, audit, outboxes and pipeline runs. Document approved RPO/RTO and operator-run migration/rollback rehearsals; never discard stored data to fix migration failures.
+- [ ] `[TODO]` **M09-T09** Complete vulnerability/dependency/license scans, SBOMs, digest-pinned builds, supported-version review, supply-chain controls, independent security testing and unresolved-hazard review. Existing security/build workflows are scaffolding, not evidence of passing target-service reviews.
+- [ ] `[TODO]` **M09-T10** Complete launch-jurisdiction profile/policy packs, patient-rights/accessibility/human-factors checks, incident response, audit review, support/escalation, monitoring and training runbooks for the selected workflow. Identity-only country packs are insufficient.
+- [ ] `[TODO]` **M09-T11** Re-run all applicable workspace, standalone, migration, client/schema drift, official FHIR, PostgreSQL, broker, end-to-end, image/health and recovery checks with retained redacted evidence. Most target tests must first be added; existing scripts/CI do not constitute a release pass.
+- [ ] `[DECISION]` **M09-T12** Obtain named clinical, legal/privacy, security, identity, hosting, third-party licensing and release sign-offs; approve rollout/rollback and permitted capabilities/data/provider use. A non-AI release need not wait for M08 or optional publication, but cannot bypass its own applicable gates.
+- [ ] `[DEFERRED]` **M09-T13** Activate n8n, CDS Hooks, SMART/external EHRs, legacy FHIR adapters, XML, inpatient or prescribing workflows only through separately approved use cases and license/conformance/security review. Keep n8n private, inactive/credential-free in source, and barred from direct DB/clinical pipeline execution.
+
+**Exit evidence:** production-readiness checklist passes for the explicitly selected non-AI or AI scope and jurisdiction, with named release approval and tested recovery/rollback. Optional expansion resources, integrations and mobile do not silently become launch prerequisites.
+
+### M10 / Phase 10 — Optional extraction and publication
+
+**Status:** `[DEFERRED]` · **Depends on:** D06, useful component maturity and explicit publication approval. **Accountability:** component owners, release/security and license reviewers; owners pending.
+
+- [ ] `[DECISION]` **M10-T01** Select EHRFire, the generic access extension, the converter, some combination or none for publication; freeze only approved candidates and record ownership, license/contributor policy, trademark/name/package/domain clearance and destination. Preserve current MIT/Apache-2.0 obligations.
+- [ ] `[TODO]` **M10-T02** Complete component READMEs, changelogs, ownership/security/contribution/support docs, release metadata and standalone build/test commands. Remove/generalize private policy/config/dependency assumptions through public interfaces, not by stripping required notices or provenance.
+- [ ] `[TODO]` **M10-T03** Generate clean candidate repositories using the publication manifest; inspect complete source/history/commit messages/binaries and scan secrets, PHI, private prompts/customer data and third-party dependencies. Current extraction smoke checks are only a starting point.
+- [ ] `[TODO]` **M10-T04** Verify standalone package/image/frontend builds, combined core/access migrations, generation/round-trip tests, supply-chain scans and supported versions using only declared dependencies and no private services/indexes.
+- [ ] `[DEFERRED]` **M10-T05** Reconfirm upstream ownership/archive state and unarchive `pydantic-djmodel` only after its release approval; create EHRFire/access repositories or distribution packages only for approved candidates. No external push/mirror/synchronization is authorized by this plan.
+- [ ] `[DEFERRED]` **M10-T06** Publish reviewed signed/tagged releases with licenses/notices, reproducible artifacts, documentation and security/support policies after explicit approval; retain private policy packs, infrastructure, web/mobile product and Pipeline code privately.
+- [ ] `[TODO]` **M10-T07** Decide post-extraction canonical ownership and contribution flow per component. If the external repository becomes authoritative, switch the private monorepo to pinned packages/images or a reviewed sync mechanism only after parity/upgrade tests pass; document migration and release responsibilities.
+
+**Exit evidence:** only approved components have independently verified releases with no private-data/code exposure and no loss of generation, authorization or FHIR guarantees. Choosing not to publish leaves this milestone deferred and does not block product delivery.
+
+## 16. Architecture decision register
+
+M00-T03–T10 own this register. `ADR-xx` identifies a backlog topic, not an existing ADR filename/number. `[DONE]` means the narrow constraint is already recorded in the cited accepted ADR or maintained generator policy, not that every implementation using it is complete. Architecture/identity/runtime decisions are accepted in ADRs 0012/0013. The detailed access, clinical, jurisdiction and conformance policy topics still require explicit approval.
+
+- [x] `[DONE]` **ADR-01** EHRFire and Pipeline are separate backend deployments composed from reusable packages; frontends deploy separately. ADR 0012.
+- [x] `[DONE]` **ADR-02** EHRFire is the canonical project name; the source namespace migration remains M01. ADR 0012.
+- [ ] `[DECISION]` **ADR-03** HiPerCare does not adopt Marley or GNU Health; EHRFire and the surrounding services are purpose-built components.
+- [x] `[DONE]` **ADR-04** EHRFire owns canonical clinical state and authorization; the private Pipeline service owns product/run/job state, AI drafts and review. ADR 0012.
+- [x] `[DONE]` **ADR-05** FHIR R5 `5.0.0` is the canonical and only supported release for the initial implementation. Evidence: ADR 0010; dependency/official integrity verification remains M03.
+- [x] `[DONE]` **ADR-06** R4, R4B and STU3 support is out of scope; adding another FHIR release requires a future architecture decision. Evidence: ADR 0010; R5-only CI expansion remains M01/M03.
+- [x] `[DONE]` **ADR-07** `fhir.resources` is a structural contract, not the complete validation system. Evidence: ADR 0010 official-definition/replaceable-model boundary; profile implementation remains M05.
+- [x] `[DONE]` **ADR-08** generated Django code is build-time output committed to the repository. Evidence: ADR 0010; complete checked-in R5 generation remains M02/M03.
+- [ ] `[DECISION]` **ADR-09** immutable JSON versions and relational current-state projections are written atomically.
+- [ ] `[DECISION]` **ADR-10** FHIR `Reference` is not mapped directly to a relational foreign key.
+- [x] `[DONE]` **ADR-11** unsupported converter constructs fail explicitly. Evidence: ADR 0010 and the E01 explicit-strategy generator policy; complete mapping coverage remains M02.
+- [x] `[DONE]` **ADR-12** Deployed EHRFire and Pipeline backends never share databases, clinical ORM models or credentials; private EHR extensions compose public packages inside the EHR process. ADR 0012.
+- [x] `[DONE]` **ADR-13** Celery delivers/executes approved Pipeline work while PostgreSQL owns durable job state; AI remains a restricted non-HTTP worker. ADRs 0009/0012; no clinical task is activated.
+- [x] `[DONE]` **ADR-14** AI output requires clinician review before EHRFire promotion. Evidence: ADR 0003 and ADR 0010 clinician-review constraints; actual promotion remains M08.
+- [x] `[DONE]` **ADR-15** All components remain independently packaged subprojects of one private canonical monorepo until reviewed extraction. ADR 0012.
+- [x] `[DONE]` **ADR-16** Intended-public describes candidate visibility, not publication permission or a change to existing license obligations. ADR 0012.
+- [x] `[DONE]` **ADR-17** EHRFire and the generic converter remain independently buildable/extractable without private imports; actual migrations/build evidence remain M01/M10. ADR 0012.
+- [x] `[DONE]` **ADR-18** Public extraction/publication is optional and explicitly release-gated; it does not block internal package reuse. ADR 0012.
+- [ ] `[DECISION]` **ADR-19** authorization combines RBAC, ReBAC, ABAC, patient consent/grants, legal authority and FHIR security labels.
+- [ ] `[DECISION]` **ADR-20** patient self-read is a protected baseline entitlement; exceptions require explicit jurisdiction policy, reason and audit.
+- [ ] `[DECISION]` **ADR-21** subject, author, custodian, steward and legal authority are distinct; the ambiguous field `owner` is not used for authorization.
+- [ ] `[DECISION]` **ADR-22** an organization grant is narrowed by active membership, PractitionerRole, work relationship, purpose and resource policy.
+- [ ] `[DECISION]` **ADR-23** patient consent is one possible authority and does not erase independent legal obligations or custodial duties.
+- [ ] `[DECISION]` **ADR-24** FHIR R5 `Consent` is the interoperable representation, while normalized versioned entities provide enforcement inputs.
+- [ ] `[DECISION]` **ADR-25** OAuth/SMART scopes are access ceilings, not instance-level authorization decisions.
+- [ ] `[DECISION]` **ADR-26** every clinical data path uses the same EHRFire policy enforcement layer and authorization-aware repository.
+- [ ] `[DECISION]` **ADR-27** signed clinical assertions are amended through new versions and Provenance, never overwritten in place.
+- [ ] `[DECISION]` **ADR-28** EHRFire core owns non-bypassable enforcement contracts; `ehrfire-access` provides the concrete in-process authorization backend.
+- [ ] `[DECISION]` **ADR-29** `ehrfire-access` is separately packaged but shares the EHRFire process, database and transaction boundary; it is not a microservice.
+- [ ] `[DECISION]` **ADR-30** `ehrfire-access` is mandatory in production and EHRFire fails closed when no approved authorization backend is loaded.
+- [ ] `[DECISION]` **ADR-31** generic access logic is an intended-public component; proprietary and jurisdiction-specific rules live in private `hipercare-access-policies` packages.
+
+## 17. Explicit non-goals for the first release
+
+- Supporting every FHIR resource.
+- Supporting every SearchParameter or operation.
+- Claiming full FHIR conformance before conformance testing.
+- Supporting any FHIR release other than R5 `5.0.0`.
+- Adopting Marley, GNU Health or another complete EHR/ERP healthcare codebase as EHRFire's foundation.
+- Treating base FHIR resources as sufficient clinical implementation profiles.
+- Building a terminology server from scratch.
+- Using generated Django models as public API serializers.
+- Editing generated model code manually.
+- Running model generation in production startup.
+- Allowing arbitrary database access from pipeline plugins.
+- Allowing AI to directly create prescriptions, diagnoses or orders.
+- Using n8n as the clinical workflow runtime.
+
+## 18. Primary risks and controls
+
+| Risk | Control |
+| --- | --- |
+| FHIR schema creates thousands of fragile relational entities | Generate only selected resources; use hybrid mapping and explicit JSON preservation |
+| Pydantic validation mistaken for full FHIR/profile validation | Separate profile, invariant and terminology validation |
+| Generated schema changes unexpectedly after dependency updates | Exact pins, manifest hashes, golden tests and CI drift checks |
+| Data lost in Pydantic/Django conversion | Atomic immutable snapshots and bidirectional round-trip tests |
+| FHIR references bypass tenant or patient policy | Preserve references, resolve through authorized repository only |
+| Search leaks cross-tenant data | Apply policy constraints in database/search query plans |
+| Authorization extension is disabled or bypassed | Keep enforcement in EHRFire core, fail startup/deny all without a backend and prohibit direct clinical ORM paths |
+| Core becomes coupled to one policy implementation | Define stable core contracts and load the concrete extension through configuration |
+| Access extension becomes coupled to private HiPerCare rules | Keep generic engine and models in `ehrfire-access`; load private policy packs only through documented hooks |
+| Core and extension migrations become inconsistent | Test the combined migration graph and write Consent/projection changes transactionally |
+| RBAC role grants access to every patient | Require a valid patient/care/organization relationship or other legal authority plus ABAC evaluation |
+| Patient grant to an organization becomes broad employee access | Intersect the grant with active membership, role, assignment, purpose and sensitivity policy |
+| Revoked access remains usable through tokens or queued jobs | Evaluate current grants at access time, revoke sessions where feasible and reauthorize background work |
+| `owner` conflates patient rights and record custody | Store subject, author, custodian, steward, source and legal authority separately |
+| Fine-grained redaction produces invalid or misleading FHIR | Prefer whole-resource/category segmentation; permit element redaction only through validated profiles |
+| Patient access promise conflicts with jurisdictional exceptions | Use a protected baseline plus narrowly scoped, reviewed and audited jurisdiction policies |
+| Patient edits compromise clinical integrity | Separate patient-generated data and amendment requests from signed clinician assertions |
+| Audit logs become a secondary PHI leak | Use restricted tamper-evident audit storage and PHI-safe operational logs |
+| Pipeline becomes coupled to Django models | Versioned EHRFire API/client contracts only |
+| AI draft becomes clinical fact automatically | Explicit proposal, human review and EHRFire promotion command |
+| Intended-public code becomes coupled to private product packages | Enforce dependency directions and standalone builds in CI |
+| Private code, data or history is exposed during extraction | Reviewed candidate repository, history inspection and secret/data scans before publishing |
+| License or ownership is ambiguous at publication time | Track provenance now; complete license and contributor-policy review at the publication gate |
+| Archived converter cannot receive changes | Author unarchives the upstream repository when the package is approved for publication |
+| Legacy FHIR models are imported accidentally | Permit only R5 root imports and enforce the rule in CI |
+
+## 19. Vertical-slice acceptance checkpoints
+
+**Current MVP is not the clinical acceptance slice below.** Its purpose is a clearly labeled, synthetic demonstration of the reusable architecture and product direction for physicians/investors. Simulated or unimplemented features must be labeled honestly; do not imply diagnosis/treatment functionality, real AI execution, FHIR conformance or production readiness. The clinical/AI checkpoints remain the later roadmap, not prerequisites for generic MVP infrastructure.
+
+**Overall status: `[BLOCKED]` for the full clinical/AI slice.** The earlier definition combined generator work, clinical storage, patient governance, production identity and live AI into a single “first milestone.” Track the non-AI and AI checkpoints separately so source reuse cannot be mistaken for clinical completion. D03 must confirm the release scope; this separation preserves the existing non-AI-first safety gate and does not remove the original acceptance requirements.
+
+### 19.1 Non-AI technical checkpoint — M07 exit
+
+All applicable selected-resource checks below must pass before accepting the non-AI technical slice. Production activation additionally requires M09 approval; no model execution is required or authorized here.
+
+- [ ] `[IN_PROGRESS]` Deterministic generation, lossless persisted round trips, profiles/terminology and tested repository lifecycle for Patient, Organization, Practitioner, Encounter and Observation (M02–M05); extend to any other D03-selected resource.
+- [ ] `[IN_PROGRESS]` CRUD/search/history/vread, version preconditions, replay, atomic audit/Provenance/outbox and PostgreSQL restart/concurrency/recovery evidence (M04/M06); existing reference tests remain unexecuted locally.
+- [ ] `[TODO]` Approved identity and deny-by-default access extension, all-path object/property/tenant/purpose authorization, policy-aware database queries, backend-absence denial and same-transaction Consent enforcement (M01-T05/T06, M07-T01–T14).
+- [ ] `[TODO]` Patient self-access/export/transparency, bounded grants and revocation, organization intersections, representative/jurisdiction rules and audited narrow emergency access (M07-T05–T14), with no implicit cross-tenant entitlement.
+- [ ] `[TODO]` Subject/author/custodian/steward/source/authority provenance and safe patient contribution/amendment/signing behavior preserving immutable history (M04-T03/T08, M05-T07).
+- [ ] `[TODO]` A complete synthetic clinician encounter and patient-governance journey in React with accessibility/human-factors and end-to-end authorization evidence (M07-T15–T17).
+- [ ] `[TODO]` Standalone build/test evidence, frozen dependency inputs, safe deployment/migration procedures and reviewer acceptance for this bounded checkpoint (M01, M07-T18). Runtime approval is separate from code presence.
+
+### 19.2 Full reviewed Pipeline/AI checkpoint — original acceptance criteria
+
+The original 23 criteria remain tracked below. Synthetic no-model execution can prove contracts and review mechanics, but cannot close the actual clinical-analysis/model evaluation criterion. Every unchecked requirement remains open; original numbering is retained as `VS-01`–`VS-23` for traceability.
+
+- [ ] `[IN_PROGRESS]` **VS-01** Patient, Organization, Practitioner, Encounter and Observation models are generated deterministically from pinned R5 `fhir.resources` models. M02/M03/M05; generated R5 artifacts do not yet exist.
+- [ ] `[TODO]` **VS-02** Representative official and approved HiPerCare-profile examples round-trip without loss through generated persistence and reconstruction. M03-T07/T08, M05-T04/T05.
+- [ ] `[IN_PROGRESS]` **VS-03** EHRFire creates, reads, updates, searches, versions and audits those resources. M04/M06; only the experimental three-resource JSON reference implementation exists.
+- [ ] `[VERIFY]` **VS-04** ETags prevent stale updates. Existing E04 tests cover this bounded behavior but have not run here; extend evidence to all selected resources under M04-T02/M06-T02.
+- [ ] `[IN_PROGRESS]` **VS-05** Tenant and patient authorization tests deny unauthorized reads, writes, searches and reference traversal. E04 has tenant tests; full patient/purpose/property enforcement remains M07-T14.
+- [ ] `[TODO]` **VS-06** Pipeline obtains an authorized, version-pinned encounter snapshot. M06-T05, M08-T03/T04.
+- [ ] `[BLOCKED]` **VS-07** Celery executes the approved clinical analysis using identifier-only messages. M08-T11/T12 and all prior activation gates; no clinical task is currently registered.
+- [ ] `[IN_PROGRESS]` **VS-08** The AI result is stored as an unsigned structured draft. E05/E06 provide schema/review-state foundations, not an executed AI workflow; M08-T06/T12.
+- [ ] `[TODO]` **VS-09** A clinician can accept, edit or reject the draft through the authorized UI/API. M08-T07.
+- [ ] `[TODO]` **VS-10** An accepted proposal creates a new authoritative EHRFire version only after EHRFire-side reauthorization, current-version checks and validation. M08-T08.
+- [ ] `[TODO]` **VS-11** Audit/Provenance link input versions, pipeline, plugins, model, policy and clinician decision across services. M04-T08, M08-T09.
+- [ ] `[TODO]` **VS-12** API or worker restart/retry does not corrupt clinical resources or pipeline runs, lose durable delivery, or duplicate promotion. M04-T10/T11, M08-T05/T10.
+- [ ] `[TODO]` **VS-13** EHRFire, `ehrfire-access` and `pydantic-djmodel` pass independent builds/tests without private imports. M01-T08/T13; current extraction smoke checks are not this evidence.
+- [x] `[DONE]` **VS-14** Public repository/package publication is not required for the technical milestone. This is a scope constraint (§5.3/M10), not a completed software feature or release approval.
+- [ ] `[TODO]` **VS-15** Patients can read/export supported records across the approved represented-custodian model and view comprehensible access history. D04, M07-T05/T12/T16.
+- [ ] `[TODO]` **VS-16** Patients can grant time-/purpose-limited practitioner/organization access and revoke future delegated access where they have authority. M07-T06/T08/T16.
+- [ ] `[TODO]` **VS-17** Organization members receive only the intersection of grant/authority, active membership/role/relationship, purpose and resource policy. M07-T03/T14.
+- [ ] `[TODO]` **VS-18** Revocation blocks subsequent interactive access and queued/background snapshots even if the identity token remains valid. M07-T08, M08-T04/T10.
+- [ ] `[TODO]` **VS-19** Patient-generated information and amendment requests cannot overwrite signed clinician-authored history. M05-T07, M07-T10/T17.
+- [ ] `[TODO]` **VS-20** Every supported version records subject, author/source, custodian/steward, legal authority and Provenance where applicable. M04-T03/T08.
+- [ ] `[TODO]` **VS-21** Break-glass is narrow, expiring, audited and reviewable under approved policy. M07-T11/T14.
+- [ ] `[TODO]` **VS-22** EHRFire serves no clinical data without `ehrfire-access` or another explicitly approved backend. M01-T05/T06, M07-T04/T14; existing tenant membership checks do not satisfy this requirement.
+- [ ] `[TODO]` **VS-23** FHIR Consent and extension enforcement projections are version-linked and transactionally consistent. M04-T05, M07-T07/T14.
+
+## 20. Reference baseline
+
+- [`fhir.resources` repository](https://github.com/nazrulworld/fhir.resources): Pydantic v2 resource package and R5 root-model behavior.
+- [`fhir.resources` package release](https://pypi.org/project/fhir.resources/): initial package pin `8.3.0`; FHIR specification version `5.0.0` remains a separate manifest field.
+- [`pydantic-djmodel` repository](https://github.com/osl-incubator/pydantic-djmodel): original MIT-licensed converter and archived upstream status.
+- [Local dependency policy](docs/adr/0013-latest-compatible-dependency-policy.md): selected Django 6/Python 3.14 baseline, latest-compatible evaluation and evidence-based pins; verify official release metadata during each dependency update.
+- [FHIR R5 RESTful API](https://hl7.org/fhir/R5/http.html): resource interactions, versioning and concurrency semantics.
+- [FHIR R5 data exchange patterns](https://hl7.org/fhir/R5/exchanging.html): version-specific reads, history, transactions and exchange patterns.
+- [FHIR R5 Security](https://hl7.org/fhir/R5/security.html): authentication, authorization, RBAC/ABAC inputs, access-path coverage and audit guidance.
+- [FHIR R5 Consent](https://hl7.org/fhir/R5/consent.html): patient/grantor choices, grantees, purposes, periods and computable consent provisions.
+- [FHIR R5 Security Labels](https://hl7.org/fhir/R5/security-labels.html): confidentiality, sensitivity, purpose, integrity and break-glass labels.
+- [FHIR R5 AuditEvent](https://hl7.org/fhir/R5/auditevent.html): security/privacy events and accounting of access and disclosure.
+- [FHIR R5 Provenance](https://hl7.org/fhir/R5/provenance.html): authorship and the origin of resource versions.
+- [NIST SP 800-162](https://csrc.nist.gov/pubs/sp/800/162/upd2/final): ABAC decisions over subject, object, operation and environment attributes.
+- [SMART App Launch scopes](https://hl7.org/fhir/smart-app-launch/scopes-and-launch-context.html): delegated client scopes constrained by underlying user/system policy.

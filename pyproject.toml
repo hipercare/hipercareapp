@@ -21,7 +21,17 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/core-api", "services/ai-service"]
+members = [
+  "extensions/ehrfire_access",
+  "extensions/hipercare_access_policies",
+  "services/ehrfire",
+  "packages/pydantic-djmodel",
+  "projects/ehrfire/apps/api",
+  "projects/ehrfire/packages/ehrfire-core",
+  "projects/ehrfire/packages/fhir-r5",
+  "services/pipeline/api",
+  "services/pipeline/worker",
+]
 
 [tool.ruff]
 line-length = 100
@@ -34,13 +44,14 @@ ignore = ["S101"]
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*.py" = ["E501", "RUF012"]
 "**/tests/*.py" = ["S105", "S106"]
-"services/core-api/src/**/models.py" = ["RUF012"]
-"services/core-api/src/hipercare/common/views.py" = ["RUF012"]
+"services/pipeline/api/src/**/models.py" = ["RUF012"]
+"projects/ehrfire/**/models.py" = ["RUF012"]
+"services/pipeline/api/src/hipercare/common/views.py" = ["RUF012"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-config --strict-markers -q"
 DJANGO_SETTINGS_MODULE = "hipercare_core.settings_test"
-testpaths = ["services/core-api/tests", "services/ai-service/tests"]
+testpaths = ["services/pipeline/api/tests"]
 
 [tool.mypy]
 python_version = "3.14"

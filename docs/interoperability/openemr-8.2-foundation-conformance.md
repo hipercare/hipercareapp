@@ -1,7 +1,13 @@
 # OpenEMR 8.2 foundation conformance target
 
-Status: synthetic contract target only; this is not evidence of conformance
-against an OpenEMR deployment.
+Status: **Superseded by ADR 0010.** This historical synthetic contract is not
+part of the selected R5-native EMRFire platform and is not evidence of conformance against
+an OpenEMR deployment.
+
+Version review: OpenEMR 8.3.0 was released on 2026-08-18, after ADR 0007
+selected 8.2.0. The adapter remains pinned to 8.2.0 until the release owner
+approves a supported exact image or a new ADR changes the target. Never reuse
+this conformance record for 8.3.x without repeating the tests and reviews.
 
 ## Pinned boundary
 
@@ -33,6 +39,8 @@ identifier.
 
 ## Not yet implemented or verified
 
+- Exact digest-pinned OpenEMR 8.2.0 image/support selection, or an approved ADR
+  and repeated conformance review for a newer release.
 - OpenEMR CapabilityStatement/profile discovery and exact 8.2 endpoint behavior.
 - SMART App Launch/OAuth registration, scopes, token lifecycle, or workload
   identity.
@@ -46,4 +54,3 @@ A production conformance record requires tests against the exact approved
 OpenEMR image and configuration using synthetic patients. It must record the
 CapabilityStatement, profiles, scopes, observed operations, unsupported
 behavior, image digest, adapter version, test evidence, reviewer, and date.
-

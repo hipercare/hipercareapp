@@ -1,6 +1,6 @@
 # ADR 0007: First connected clinical pilot
 
-- Status: Accepted product direction; production approval pending
+- Status: Superseded by ADR 0010 before clinical activation
 - Date: 2026-08-18
 
 ## Context

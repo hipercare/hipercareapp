@@ -456,4 +456,4 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: sessionid
+      name: hipercare_pipeline_sessionid

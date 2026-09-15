@@ -1,0 +1,472 @@
+from __future__ import annotations
+
+import hashlib
+import uuid
+
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.db import models
+from ehrfire_fhir_r5 import content_hash, validate_resource
+from ehrfire_fhir_r5.registry import profile_canonicals
+
+from ehrfire_core.common.models import UUIDTimeStampedModel
+from ehrfire_core.tenancy.models import Tenant
+
+fhir_id_validator = RegexValidator(
+    regex=r"^[A-Za-z0-9\-.]{1,64}\Z",
+    message="FHIR logical ids may contain letters, numbers, hyphens, and periods",
+)
+DELETION_CONTENT_HASH = hashlib.sha256(b"emrfire.fhir.deleted.v1").hexdigest()
+
+
+class FhirResource(UUIDTimeStampedModel):
+    """Mutable identity/current pointer for one tenant-scoped FHIR resource."""
+
+    class ResourceType(models.TextChoices):
+        ENCOUNTER = "Encounter", "Encounter"
+        OBSERVATION = "Observation", "Observation"
+        PATIENT = "Patient", "Patient"
+
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="fhir_resources")
+    resource_type = models.CharField(max_length=64, choices=ResourceType.choices)
+    logical_id = models.CharField(max_length=64, validators=[fhir_id_validator])
+    current_version = models.PositiveBigIntegerField(default=0)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "resource_type", "logical_id"],
+                name="emrfire_fhir_logical_id_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(resource_type__in=["Encounter", "Observation", "Patient"]),
+                name="emrfire_fhir_resource_type_valid",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["tenant", "resource_type", "logical_id"], name="emrfire_fhir_lookup_idx"
+            )
+        ]
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        self.full_clean(validate_unique=False, validate_constraints=False)
+        super().save(*args, **kwargs)
+
+
+class ImmutableVersionQuerySet(models.QuerySet["FhirResourceVersion"]):
+    def update(self, **kwargs: object) -> int:
+        raise TypeError("FHIR resource versions are append-only")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR resource versions are append-only")
+
+
+class FhirResourceVersion(models.Model):
+    """Immutable accepted JSON representation of a FHIR resource version."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    resource = models.ForeignKey(
+        FhirResource,
+        on_delete=models.PROTECT,
+        related_name="versions",
+    )
+    version = models.PositiveBigIntegerField()
+    payload = models.JSONField(null=True, blank=True)
+    is_deleted = models.BooleanField(default=False)
+    profiles = models.JSONField(default=list, blank=True)
+    content_hash = models.CharField(max_length=64)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    actor_reference = models.CharField(max_length=200, blank=True)
+    request_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    provenance_reference = models.CharField(max_length=200, blank=True)
+
+    objects = ImmutableVersionQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["resource", "version"], name="emrfire_fhir_resource_version_uniq"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_deleted=True, payload__isnull=True)
+                    | models.Q(is_deleted=False, payload__isnull=False)
+                ),
+                name="emrfire_fhir_version_payload_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_deleted=False) | models.Q(version__gt=1),
+                name="emrfire_fhir_delete_after_create",
+            ),
+        ]
+        indexes = [models.Index(fields=["resource", "-version"], name="emrfire_fhir_history_idx")]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self._state.adding:
+            raise TypeError("FHIR resource versions are append-only")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        if self.version != self.resource.current_version + 1:
+            raise ValidationError(
+                {"version": "FHIR resource versions must be appended monotonically"}
+            )
+        if self.is_deleted:
+            errors: dict[str, str] = {}
+            if self.version == 1:
+                errors["version"] = "A deletion tombstone cannot be the first version"
+            if self.payload is not None:
+                errors["payload"] = "Deleted versions cannot retain a clinical payload"
+            if self.profiles:
+                errors["profiles"] = "Deleted versions cannot declare profiles"
+            if self.content_hash != DELETION_CONTENT_HASH:
+                errors["content_hash"] = "Deleted-version marker hash is invalid"
+            if errors:
+                raise ValidationError(errors)
+            return
+        if self.payload is None:
+            raise ValidationError({"payload": "Active versions require a FHIR payload"})
+        try:
+            payload = validate_resource(
+                self.payload,
+                expected_type=self.resource.resource_type,
+                expected_id=self.resource.logical_id,
+            )
+        except ValueError as exc:
+            raise ValidationError({"payload": str(exc)}) from exc
+        if self.content_hash != content_hash(payload):
+            raise ValidationError({"content_hash": "Hash does not match the immutable payload"})
+        if self.profiles != list(profile_canonicals(payload)):
+            raise ValidationError({"profiles": "Profiles do not match payload meta.profile"})
+
+    def delete(self, *args: object, **kwargs: object) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR resource versions are append-only")
+
+
+class FhirAuditEventQuerySet(models.QuerySet["FhirAuditEvent"]):
+    def update(self, **kwargs: object) -> int:
+        raise TypeError("FHIR audit events are append-only")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR audit events are append-only")
+
+
+class FhirAuditEvent(models.Model):
+    """Minimum-necessary, append-only record of FHIR data access or mutation."""
+
+    class Action(models.TextChoices):
+        CREATE = "create", "Create"
+        HISTORY = "history", "History"
+        READ = "read", "Read"
+        SEARCH = "search", "Search"
+        UPDATE = "update", "Update"
+        VREAD = "vread", "Version read"
+        DELETE = "delete", "Delete"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="fhir_audit_events")
+    action = models.CharField(max_length=16, choices=Action.choices)
+    resource_type = models.CharField(max_length=64, choices=FhirResource.ResourceType.choices)
+    logical_id = models.CharField(max_length=64, blank=True)
+    version = models.ForeignKey(
+        FhirResourceVersion,
+        on_delete=models.PROTECT,
+        related_name="audit_events",
+        null=True,
+        blank=True,
+    )
+    actor_reference = models.CharField(max_length=200, blank=True)
+    request_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    objects = FhirAuditEventQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(resource_type__in=FhirResource.ResourceType.values),
+                name="emrfire_fhir_audit_type_valid",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "recorded_at"], name="emrfire_fhir_audit_tenant_idx"),
+            models.Index(fields=["request_id"], name="emrfire_fhir_audit_request_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self._state.adding:
+            raise TypeError("FHIR audit events are append-only")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        if self.version_id is None:
+            return
+        resource = self.version.resource
+        errors: dict[str, str] = {}
+        if resource.tenant_id != self.tenant_id:
+            errors["tenant"] = "Audit tenant must match the resource tenant"
+        if resource.resource_type != self.resource_type:
+            errors["resource_type"] = "Audit resource type must match the resource"
+        if resource.logical_id != self.logical_id:
+            errors["logical_id"] = "Audit logical id must match the resource"
+        if self.action == self.Action.CREATE and (
+            self.version.version != 1 or self.version.is_deleted
+        ):
+            errors["action"] = "Create audit must reference an active first version"
+        if self.action == self.Action.UPDATE and (
+            self.version.version == 1 or self.version.is_deleted
+        ):
+            errors["action"] = "Update audit must reference an active later version"
+        if self.action == self.Action.DELETE and not self.version.is_deleted:
+            errors["action"] = "Delete audit must reference a deletion tombstone"
+        if errors:
+            raise ValidationError(errors)
+
+    def delete(self, *args: object, **kwargs: object) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR audit events are append-only")
+
+
+class FhirOutboxEventQuerySet(models.QuerySet["FhirOutboxEvent"]):
+    mutable_fields = frozenset({"attempts", "last_error", "published_at"})
+
+    def update(self, **kwargs: object) -> int:
+        if not set(kwargs).issubset(self.mutable_fields):
+            raise TypeError("FHIR outbox event identity is append-only")
+        return super().update(**kwargs)
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR outbox events cannot be deleted")
+
+
+class FhirOutboxEvent(models.Model):
+    """Transactional, content-free notification of an accepted resource change."""
+
+    class EventType(models.TextChoices):
+        CREATE = "create", "Create"
+        DELETE = "delete", "Delete"
+        UPDATE = "update", "Update"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="fhir_outbox_events")
+    resource = models.ForeignKey(
+        FhirResource,
+        on_delete=models.PROTECT,
+        related_name="outbox_events",
+    )
+    version = models.OneToOneField(
+        FhirResourceVersion,
+        on_delete=models.PROTECT,
+        related_name="outbox_event",
+    )
+    event_type = models.CharField(max_length=16, choices=EventType.choices)
+    occurred_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.CharField(max_length=200, blank=True)
+
+    objects = FhirOutboxEventQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(event_type__in=["create", "delete", "update"]),
+                name="emrfire_fhir_outbox_type_valid",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["published_at", "occurred_at"],
+                name="emrfire_fhir_outbox_idx",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self._state.adding:
+            original = (
+                type(self)
+                .objects.only("tenant_id", "resource_id", "version_id", "event_type", "occurred_at")
+                .get(pk=self.pk)
+            )
+            immutable_fields = (
+                "tenant_id",
+                "resource_id",
+                "version_id",
+                "event_type",
+                "occurred_at",
+            )
+            if any(getattr(self, field) != getattr(original, field) for field in immutable_fields):
+                raise TypeError("FHIR outbox event identity is append-only")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        errors: dict[str, str] = {}
+        if self.resource.tenant_id != self.tenant_id:
+            errors["tenant"] = "Outbox tenant must match the resource tenant"
+        if self.version.resource_id != self.resource_id:
+            errors["version"] = "Outbox version must belong to the resource"
+        expected_type = (
+            self.EventType.DELETE
+            if self.version.is_deleted
+            else self.EventType.CREATE
+            if self.version.version == 1
+            else self.EventType.UPDATE
+        )
+        if self.event_type != expected_type:
+            errors["event_type"] = "Outbox event type does not match the resource version"
+        if errors:
+            raise ValidationError(errors)
+
+    def delete(self, *args: object, **kwargs: object) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR outbox events cannot be deleted")
+
+
+class ImmutableIdempotencyQuerySet(models.QuerySet["FhirIdempotencyRecord"]):
+    def update(self, **kwargs: object) -> int:
+        raise TypeError("FHIR idempotency records are append-only")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR idempotency records are append-only")
+
+
+class FhirIdempotencyRecord(models.Model):
+    """Hashed request identity and the immutable response version for a create."""
+
+    class Operation(models.TextChoices):
+        CREATE = "create", "Create"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.PROTECT,
+        related_name="fhir_idempotency_records",
+    )
+    key_hash = models.CharField(max_length=64)
+    request_hash = models.CharField(max_length=64)
+    operation = models.CharField(max_length=16, choices=Operation.choices)
+    resource_type = models.CharField(max_length=64, choices=FhirResource.ResourceType.choices)
+    version = models.ForeignKey(
+        FhirResourceVersion,
+        on_delete=models.PROTECT,
+        related_name="idempotency_records",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = ImmutableIdempotencyQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "key_hash"],
+                name="emrfire_fhir_idem_key_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(operation__in=["create"]),
+                name="emrfire_fhir_idem_op_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self._state.adding:
+            raise TypeError("FHIR idempotency records are append-only")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def clean(self) -> None:
+        super().clean()
+        resource = self.version.resource
+        errors: dict[str, str] = {}
+        if resource.tenant_id != self.tenant_id:
+            errors["tenant"] = "Idempotency tenant must match the response resource"
+        if resource.resource_type != self.resource_type:
+            errors["resource_type"] = "Idempotency type must match the response resource"
+        if (
+            self.operation != self.Operation.CREATE
+            or self.version.version != 1
+            or self.version.is_deleted
+        ):
+            errors["operation"] = "Create idempotency must reference the first version"
+        if errors:
+            raise ValidationError(errors)
+
+    def delete(self, *args: object, **kwargs: object) -> tuple[int, dict[str, int]]:
+        raise TypeError("FHIR idempotency records are append-only")
+
+
+class FhirSearchToken(models.Model):
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.CASCADE, related_name="search_tokens"
+    )
+    parameter = models.CharField(max_length=80)
+    system = models.CharField(max_length=500, blank=True)
+    code = models.CharField(max_length=500)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["parameter", "system", "code"], name="emrfire_fhir_token_idx")
+        ]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+
+class FhirSearchString(models.Model):
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.CASCADE, related_name="search_strings"
+    )
+    parameter = models.CharField(max_length=80)
+    value = models.TextField()
+
+    class Meta:
+        indexes = [models.Index(fields=["parameter"], name="emrfire_fhir_string_idx")]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+
+class FhirSearchReference(models.Model):
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.CASCADE, related_name="search_references"
+    )
+    parameter = models.CharField(max_length=80)
+    reference = models.CharField(max_length=500)
+
+    class Meta:
+        indexes = [models.Index(fields=["parameter", "reference"], name="emrfire_fhir_ref_idx")]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
+
+class FhirSearchDate(models.Model):
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.CASCADE, related_name="search_dates"
+    )
+    parameter = models.CharField(max_length=80)
+    start_value = models.CharField(max_length=40)
+    end_value = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["parameter", "start_value"], name="emrfire_fhir_date_idx")]
+
+    def __str__(self) -> str:
+        return self.__class__.__name__

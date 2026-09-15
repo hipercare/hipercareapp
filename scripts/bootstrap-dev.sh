@@ -16,10 +16,21 @@ if [ ! -f env/development.env ]; then
   echo "Created ignored env/development.env with synthetic local defaults."
 fi
 
-for variable in RABBITMQ_DEFAULT_USER RABBITMQ_DEFAULT_PASS RABBITMQ_DEFAULT_VHOST CELERY_BROKER_URL; do
+for variable in \
+  RABBITMQ_DEFAULT_USER \
+  RABBITMQ_DEFAULT_PASS \
+  RABBITMQ_DEFAULT_VHOST \
+  CELERY_BROKER_URL \
+  HIPERCARE_PIPELINE_WORKER_IMAGE \
+  HIPERCARE_AI_ENVIRONMENT \
+  HIPERCARE_EHRFIRE_IMAGE \
+  PIPELINE_DB_PASSWORD \
+  EHRFIRE_DATABASE_URL \
+  EHRFIRE_DJANGO_SECRET_KEY \
+  PIPELINE_AI_BROKER_URL; do
   if ! grep -q "^${variable}=" env/development.env; then
-    echo "env/development.env predates the Celery stack and is missing ${variable}." >&2
-    echo "Merge the RabbitMQ/Celery values from env/development.env.example and retry." >&2
+    echo "env/development.env predates the worker stack and is missing ${variable}." >&2
+    echo "Merge the worker/RabbitMQ values from env/development.env.example and retry." >&2
     exit 1
   fi
 done
@@ -30,10 +41,13 @@ sugar --profile development compose config >/dev/null
 
 if [ "${1:-}" = "--start" ]; then
   sugar --profile development compose up \
-    --services "edge,web,core-api,celery-worker,ai-service,postgres,rabbitmq,redis,object-storage,n8n,n8n-worker,mailpit" \
+    --services "edge,web,ehrfire-api,ehrfire-postgres,pipeline-api,celery-worker,pipeline-worker,postgres,rabbitmq,redis,object-storage,mailpit" \
     --options="--build -d"
   sugar --profile development compose exec \
-    --services core-api \
+    --services pipeline-api \
+    --options="python manage.py migrate --noinput"
+  sugar --profile development compose exec \
+    --services ehrfire-api \
     --options="python manage.py migrate --noinput"
   echo "HiPerCare is available at http://localhost:3000"
 else

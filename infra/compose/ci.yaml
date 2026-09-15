@@ -1,15 +1,9 @@
 services:
   web:
     build: { context: ../.., dockerfile: infra/docker/web.Dockerfile, target: production }
-  core-api:
-    build: { context: ../.., dockerfile: infra/docker/core-api.Dockerfile }
-  ai-service:
-    build: { context: ../.., dockerfile: infra/docker/ai-service.Dockerfile }
-  postgres:
-    tmpfs: [/var/lib/postgresql]
-  redis:
-    tmpfs: [/data]
-  object-storage:
-    tmpfs: [/data]
-  rabbitmq:
-    tmpfs: [/var/lib/rabbitmq]
+  pipeline-api:
+    build: { context: ../.., dockerfile: infra/docker/pipeline-api.Dockerfile }
+  pipeline-worker:
+    build: { context: ../.., dockerfile: infra/docker/pipeline-worker.Dockerfile }
+  ehrfire-api:
+    build: { context: ../.., dockerfile: infra/docker/ehrfire-api.Dockerfile }

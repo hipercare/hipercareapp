@@ -15,42 +15,43 @@ services:
       - ../../packages/api-client/src:/workspace/packages/api-client/src
       - ../../packages/design-tokens/src:/workspace/packages/design-tokens/src
 
-  core-api:
+  pipeline-api:
     build:
       context: ../..
-      dockerfile: infra/docker/core-api.Dockerfile
+      dockerfile: infra/docker/pipeline-api.Dockerfile
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     environment:
       PYTHONPATH: /app/src
-    volumes: [../../services/core-api:/app]
+    volumes: [../../services/pipeline/api:/app]
 
   celery-worker:
     environment:
       PYTHONPATH: /app/src
-    volumes: [../../services/core-api:/app]
+    volumes: [../../services/pipeline/api:/app]
 
   celery-beat:
     environment:
       PYTHONPATH: /app/src
-    volumes: [../../services/core-api:/app]
+    volumes: [../../services/pipeline/api:/app]
 
   flower:
     environment:
       PYTHONPATH: /app/src
-    volumes: [../../services/core-api:/app]
+    volumes: [../../services/pipeline/api:/app]
     ports: ["127.0.0.1:5555:5555"]
 
-  ai-service:
+  pipeline-worker:
     build:
       context: ../..
-      dockerfile: infra/docker/ai-service.Dockerfile
-    command: ["uvicorn", "hipercare_ai.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--no-access-log"]
+      dockerfile: infra/docker/pipeline-worker.Dockerfile
     environment:
-      PYTHONPATH: /app/src
-    volumes: [../../services/ai-service:/app]
+      PYTHONPATH: /app/pipeline-worker/src
+    volumes: [../../services/pipeline/worker:/app/pipeline-worker]
 
-  postgres:
-    ports: ["127.0.0.1:5432:5432"]
+  ehrfire-api:
+    build: { context: ../.., dockerfile: infra/docker/ehrfire-api.Dockerfile }
+  # Databases remain private even during local development; use operator exec.
+  postgres: {}
 
   object-storage:
     ports: ["127.0.0.1:9001:9001"]

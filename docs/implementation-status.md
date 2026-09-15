@@ -1,67 +1,144 @@
 # PLAN.md implementation status
 
-Updated: 2026-08-27
+Updated: 2026-09-15. Source and local diagnostics are not production acceptance.
 
-## Implemented foundation
+## M00 — engineering scope settled; clinical/release choices deferred
 
-- HiPerCare proprietary-product naming and the separate HiperHealth library boundary.
-- Native/Connected deployment configuration with fail-closed mode/repository constraints.
-- Solo, clinic, hospital-connected, and disabled future hospital-native profiles.
-- Persisted capability registry intersected with role policy; inactive organizations receive none.
-- Facility, department, nested care-location models and an idempotent implicit solo hierarchy.
-- Narrow clinical repository contract, Native Django adapter, and tenant-aware synthetic FHIR R4
-  adapter used by contract tests.
-- External-resource reconciliation links and per-adapter conformance records.
-- Authenticated current-user API context containing only active deployment/capability context.
-- Pinned `hiperhealth==0.7.0` private-service dependency, native extraction tools, runtime inspection,
-  opaque stage-envelope validation, and provenance fields. Execution remains disabled.
-- n8n SSRF protection, unsafe-node restrictions, and explicit prohibition on running HiperHealth in
-  workflow Code nodes.
-- Service-license boundary ADR and third-party service register for the proprietary product.
-- Accepted first-pilot direction: one clinic deployment in each of Bolivia and the United States,
-  HiPerCare Connected targeting OpenEMR 8.2.0, simultaneous web/mobile delivery, a bounded adult
-  dyspepsia documentation workflow, external-provider PHI denied by default, and private n8n
-  orchestration. ADR 0007 records the boundary.
-- Exact fail-closed `us/foundation-1` and `bo/foundation-1` deployment pins. These packs contain no
-  invented legal or clinical rules; unversioned active configurations are deactivated on upgrade.
-- A disabled OpenEMR 8.2/FHIR R4 adapter boundary with non-secret HTTPS configuration, explicit
-  organization/resource mapping, source-version and reconciliation checks, approved-operation
-  gating, a documented synthetic conformance target, and a deterministic network-free transport
-  used only by tests.
-- Versioned opaque n8n job/callback schemas, test/CI-gated transactional job/outbox creation,
-  replay-safe callback receipts and state transitions, an exact workflow registry, and an inactive
-  fail-closed workflow skeleton with execution-data retention disabled. No callback endpoint exists.
-  ADR 0008 records these boundaries.
-- Celery 5.6.3 application execution over private RabbitMQ 4.3.5, with PostgreSQL `AsyncJob` as
-  authoritative state, publisher-confirmed quorum queue publication, identifier-only task
-  envelopes, centralized post-commit dispatch, cooperative cancellation, bounded manual/task
-  retries, progress and sanitized failure state, and tenant/correlation/dispatch validation.
-  Connection-scoped Celery control/event queues are exclusive rather than relying on RabbitMQ's
-  rejected deprecated transient non-exclusive queue mode.
-- Authenticated create/status/cancel/retry API operations for a synthetic-only document extraction
-  task. The worker never loads a document, emits a deterministic opaque result reference, and
-  finishes at `needs_review`. A real RabbitMQ smoke command and integration-script path are present.
-- Optional development-only Flower and disabled-by-default empty Celery Beat profiles. n8n is now
-  restricted to inactive external-integration choreography; AI recommendation provenance points to
-  `AsyncJob`, and the disabled HiperHealth stage envelope is Celery-originated v2. ADR 0009 records
-  the boundary and its reliability limits.
+ADRs 0012/0013 select backend-only reusable EHRFire packages, isolated private
+EHRFire/Pipeline compositions, separate frontends and Django 6/Python 3.14 with
+newest-compatible dependency evaluation. M00-T01/T02/T03/T09/T10 are delivered.
+T04–T08 remain deliberately deferred clinical/policy/conformance/release decisions,
+not approved or required before generic synthetic MVP work. The current goal is
+a demonstration for physicians/investors and client/use-case discovery; US-first
+market intent does not select a state or establish nationwide clinical readiness.
 
-## Deliberately not enabled
+## M01 — source foundation implemented; acceptance incomplete
 
-- Patient, encounter, clinical-document, order, prescription, or result APIs.
-- HiperHealth stage execution, model-provider calls, dynamic skills, or clinical write-back.
-- Authenticated OpenEMR/FHIR transport, SMART launch, production adapter activation, or clinical
-  write operation.
-- A complete native hospital information system.
-- Active n8n clinical workflows.
-- Live OCR/document retrieval, Celery AI execution, embeddings, notifications, application
-  schedules, or separate production worker pools.
-- A transactional Celery outbox/reconciler, stuck-job watchdog, dead-letter operations, production
-  RabbitMQ cluster, queue metrics/alerts, worker-crash/redelivery evidence, or production Flower.
-- An authenticated/signed n8n callback HTTP endpoint or outbox dispatcher.
+- `projects/ehrfire`: independently packaged Apache-2.0 R5/core/REST/reference
+  backend. No frontend, private imports or Node build is needed for its packages.
+- `apps/ehrfire-web`: retained standalone React shell and original Apache notices.
+- `extensions/ehrfire_access`: intended-public authorization app with an owned
+  migration namespace and deny-only backend. Exact release license remains open.
+- `extensions/hipercare_access_policies`: private empty policy-pack registry.
+- `services/ehrfire`: thin private EHR composition, own database/credentials and
+  session names; it does not install Pipeline/product ORM apps.
+- `services/pipeline/api`: relocated product identity/organizations/capabilities,
+  identity-only country packs, audit, PostgreSQL-authoritative AsyncJob and draft
+  state. `hipercare` / `hipercare_core` and existing migrations/contracts persist.
+- `services/pipeline/worker`: restricted non-HTTP Celery/HiperHealth runtime; no
+  enabled clinical/model task, chart credentials or default provider egress.
+- `publication/components.toml`: full maintained-component classification,
+  validated dependency direction and no publication/mirroring permissions.
+- Five Compose/Sugar profiles declare two separate PostgreSQL services, separate
+  non-superuser app owners/session keys, and a dedicated worker broker user/vhost.
+  The edge routes `/api/*` to Pipeline and `/fhir/*` to EHRFire. Production
+  OIDC/PKCE and authenticated snapshot/proposal interfaces are not implemented.
+- Integration/restore scripts now require explicit disposable-test creation and
+  never select existing/operator projects or inherited application credentials.
+  Image publication is disabled; isolated backend wheel CI is defined, not proven.
 
-These are safety gates, not missing defaults. The product owner has answered the pilot-direction
-questions, but `docs/clinical-safety/open-decisions.md` lists the owner and reviewer actions still
-required. Do not activate clinical behavior until the intended use, authorization policy, hazard
-analysis, adapter conformance, data map, privacy assessment, retention, hosting agreements,
-evaluation, and third-party terms are approved.
+## Retained bounded kernel and generator
+
+The bounded synthetic R5 kernel retains immutable JSON resource versions,
+content/profile hashes, hashed create idempotency, optimistic ETag updates and
+logical-deletion tombstones, selected token/string/date/reference search indexes,
+same-tenant/contained reference validation and payload-free audit/outbox rows.
+Only Patient, Encounter and Observation are supported. There is no publisher,
+full Provenance/AuditEvent implementation or conformance claim.
+
+Public core now owns authorization v1 contracts and repository enforcement:
+default denial, backend-error sanitization, mandatory context/action/tenant and
+membership ceilings, constraints before search limit/count, freshness recheck
+and transaction-bound access audit. No shipped backend permits clinical access.
+The test-only backend is excluded from wheels. Import checks forbid consumer
+chart ORM and cross-service EHR access; this is not a sandbox for hostile Python
+or raw SQL. Full obligations, Consent/grants, revocation races, policy-aware
+reference traversal and tamper-resistant database roles remain later work.
+
+Source relocation preserves `emrfire_tenancy` / `emrfire_fhir_store`, existing
+Django migrations, table/constraint/index names and stored deletion identifiers.
+An additive optional-JSON-field migration fixes valid empty profiles/tombstones;
+no retained database was migrated or deleted. See the migration/cutover runbook.
+
+The generic MIT `pydantic-djmodel` retains upstream commit
+`cec272907a07baf66d1341fa91fa9dd8acb9043a` and its original license/provenance.
+M02 now adds recursive graph/relationship compilation, registered preservation
+policies, static create/reconstruct adapters, CLI/schema, manifest v3 and review
+proposals. M03 adds uninstalled diagnostic R5 projections; approved/active integration remains open. No runtime model generation or
+automatic production migration is introduced.
+
+## M02 — generator source delivered; acceptance incomplete
+
+The generic compiler emits native scalars, protected component relationships and
+ordered scalar/component child tables. Its IR retains aliases, omission,
+constraints, unions/discriminators, recursion/external markers and source/core
+schema provenance. Explicit registered policies select typed JSON preservation.
+The optional mapper validates static bindings, writes new graphs atomically and
+reconstructs them with source validation and preservation/projection checks.
+It does not provide authorization, updates, cleanup or concurrent snapshots.
+
+The CLI supports inspect/generate/check/diff/schema and review-only migration
+proposals. Package-only wheel/sdist CI is defined without Docker. Local result:
+**45 passed, one Hypothesis module skipped**, including generated Django checks,
+initial migration/drift checks and 25 persisted synthetic round trips in disposable
+SQLite. This uses Conda `hipercare`'s Python 3.14.6 with diagnostic local libraries,
+not a resolved dependency environment. Hypothesis, the declared locked matrix and
+clean standalone installation remain open after registry DNS failure. See
+[M02 evidence](validation/m02-generator.md). Docker is explicitly skipped for now
+at the user's request, not marked accepted. No retained application data changed.
+
+## M03 — bounded hybrid experiment, not accepted/active projections
+
+An external `fhir_hybrid/1.0.0` policy now maps selected Patient/Observation data
+into static scalar/component/ordered tables and explicitly preserves unselected
+wire JSON. It retains primitive metadata, exact decimal/date lexemes and reference
+inventories without resolving targets. Choice fields have SQL checks; Narrative
+input uses a passive subset and previews are escaped text only.
+
+Generated models/manifest and fresh-generation checks are maintained, with actual
+**diagnostic**, not accepted, fingerprints. A tenant/version-bound test adapter
+checks reconstructed projections against source snapshots and rolls back any
+mismatch. No backend installs the generated app and the canonical chart is unchanged.
+Strict archive/cache tools exist, but registry DNS still prevents the actual
+artifact/exact dependency acquisition. The official lock remains unresolved.
+
+[M03 evidence](validation/m03-r5-hybrid.md): **47 R5 tests pass**, including eight
+persisted round trips and generated SQLite migrations; retained EHR API diagnostics
+pass 28 tests with two PostgreSQL skips. Official artifacts/fixtures/validator,
+accepted regeneration, actual upgrade and locked/PostgreSQL/standalone evidence
+remain open. M04 must integrate projections into existing authorized resource,
+history, audit and outbox transactions. No FHIR conformance or clinical claim follows.
+
+## Executed validation and blockers
+
+See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
+29 standard-library tests and publication/import/extraction/FHIR-metadata checks
+pass. All five example Compose renders and overlay-isolation checks pass. Local
+Ruff lint/format passes. Diagnostic results: 28 EHR API/upgrade tests pass with two
+PostgreSQL concurrency skips, four extension/composition tests, four R5 registry
+tests, seven generator tests, 26 Pipeline API tests and five worker tests pass.
+Reference/Pipeline migration drift reports no changes. Pipeline OpenAPI generation
+updates only the session-cookie scheme, leaving request/response types unchanged.
+
+Those diagnostics use available **Django 6.0.5 / FHIR 8.2.0**, not declared
+**Django >=6.0.8 / FHIR 8.3.0**. The pins were not downgraded. Registry DNS and exact
+cache inputs are unavailable, lockfiles are absent, Node is 26 instead of 24 and
+pnpm is absent. Docker socket access is denied. Exact-matrix Pipeline and
+frontend/client-generation suites, wheel install, PostgreSQL/broker/Caddy
+runtime, independent service health and restore acceptance remain open. **M01
+must not be marked complete based on these diagnostics.**
+
+## Deferred and required later
+
+OpenEMR/R4 adapters remain synthetic transitional source with no compatibility
+promise; FastAPI is removed, not the new Pipeline API. n8n is optional/inactive.
+Mobile clinical/offline PHI, SMART/external adapters, prescribing, inpatient and
+AI-assisted workflows are deferred or separately gated.
+
+Before clinical use: select a real workflow and approved profiles/terminology;
+resolve official R5 integrity and conformance; implement full authorization,
+consent/retention, OIDC/workload identity, snapshots/proposals and reliable
+outbox/reconciliation; pass all pinned tests, concurrency/security/restore cases;
+and obtain actual clinical/privacy/security/hosting/release approvals. Public
+extraction/name/license clearance is a separate future approval. None of these
+clinical/release choices blocks continued generic synthetic MVP engineering.

@@ -7,33 +7,67 @@ developer workflows, or important implementation decisions change.
 ## Project Status
 
 HiPerCare is a clinical workflow and clinician decision-support platform. The
-repository implements a secure architecture foundation and records the first
-pilot direction; it does not yet enable a clinical workflow or model-backed
-feature.
+accepted target is the extraction-ready, backend-only FHIR R5 platform EHRFire
+and a separate private Pipeline backend, both Django/DRF compositions of isolated
+packages. Frontends are separate deployments. M01 source paths and Compose
+configuration are migrated; exact dependency/container acceptance is still open.
+No clinical workflow or model-backed feature is enabled.
 
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
-- `services/core-api`: Django 6/DRF modular monolith, adaptive capability
-  policy, Native/Connected clinical repository boundary, and authoritative
-  Celery job lifecycle.
-- `services/ai-service`: private FastAPI boundary around pinned HiperHealth.
-  Stage execution, model calls, and use cases are disabled by default.
+- `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
+  The M03 Patient/Observation hybrid projections are diagnostic, uninstalled
+  artifacts, not an active chart or conformance claim.
+- `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
+- `services/ehrfire`: private EHRFire composition, separate chart database.
+- `extensions/ehrfire_access`: intended-public deny-only backend; release license pending.
+- `extensions/hipercare_access_policies`: private empty policy registry.
+- `publication`: validated component inventory; no publishing/mirroring enabled.
+- `services/pipeline/api`: proprietary Django 6/DRF composition root, adaptive
+  capability policy, audit, and authoritative Celery job lifecycle.
+- `services/pipeline/worker`: restricted non-HTTP Celery/HiperHealth runtime. No
+  clinical task, model call, or use case is enabled.
 - `services/n8n`: private external-integration policy and inactive workflow
-  exports.
-- `packages`: API client, contracts, design tokens, terminology boundary, and
-  synthetic fixtures.
+  exports; it is optional rather than an EMR dependency.
+- `packages/pydantic-djmodel`: MIT generic build-time Django model generator,
+  initialized from the OSL Incubator project for temporary monorepo development.
+  M02 adds graph compilation, static related models, explicit preservation policies,
+  create/reconstruct helpers and a CLI; exact-matrix/build acceptance remains open.
+- Other `packages`: API client, contracts, design tokens, terminology boundary,
+  and synthetic fixtures.
 - `infra`: Sugar-selected Compose environments and container builds.
 - `docs`: decisions, threat models, data flows, safety records, and runbooks.
 
-`PLAN.md` remains the source blueprint. ADR 0007 records the accepted first
-pilot direction; the production, clinical, privacy, hosting, and third-party
-gates that remain open are recorded in
+`PLAN.md` remains the source blueprint. ADRs 0012/0013 record the accepted
+EHRFire identity, reusable-package/private-composition and two-backend direction,
+and latest-compatible dependency policy. They supersede the conflicting parts
+of ADRs 0010/0011; clinical, privacy and license safeguards remain in force.
+M00 engineering artifacts exist, but clinical/policy/reviewer approvals remain
+deferred. Source/service configuration changed in M01, but retained databases
+have not been migrated and reproducible installs remain blocked. The
+production, clinical, privacy, hosting and third-party gates remain recorded in
 `docs/clinical-safety/open-decisions.md`. Do not treat direction as activation
 approval or silently invent missing reviewer decisions.
 
+## Current delivery scope
+
+Build a non-production demonstration MVP to recruit physicians/medical
+collaborators and investors and discover a concrete client/use case. Use
+synthetic data only and label simulated or unimplemented features honestly.
+Keep the reusable infrastructure jurisdiction-neutral. The US is the first
+intended market; California/New York are future candidates, not selected states,
+and nationwide clinical readiness is not established.
+
+Do not require named production reviewers, a clinical workflow or state-specific
+policy before generic MVP infrastructure work. Those remain explicit deferred
+client/clinical-release gates. Package/API/frontend isolation, database/history,
+audit, fail-closed contracts and synthetic tests may proceed now. Do not use MVP
+status to weaken tenant/access controls, introduce real patient data, approve
+model calls, claim conformance, publish private source or discard retained data.
+
 ## Canonical Naming
 
-Use the following forms consistently:
+Use the following forms consistently for the proprietary product:
 
 | Context | Value |
 | --- | --- |
@@ -44,49 +78,91 @@ Use the following forms consistently:
 Do not introduce names or namespaces from the predecessor project.
 
 HiPerCare is the proprietary application/service. HiperHealth is the separate
-open-source Python library used only within the private AI service. Never call
-the product, web app, API, repository, or deployment "HiperHealth."
+open-source Python library used only within the restricted AI worker. EHRFire
+is the independent open-source-ready clinical-record platform that HiPerCare may
+consume. Never call the HiPerCare product, web app, API, repository,
+deployment, or EHRFire "HiperHealth."
+
+Use these forms for the independently releasable project:
+
+| Context | Value |
+| --- | --- |
+| Project and prose | `EHRFire` |
+| Repository root and machine identifiers | `ehrfire` |
+| Python imports | `ehrfire_api`, `ehrfire_core`, `ehrfire_fhir_r5`, `ehrfire_access` |
+| Environment-variable namespace | `EHRFIRE_` |
+
+Source imports and configuration now use `ehrfire_*` / `EHRFIRE_` and the tenant
+header `X-EHRFIRE-Tenant-ID`. Preserve legacy Django labels `emrfire_tenancy` and
+`emrfire_fhir_store`, SQL names, content types and migration keys. Pipeline keeps
+its `hipercare` / `hipercare_core` package and migration identities. These are
+intentional retained-data identities, not unfinished cosmetic renames.
+
+Separate frontend components may present a configurable tenant/operator name,
+logo, theme and domain. EHRFire remains backend-only and must retain engine
+identity and administrative security/version provenance. White-label presentation
+must not rename code namespaces, obscure administrative version/security
+provenance, remove required license and notice
+files, imitate the HL7 FHIR flame, or imply HL7 endorsement.
 
 ## Architecture
 
-Until superseded by an accepted architecture decision, preserve these
-implemented boundaries:
+Until superseded by an accepted architecture decision, preserve these target
+boundaries. `PLAN.md` and `docs/implementation-status.md` identify which parts
+are implemented or still gated:
 
 | Concern | Authoritative component |
 | --- | --- |
 | Professional web experience | React, TypeScript, and Vite |
 | Mobile experience | React Native with Expo |
-| Clinical record | Exactly one selected repository: native Django or external EHR |
-| HiPerCare product state | Django/DRF and PostgreSQL |
-| Deployment profile and capability policy | Django/DRF |
-| HiperHealth execution and AI validation | Private Python/FastAPI service |
+| Clinical record | EHRFire backend using versioned FHIR R5 JSONB storage |
+| HiPerCare product state | Private Pipeline Django/DRF backend and its PostgreSQL database |
+| Deployment profile and capability policy | Private composition; EHRFire independently enforces clinical access |
+| FHIR structure | Pinned official R5 packages; replaceable Pydantic v2 implementation |
+| HiperHealth execution and AI validation | Restricted non-HTTP Celery worker |
 | Application asynchronous execution | PostgreSQL `AsyncJob`; Celery workers over private RabbitMQ delivery |
-| External integrations | Durable core integration jobs/outbox; n8n executes approved workflows |
+| External integrations | Django/Celery adapters by default; optional approved n8n workflows |
 | Documents and images | Encrypted private object storage |
 | Authentication | Standards-based OpenID Connect provider |
 | Public API shape | Versioned OpenAPI contracts generated from the core API |
-| Health interoperability | FHIR R4 and SMART profiles at external boundaries |
+| Health interoperability | FHIR R5 5.0.0 first; later versions/adapters only by explicit decision |
 
-Start with a modular Django monolith. Do not split domains into services without
-a demonstrated scaling, security, or release boundary. The private AI service
-is the planned early exception because its dependencies, model lifecycle, and
-isolation needs differ from the core API.
+The accepted target has two Django backends: EHRFire and Pipeline, each an
+internally modular composition with its own database and credentials. Reusable
+EHRFire models/domain/REST packages and the minimal public Django project live
+under target `projects/ehrfire`; a private `services/ehrfire` project installs
+them with approved private business/policy extensions. The standalone public
+project is not a third required production service. Pipeline never imports chart
+ORM apps or accesses the EHRFire database; use authenticated versioned APIs.
+
+Keep every meaningful reusable piece independently packaged/testable inside the
+private monorepo, with dependencies pointing from private consumers to public
+contracts. Core authorization/event contracts cannot depend on private packages.
+Isolation does not require a new network service per module. Keep the frontend
+outside the reusable backend distribution; Django still owns domain invariants,
+authorization, validation, audit and REST. No Django import/build/migration may
+require frontend assets or a frontend build. Isolate AI through its non-HTTP
+worker image, queue, credentials and network policy, not another web framework.
 
 Keep ownership boundaries explicit:
 
 - Web and mobile clients own presentation and safe local interaction state, not
   authorization decisions or clinical truth.
-- Django owns tenant isolation, authorization, validation, consent, audit,
-  transactions, deployment context, stable APIs, and native clinical data only
-  when Native mode is selected.
-- The selected clinical repository adapter owns mapping and version/conflict
-  checks. Connected mode must not create a competing shadow chart.
-- The AI service produces versioned, validated, reviewable drafts. It must not
+- The open-source-ready EHRFire Django backend owns tenant-bound FHIR R5
+  clinical identity, validation, versioning, history, search extraction and
+  clinical transactions.
+- The private Pipeline Django composition owns HiPerCare product capabilities,
+  workflows, AI review state and product contracts without creating a competing
+  chart. Private EHRFire extensions may configure approved EHR behavior, but must
+  use public repository/transaction interfaces and never bypass clinical policy.
+- A future external repository adapter owns explicit version conversion,
+  mapping, conflict, and reconciliation behavior. No adapter is selected now.
+- The AI worker produces versioned, validated, reviewable drafts. It must not
   authenticate users or mutate the authoritative chart directly.
 - Celery workers execute approved application-internal jobs. They load work by
   opaque job/tenant/correlation IDs and must not become an authorization
   authority or result store.
-- n8n handles approved external integrations and operational workflows. It
+- Optional n8n handles specifically approved external integrations and operational workflows. It
   must not execute HiperHealth or internal document/AI pipelines and must not
   be the public API, authorization authority, or system of record.
 - PostgreSQL owns transactional and authoritative job/outbox state; RabbitMQ
@@ -141,8 +217,8 @@ Keep ownership boundaries explicit:
 - `PLAN.md` is a blueprint, not proof that every phase is implemented. Do not
   claim a component, control, integration, or deployment exists until the
   maintained source and validation demonstrate it.
-- Follow the pilot decisions in ADR 0007 for jurisdiction, intended use,
-  tenant model, client scope, EHR integration, and provider data. Do not choose
+- Follow ADRs 0012/0013 and `PLAN.md` for EHRFire, package/composition boundaries
+  and two-backend direction; retain non-superseded controls in ADRs 0010/0011. Do not choose
   a cloud region, identity provider, production terms, or clinical content on
   behalf of the accountable reviewers.
 - Prefer focused changes in the component that owns the behavior.
@@ -156,6 +232,13 @@ Keep ownership boundaries explicit:
 - Use `pnpm` workspaces for TypeScript and `uv` for Python unless an accepted
   decision changes the toolchain. Generate clients from the versioned OpenAPI
   schema instead of hand-maintaining duplicate request and response types.
+- Generate Django source and manifests from Pydantic models only during
+  development/CI. Runtime model generation and automatic production migration
+  execution are prohibited.
+- Keep `pydantic-djmodel` generic and free of FHIR, EMR, jurisdiction, and
+  proprietary HiPerCare policy. Keep current `projects/ehrfire` and target
+  `projects/ehrfire` free of proprietary imports; the dependency flow is from
+  private HiPerCare compositions to EHRFire, never back.
 - Share contracts and design tokens between web and mobile, not the entire web
   component tree.
 - Do not edit ignored planning or prototype artifacts as a substitute for
@@ -165,15 +248,36 @@ Keep ownership boundaries explicit:
 
 ## Local Development and Validation
 
-Host-side development requires Node.js 24 LTS, pnpm 11.22, Python 3.14, uv,
-Docker Engine 27+, Compose 2.32+, and `containers-sugar==1.19.2`.
+**Activate the Conda environment `hipercare` before every local command**
+(`conda activate hipercare`; initialize the Conda shell hook first when needed).
+Do not assume the environment contains resolved project dependencies. Use `uv`
+for project resolution as below, and report any diagnostic library-path injection
+separately from an installed, accepted environment.
+
+The user has explicitly deferred Docker execution for the current MVP work
+(2026-09-15). Skip container/runtime checks for now and retain their open status;
+this is not a waiver of eventual database, isolation, health and restore acceptance.
+
+The current source baseline requires Django 6/Python 3.14, Node.js 24 LTS,
+pnpm 11.22, uv, Docker Engine 27+, Compose 2.32+, and
+`containers-sugar==1.19.2`. These are current requirements, not a claim that
+these are the newest available versions.
+
+Under ADR 0013, evaluate newest compatible releases first using official
+release metadata and local compatibility tests. Record actual incompatibility
+before choosing the nearest earlier maintained compatible version; unavailable
+network/runtime is not an incompatibility finding. Pin exact resolved locks and
+image digests; never deploy floating `latest` or weaken tests/security to upgrade.
+Prereleases need isolated evaluation and explicit adoption review. Django/Python
+major-baseline changes need a later ADR; FHIR/profile/policy/model version gates
+remain separate semantic contracts, not automatic dependency upgrades.
 
 ```bash
 scripts/bootstrap-dev.sh
 scripts/bootstrap-dev.sh --start
 scripts/check.sh
 scripts/compose-config.sh
-scripts/test-integration.sh
+scripts/test-integration.sh --disposable
 ```
 
 The bootstrap copies `env/development.env.example` to the ignored
@@ -219,6 +323,10 @@ open.
 
 ### 2026-08-18 — The architecture foundation is implemented
 
+Superseded in part on 2026-09-04 by the R5 open-source EMR and non-HTTP AI
+worker decision. The listed source remains historical/reuse material unless
+the current architecture section includes it.
+
 - The monorepo now contains React/Vite web, Expo mobile, Django/DRF core API,
   private FastAPI AI validation, versioned contracts, private n8n policy,
   Compose/Sugar environments, CI, security documentation, and runbooks.
@@ -248,6 +356,9 @@ open.
 
 ### 2026-08-18 — Native and Connected modes share adaptive capability policy
 
+Superseded as the initial clinical-repository direction on 2026-09-04. The
+authorization ideas remain reusable; the new native R5 EMR is first.
+
 - An organization has one active clinical repository. Native mode selects
   Django; Connected mode selects an explicitly implemented external adapter.
   Server-computed capabilities combine an active deployment configuration with
@@ -260,6 +371,9 @@ open.
   without either exposing irrelevant complexity or duplicating clinical truth.
 
 ### 2026-08-18 — HiperHealth is a pinned private-service dependency
+
+Superseded on 2026-09-04: the exact library pin remains, but a restricted
+Celery worker replaces the private HTTP service.
 
 - HiPerCare is proprietary; HiperHealth is the separate BSD-3-Clause library.
   Version 0.7.0 is pinned inside `ai-service`, never n8n. The current service
@@ -283,6 +397,9 @@ open.
 
 ### 2026-08-18 — The first pilot is Connected and documentation-only
 
+Superseded before clinical activation on 2026-09-04. The clinical scope is a
+candidate only and OpenEMR is no longer the selected repository.
+
 - The first country packs are Bolivia and the United States, with one
   independently isolated clinic organization per country deployment. The
   clients are web and mobile together, with offline clinical-data storage
@@ -305,6 +422,9 @@ open.
 
 ### 2026-08-18 — n8n is the selected private orchestrator
 
+Superseded in selection scope on 2026-09-04. n8n is now optional and deferred
+to a concrete approved external workflow.
+
 - Self-hosted n8n runs only internal, versioned asynchronous workflows using
   HiPerCare-controlled credentials and opaque job envelopes. Django remains the
   job/authorization authority; the private AI service runs HiperHealth and
@@ -318,6 +438,9 @@ open.
   obligations.
 
 ### 2026-08-18 — Connected integration foundations remain synthetic-only
+
+Superseded as a target architecture on 2026-09-04. The source remains
+synthetic transitional material with no compatibility promise.
 
 - Active deployment configuration pins an exact registered country pack. The
   first `us` and `bo` foundation packs contain identity metadata only and
@@ -357,6 +480,243 @@ open.
 - Rationale: internal computation needs code-reviewed, tenant-bound task
   semantics and authoritative application state, while low-code workflows are
   retained where visible external integration choreography is useful.
+
+### 2026-09-04 — OpenEMR remains an isolated pilot clinical backend
+
+Superseded later on 2026-09-04 by the R5 open-source EMR decision below.
+
+- OpenEMR remains the selected common open-source EHR and practice-management
+  backend for the first physician/ambulatory-clinic Connected pilot. It does
+  not replace HiPerCare's Django product core or an institution's approved
+  hospital EHR.
+- The accepted adapter target remains exact OpenEMR 8.2.0, whose tagged project
+  metadata declares GPL-3.0-or-later. It must run as an independently deployed,
+  unmodified and replaceable service reached only through documented
+  FHIR/SMART/OAuth or OpenEMR HTTP APIs. Do not use direct database access,
+  copy or link OpenEMR code into HiPerCare, or add proprietary in-process
+  OpenEMR modules.
+- OpenEMR 8.3.0 was released after the pilot decision. Production must approve
+  a supported digest-pinned 8.2.0 build or accept a new version/adapter ADR and
+  repeat conformance, security, dependency, notice, distribution, support, and
+  license review.
+- This isolation is designed to preserve the proprietary HiPerCare boundary,
+  but engineering must not promise zero license impact. Container separation
+  is not a legal conclusion, and image conveyance, modifications, plugins,
+  packaging, customer access, and material integration changes require renewed
+  qualified legal review.
+- Rationale: a mature open-source ambulatory EHR avoids rebuilding a clinical
+  system of record for the pilot, while an arm's-length interoperability
+  boundary avoids making that EHR code part of the proprietary product core.
+
+### 2026-09-04 — Build an R5 open-source EMR with one Django HTTP backend
+
+Superseded in HTTP-deployment and identity scope on 2026-09-14 by ADR 0012.
+The R5 source-of-truth, build-time generator and non-HTTP AI controls remain.
+
+- ADR 0010 supersedes the OpenEMR Connected pilot and selects a new
+  extraction-ready, Apache-2.0 EMR under `projects/emrfire` as the first native
+  clinical repository. FHIR R5 5.0.0 is canonical; no R4 or unreleased-v1
+  compatibility is promised.
+- The official, integrity-pinned FHIR package is the conformance authority.
+  The repository stores lossless immutable resource versions in JSONB and
+  generates only selected search and workflow projections.
+- `pydantic-djmodel` was initialized from OSL Incubator commit
+  `cec272907a07baf66d1341fa91fa9dd8acb9043a` and is developed as a generic,
+  MIT, deterministic build-time generator before returning to its original
+  repository.
+- Django/DRF is the only HTTP backend. The FastAPI service is removed and its
+  reusable schemas, validation, and pinned HiperHealth wrapper move to a
+  restricted Celery worker with no inbound port.
+- Existing tenant, audit, Celery, security, privacy, provenance, and clinician
+  review controls remain reusable only after their v2 tests pass. External EHR,
+  SMART, mobile clinical, prescribing, and AI-assisted features are deferred or
+  gated rather than implied.
+- Rationale: a single transactional backend and one generated R5 source of
+  truth reduce schema drift and distributed-system complexity while keeping
+  both open-source projects independently releasable and permissively consumable.
+
+### 2026-09-04 — The first R5 kernel is experimental, not conformant
+
+- The first maintained slice supports only synthetic `Patient`, `Encounter`,
+  and `Observation` validation, selected search indexes, immutable JSON
+  versions, append-only access/mutation audit, ETags, and tenant-bound
+  reference endpoints. Generated classes do not activate endpoints.
+- The official `hl7.fhir.r5.core#5.0.0` metadata is pinned, but its archive
+  checksum could not be resolved in the implementation environment. Profiles,
+  terminology, official-validator evidence, reference integrity, idempotency,
+  outbox, concurrency evidence, and production policy remain open gates.
+- The restricted AI worker has no inbound listener and no registered clinical
+  task. Removing FastAPI does not authorize HiperHealth or model execution.
+- Rationale: checked-in experimental boundaries make the storage and generator
+  direction testable without overstating clinical readiness or FHIR
+  conformance.
+
+Superseded in part on 2026-09-05 by the replay-aware mutation decision below:
+reference checks, create idempotency, deletion tombstones, and transactional
+outbox rows now have maintained source, while their runtime/concurrency evidence
+and reliable outbox delivery remain open.
+
+### 2026-09-05 — EMRFire is an independent, white-label open-source project
+
+Superseded in identity/backend-only scope on 2026-09-14 by ADR 0012. Required
+attribution, independent reuse and non-endorsement safeguards remain.
+
+- The R5 clinical-record project is named `EMRFire` in prose, uses `emrfire`
+  for repository/package identifiers, and uses `EMRFIRE_` for environment
+  variables. Its temporary monorepo root is `projects/emrfire`.
+- EMRFire is independently buildable and releasable under Apache-2.0. HiPerCare
+  may consume its published Python interfaces or versioned APIs, but EMRFire
+  must never depend on proprietary HiPerCare code, credentials, or services.
+- Tenant and operator presentation may replace the visible name, logo, theme,
+  and domain. White-labeling does not remove required attribution or
+  administrative engine/version/security provenance and does not rename stable
+  code and database identifiers.
+- The name must not be stylized as though it contains the registered `FHIR`
+  mark, use or imitate the HL7 FHIR flame, or imply HL7 endorsement. Formal
+  name, package, domain, and trademark clearance remains a public-release gate.
+- Rationale: a neutral upstream project can serve HiPerCare and unrelated
+  products, can later move to its own repository without architecture surgery,
+  and lets adopters present their own clinical-product identity.
+
+### 2026-09-05 — The R5 kernel makes mutations durable and replay-aware
+
+- EMRFire create requests require a tenant-scoped idempotency key. Only key and
+  canonical-request hashes are stored, and an exact replay returns the original
+  immutable first version; reuse for a different request fails closed.
+- Updates and logical deletes require the current ETag. Delete appends a
+  content-free tombstone and retains prior versions; recursive populated FHIR
+  references are limited to present contained resources or supported,
+  non-deleted same-tenant resources.
+- Each accepted create, update, or delete commits its immutable version,
+  current pointer, content-free audit, and payload-free outbox event in the same
+  transaction. No publisher exists yet, so reconciliation, concurrency,
+  official conformance, and production policy remain release gates.
+- Rationale: mutation atomicity, explicit replay behavior, and retained history
+  must exist before workflow breadth, while delivery and standards claims must
+  not be inferred from a durable outbox row or model-level validation.
+
+### 2026-09-14 — EHRFire is backend-only, reusable and privately composable
+
+- ADR 0012 supersedes the EMRFire naming decision and the single-HTTP-deployment
+  portion of ADR 0010. EHRFire is the broader canonical name; target namespaces
+  use `ehrfire`/`EHRFIRE_`. Source migration was implemented later in M01 below;
+  persisted Django identities remain intentionally stable.
+- The latest explicit topology confirmation selects EHRFire and Pipeline as two
+  Django backends with separate databases/credentials. Each consists of isolated
+  reusable packages; private EHR/business policies live outside public-ready
+  packages and use non-bypassable public extension points. Frontends deploy
+  separately and are not part of the reusable Django backend.
+- All components stay subprojects of the private monorepo until reviewed
+  extraction. Existing Apache-2.0/MIT notices remain; no public push is approved.
+- ADR 0013 keeps Django 6/Python 3.14 as the baseline while evaluating newest
+  compatible dependencies first, recording evidence for fallback pins, and
+  requiring reproducible tested versions rather than floating upgrades.
+- M00 engineering artifacts and a machine-checkable readiness register exist.
+  Clinical scope, jurisdiction/access policy, conformance inputs and named
+  reviewer approvals remain open. No clinical/model execution or runtime
+  migration is approved by an engineering milestone status.
+- Rationale: separate reusable source and private composition boundaries without
+  conflating package reuse, network deployment, frontend delivery or publication.
+
+### 2026-09-14 — Deliver a generic non-production MVP before client-specific scope
+
+- The immediate objective is a clearly labeled synthetic-data demonstration for
+  physicians/medical collaborators and investors, not production or clinical use.
+- Keep the core reusable and jurisdiction-neutral. US-first market intent is
+  selected, but no state, nationwide clinical rollout or first-client workflow
+  is selected. California/New York remain possible future candidates only.
+- Defer named production reviewers and client-specific clinical, jurisdiction,
+  conformance-policy and launch approvals. This supersedes treating those open
+  M00 approval tasks as prerequisites for generic M01 infrastructure. It does
+  not mark the deferred tasks approved or the original full scope complete.
+- Existing data, tenant/security, license, clinical/model and publication gates
+  remain in force. Generic synthetic engineering and honest simulated product
+  flows may proceed without inventing legal rules or clinical functionality.
+- Rationale: the MVP should support collaboration and client/use-case discovery
+  before committing to production policies that require actual deployment scope.
+
+### 2026-09-14 — M01 isolates source, denies chart access and guards disposable tests
+
+- Backend packages now live under `projects/ehrfire`; the UI is outside Django at
+  `apps/ehrfire-web`. Private EHRFire and Pipeline compositions use separate
+  PostgreSQL services, non-superuser application owners, credentials and session
+  namespaces. The restricted worker has only a private dedicated broker vhost.
+- Public core owns versioned authorization DTOs/protocol and repository checks.
+  Missing selection denies; invalid selection fails startup; no shipped policy
+  grants clinical access. Permits exist only in tests, outside built wheels.
+  Unsupported obligations deny. Direct chart imports outside core are CI errors;
+  trusted in-process code is not a hostile-plugin or raw-SQL security sandbox.
+- Existing Django labels/migrations/SQL names are preserved; an additive optional
+  JSON-field validation migration fixes empty-profile/deletion handling. No
+  retained-data migration or volume deletion was executed.
+- `publication/components.toml` forbids all publication; image workflows only
+  build validation artifacts. The new access extension remains private pending
+  an exact license decision; existing Apache/MIT attribution is unchanged.
+- Integration/restore tests require `--disposable`, generate their own new project,
+  reject retained/external storage and never inherit application secrets from the
+  operator shell. Ordinary Sugar projects must never be cleaned with volume deletion.
+- Pipeline API and restricted-worker suites run in separate processes: Celery
+  shared-task registration in the product test app must not contaminate the worker
+  registry. The Pipeline OpenAPI session-cookie scheme tracks its new cookie name.
+- Exact-matrix locks, independent wheels, frontend suites and Docker/PostgreSQL/
+  broker/restore verification remain open; local alternate-version diagnostics
+  are not acceptance evidence. See `docs/validation/m01-foundation.md`.
+- Rationale: make generic MVP isolation testable without inventing policy approval,
+  weakening the default-deny boundary or confusing source delivery with deployment.
+
+### 2026-09-15 — M02 adds a generic build-time graph compiler, not clinical activation
+
+- Use the `hipercare` Conda environment for local commands. Docker verification
+  is skipped for now at the user's request; M01 acceptance remains open.
+- The generic MIT converter now emits checked-in static models for scalar,
+  protected component and ordered child-table mappings. Recursive schemas use
+  named relations; recursive value cycles are rejected. Explicit registered
+  profiles select tagged JSON preservation rather than silently guessing storage.
+- Manifest v3 records versions/policy/provenance and normalized schema/binding
+  hashes. The CLI checks stale source/manifests and emits review-only schema-change
+  proposals. Unknown provenance is explicit; no retained schema/artifact is
+  automatically migrated and no model class is generated at application startup.
+- The optional adapter creates/reconstructs new owned graphs transactionally,
+  validates source invariants and preserved scalar projections, and rejects stale
+  bindings/lossy conversions. It is not an authorization/audit/retention engine or
+  update/concurrent-snapshot API. Consumers own graph updates and cleanup; direct
+  ORM writes bypass some Pydantic rules and root deletion can orphan components.
+- Existing FHIR tables/history and deny-by-default clinical access are unchanged.
+  Generated FHIR projections and policy belong to M03 and later milestones, never
+  the generic converter. There is no clinical, provider-call or publication approval.
+- `docs/validation/m02-generator.md` records diagnostic tests, disposable SQLite
+  migration/round-trip evidence and unresolved Hypothesis, declared-matrix and
+  independent build acceptance. Alternate local libraries do not change pins.
+- Rationale: advance reusable synthetic infrastructure without equating source
+  delivery, cached-library diagnostics or skipped Docker work with release readiness.
+
+### 2026-09-15 — M03 preserves bounded R5 content without activating projections
+
+- R5 hybrid policy stays outside the generic converter. Static selected DTOs/models
+  and lossless residual JSON preserve validated Patient/Observation input, including
+  primitive metadata, order, partial dates and Decimal lexemes. Decimal projection
+  text deliberately avoids a guessed precision cap. Existing chart JSON/hash and
+  retained Django/table/migration identities are unchanged.
+- Reference inventories preserve original values/paths and classification only;
+  all targets remain unresolved. No reference becomes a chart FK, network request
+  or implied cross-tenant lookup. Choice discriminators have database checks.
+- Narrative acceptance is a narrow passive XHTML subset; previews are escaped
+  text only. Reject declarations/entities, active elements/attributes and network
+  content instead of rendering them or silently rewriting accepted narratives.
+- `ProjectionSnapshot` is an uninstalled test envelope. Its tenant/version-bound
+  create/read helper is not a clinical authorization or authoritative chart API.
+  Neither backend installs the generated app. M04 must integrate projections into
+  existing policy, resource-version, audit/outbox and retention transactions.
+- Generated artifacts explicitly record unaccepted diagnostic inputs. Strict
+  generation requires the reviewed official archive and exact Python FHIR pin;
+  strict archive verification requires real bytes. A separately reviewed digest
+  is required to update the lock, and content-addressed cache entries are never
+  overwritten. Metadata alone cannot establish publisher authenticity.
+- The real lock remains unresolved; no official validator or accepted artifact
+  run occurred. `docs/validation/m03-r5-hybrid.md` distinguishes synthetic SQLite
+  evidence from the outstanding pinned, PostgreSQL, upgrade and conformance work.
+- Rationale: test reversible R5 mapping and safe boundaries now without inventing
+  official artifacts, weakening clinical access or creating a second chart.
 
 ## Adding Future Decisions
 

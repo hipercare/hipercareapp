@@ -39,9 +39,10 @@ of members for their intended data-safety guarantees.
   non-durable and exclusive. RabbitMQ 4.3 rejects Celery 5.6's default
   non-durable, non-exclusive temporary queue shape; HiPerCare does not enable
   RabbitMQ's deprecated `transient_nonexcl_queues` compatibility switch.
-- A single worker currently consumes only `documents`. It has no external
-  egress and does not receive the core API's AI service token or Redis
-  credential. The task uses bounded retries, backoff with jitter, a 45-second
+- A general worker consumes only `documents`. It has no external egress and
+  receives no model/provider credential or Redis credential. ADR 0010 adds a
+  separate restricted `ai` worker/queue without registering a clinical AI
+  task. The document task uses bounded retries, backoff with jitter, a 45-second
   soft limit, a 60-second hard limit, tenant/correlation/dispatch validation,
   cooperative cancellation, safe error codes, and deterministic idempotent
   synthetic output.

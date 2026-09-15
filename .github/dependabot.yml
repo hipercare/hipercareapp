@@ -11,10 +11,31 @@ updates:
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: pip
-    directory: /services/core-api
+    directory: /services/pipeline/api
     schedule: { interval: weekly }
   - package-ecosystem: pip
-    directory: /services/ai-service
+    directory: /services/pipeline/worker
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /packages/pydantic-djmodel
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /projects/ehrfire/apps/api
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /projects/ehrfire/packages/ehrfire-core
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /projects/ehrfire/packages/fhir-r5
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /services/ehrfire
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /extensions/ehrfire_access
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /extensions/hipercare_access_policies
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /

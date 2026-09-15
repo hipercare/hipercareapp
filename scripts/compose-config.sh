@@ -14,6 +14,13 @@ done
 
 for environment in staging production; do
   env \
+    EHRFIRE_DJANGO_SECRET_KEY=config-validation-only \
+    EHRFIRE_ADMIN_PASSWORD=config-validation-only \
+    EHRFIRE_DB_PASSWORD=config-validation-only \
+    EHRFIRE_DATABASE_URL=postgresql://ehrfire_app:config-validation-only@ehrfire-postgres:5432/ehrfire_config \
+    PIPELINE_DB_PASSWORD=config-validation-only \
+    PIPELINE_AI_BROKER_PASSWORD=config-validation-only \
+    PIPELINE_AI_BROKER_URL=amqp://hipercare_pipeline_ai:config-validation-only@rabbitmq:5672/pipeline-ai \
     DJANGO_SECRET_KEY=config-validation-only \
     POSTGRES_PASSWORD=config-validation-only \
     N8N_DB_PASSWORD=config-validation-only \
@@ -21,7 +28,6 @@ for environment in staging production; do
     REDIS_PASSWORD=config-validation-only \
     OBJECT_STORAGE_ROOT_USER=config-validation-only \
     OBJECT_STORAGE_ROOT_PASSWORD=config-validation-only \
-    AI_SERVICE_TOKEN=config-validation-only \
     N8N_ENCRYPTION_KEY=config-validation-only-at-least-32-characters \
     RABBITMQ_DEFAULT_PASS=config-validation-only \
     CELERY_BROKER_URL=amqp://hipercare_celery:config-validation-only@rabbitmq:5672/hipercare \

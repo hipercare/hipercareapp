@@ -4,6 +4,18 @@ on:
   push: { branches: [main] }
 permissions: { contents: read }
 jobs:
+  milestone-records:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: mkdir -p .cache
+      - run: python scripts/check-m00-readiness.py
+      - run: python scripts/validate-publication.py
+      - run: python scripts/check-open-source-boundaries.py
+      - run: python -m unittest discover -s scripts/tests -p 'test_*.py'
+
   typescript:
     runs-on: ubuntu-24.04
     steps:
@@ -21,6 +33,20 @@ jobs:
 
   python:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: ehrfire_ci
+          POSTGRES_USER: ehrfire
+          POSTGRES_PASSWORD: ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ehrfire -d ehrfire_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -28,16 +54,50 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.14" }
       - run: uv sync --all-packages --all-groups
-      - run: uv run ruff check services scripts
-      - run: uv run ruff format --check services scripts
+      - run: uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire extensions
+      - run: uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
+      - run: uv run --package hipercare-ehrfire pytest -c projects/ehrfire/apps/api/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
       - run: uv run pytest
+      - run: uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
+      - run: uv run --package pydantic-djmodel --group test python -c "import hypothesis"
+      - run: uv run --package pydantic-djmodel --group test pytest -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+      - run: uv run --package ehrfire-fhir-r5 --group test pytest -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+      - run: uv run --package ehrfire-fhir-r5 --extra generation python projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check
+      - run: uv run --package ehrfire-api pytest -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
+        env:
+          EHRFIRE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/ehrfire_ci
       - run: uv run python scripts/validate-contracts.py
+      - run: uv run python scripts/check-open-source-boundaries.py
+      - run: uv run python scripts/check-ehrfire-extraction.py
+      - run: uv run python scripts/validate-fhir-package-lock.py
       - run: scripts/check-openapi.sh
-      - run: uv run --package hipercare-core python services/core-api/manage.py makemigrations --check --dry-run
-      - run: python -m compileall -q services scripts
+      - run: uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
+      - run: uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
+      - run: python -m compileall -q services scripts packages/pydantic-djmodel projects/ehrfire extensions
 
   compose:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: scripts/compose-config.sh
+      - run: python3 scripts/check-compose-isolation.py
+
+  standalone-backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { version: "0.8.22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: scripts/test-standalone.sh
+
+  standalone-generator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { version: "0.8.22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: packages/pydantic-djmodel/scripts/check-standalone.sh

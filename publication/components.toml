@@ -1,0 +1,156 @@
+schema_version = "1.0.0"
+publication_enabled = false
+
+[[components]]
+name = "ehrfire-web"
+path = "apps/ehrfire-web"
+visibility = "undecided"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "@hipercare/mobile"
+path = "apps/mobile"
+visibility = "private"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "@hipercare/web"
+path = "apps/web"
+visibility = "private"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "@hipercare/api-client"
+path = "packages/api-client"
+visibility = "private"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "@hipercare/contracts"
+path = "packages/contracts"
+visibility = "undecided"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "@hipercare/design-tokens"
+path = "packages/design-tokens"
+visibility = "private"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "pydantic-djmodel"
+path = "packages/pydantic-djmodel"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "@hipercare/test-fixtures"
+path = "packages/test-fixtures"
+visibility = "private"
+kind = "javascript"
+publish = false
+
+[[components]]
+name = "ehrfire-api"
+path = "projects/ehrfire/apps/api"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "ehrfire-core"
+path = "projects/ehrfire/packages/ehrfire-core"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "ehrfire-fhir-r5"
+path = "projects/ehrfire/packages/fhir-r5"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "ehrfire-access"
+path = "extensions/ehrfire_access"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "hipercare-access-policies"
+path = "extensions/hipercare_access_policies"
+visibility = "private"
+kind = "python"
+publish = false
+
+[[components]]
+name = "hipercare-ehrfire"
+path = "services/ehrfire"
+visibility = "private"
+kind = "python"
+publish = false
+
+[[components]]
+name = "hipercare-core"
+path = "services/pipeline/api"
+visibility = "private"
+kind = "python"
+publish = false
+
+[[components]]
+name = "hipercare-ai-worker"
+path = "services/pipeline/worker"
+visibility = "private"
+kind = "python"
+publish = false
+
+[[components]]
+name = "packages-clinical-terminology"
+path = "packages/clinical-terminology"
+visibility = "private"
+kind = "source"
+publish = false
+
+[[components]]
+name = "services-n8n"
+path = "services/n8n"
+visibility = "private"
+kind = "source"
+publish = false
+
+[[components]]
+name = "infra"
+path = "infra"
+visibility = "private"
+kind = "source"
+publish = false
+
+[[components]]
+name = "scripts"
+path = "scripts"
+visibility = "private"
+kind = "source"
+publish = false
+
+[[components]]
+name = "docs"
+path = "docs"
+visibility = "private"
+kind = "source"
+publish = false
+
+[[components]]
+name = "github"
+path = ".github"
+visibility = "private"
+kind = "source"
+publish = false

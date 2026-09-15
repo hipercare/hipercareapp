@@ -17,8 +17,19 @@
 
   respond /healthz 200
 
+  handle /fhir/* {
+    reverse_proxy ehrfire-api:8000
+  }
+  handle /ehrfire/healthz {
+    rewrite * /healthz
+    reverse_proxy ehrfire-api:8000
+  }
+  handle /ehrfire/readyz {
+    rewrite * /readyz
+    reverse_proxy ehrfire-api:8000
+  }
   handle /api/* {
-    reverse_proxy core-api:8000
+    reverse_proxy pipeline-api:8000
   }
 
   handle {

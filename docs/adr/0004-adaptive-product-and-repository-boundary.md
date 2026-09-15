@@ -1,6 +1,6 @@
 # ADR 0004: Adaptive product and clinical repository boundary
 
-- Status: Accepted for the foundation
+- Status: Superseded in part by ADR 0010; adaptive authorization remains reusable
 - Date: 2026-08-18
 
 ## Context

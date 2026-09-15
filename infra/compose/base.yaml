@@ -9,9 +9,9 @@ x-django-environment: &django-environment
   HIPERCARE_ENABLE_EXTERNAL_EHR: ${HIPERCARE_ENABLE_EXTERNAL_EHR:-false}
   HIPERCARE_ALLOW_SYNTHETIC_WORKFLOW_ENQUEUE: ${HIPERCARE_ALLOW_SYNTHETIC_WORKFLOW_ENQUEUE:-false}
   HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING: ${HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING:-false}
-  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
-  POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Inject POSTGRES_PASSWORD}
+  POSTGRES_DB: ${PIPELINE_DB_NAME:?Set PIPELINE_DB_NAME}
+  POSTGRES_USER: ${PIPELINE_DB_USER:?Set PIPELINE_DB_USER}
+  POSTGRES_PASSWORD: ${PIPELINE_DB_PASSWORD:?Inject PIPELINE_DB_PASSWORD}
   POSTGRES_HOST: postgres
   POSTGRES_PORT: 5432
   POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-prefer}
@@ -22,7 +22,8 @@ services:
     image: caddy:2.10-alpine
     restart: unless-stopped
     depends_on:
-      core-api: { condition: service_healthy }
+      pipeline-api: { condition: service_healthy }
+      ehrfire-api: { condition: service_healthy }
       web: { condition: service_healthy }
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
@@ -48,29 +49,28 @@ services:
       timeout: 3s
       retries: 10
 
-  core-api:
-    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+  pipeline-api:
+    image: ${HIPERCARE_PIPELINE_API_IMAGE:?Set HIPERCARE_PIPELINE_API_IMAGE}
     restart: unless-stopped
-    command: ["gunicorn", "hipercare_core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+    command: ["gunicorn", "hipercare_core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "/dev/null"]
     environment:
       <<: *django-environment
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-      AI_SERVICE_URL: http://ai-service:8001
-      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Inject AI_SERVICE_TOKEN}
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       redis: { condition: service_healthy }
-    networks: [backend, data]
+    networks: [backend, data, broker]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; request=urllib.request.Request('http://core-api:8000/api/v1/health/', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(request, timeout=2)"]
+      test: ["CMD", "python", "-c", "import urllib.request; request=urllib.request.Request('http://pipeline-api:8000/api/v1/health/', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(request, timeout=2)"]
       interval: 10s
       timeout: 3s
       retries: 10
 
   celery-worker:
-    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    image: ${HIPERCARE_PIPELINE_API_IMAGE:?Set HIPERCARE_PIPELINE_API_IMAGE}
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/hipercare/rabbitmq-entrypoint.sh"]
     command:
       - celery
       - -A
@@ -84,7 +84,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
-    networks: [backend, data]
+    networks: [backend, data, broker]
     stop_grace_period: 1m
     healthcheck:
       test: ["CMD-SHELL", "celery -A hipercare_core inspect ping --destination \"documents@$$HOSTNAME\" --timeout=5"]
@@ -94,7 +94,7 @@ services:
       start_period: 20s
 
   celery-beat:
-    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    image: ${HIPERCARE_PIPELINE_API_IMAGE:?Set HIPERCARE_PIPELINE_API_IMAGE}
     profiles: [scheduled-tasks]
     restart: unless-stopped
     command:
@@ -108,14 +108,14 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
-    networks: [backend, data]
+    networks: [backend, data, broker]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
   flower:
-    image: ${HIPERCARE_CORE_API_IMAGE:?Set HIPERCARE_CORE_API_IMAGE}
+    image: ${HIPERCARE_PIPELINE_API_IMAGE:?Set HIPERCARE_PIPELINE_API_IMAGE}
     profiles: [development-tools]
     restart: unless-stopped
     command: ["celery", "-A", "hipercare_core", "flower", "--address=0.0.0.0", "--port=5555"]
@@ -125,40 +125,88 @@ services:
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:?Inject CELERY_BROKER_URL}
     depends_on:
       rabbitmq: { condition: service_healthy }
-    networks: [backend, data]
+    networks: [backend, data, broker]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
-  ai-service:
-    image: ${HIPERCARE_AI_SERVICE_IMAGE:?Set HIPERCARE_AI_SERVICE_IMAGE}
+  pipeline-worker:
+    image: ${HIPERCARE_PIPELINE_WORKER_IMAGE:?Set HIPERCARE_PIPELINE_WORKER_IMAGE}
     restart: unless-stopped
-    command: ["uvicorn", "hipercare_ai.main:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    command:
+      - celery
+      - -A
+      - hipercare_ai_worker.celery_app
+      - worker
+      - --queues=ai
+      - --hostname=ai@%h
+      - --concurrency=1
+      - --loglevel=INFO
     environment:
-      AI_ENVIRONMENT: ${AI_ENVIRONMENT:?Set AI_ENVIRONMENT}
-      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Inject AI_SERVICE_TOKEN}
-      AI_MODEL_CALLS_ENABLED: ${AI_MODEL_CALLS_ENABLED:-false}
-      AI_APPROVED_USE_CASES: ${AI_APPROVED_USE_CASES:-}
-      AI_HIPERHEALTH_EXECUTION_ENABLED: ${AI_HIPERHEALTH_EXECUTION_ENABLED:-false}
-      AI_APPROVED_HIPERHEALTH_STAGES: ${AI_APPROVED_HIPERHEALTH_STAGES:-}
-      AI_APPROVED_PIPELINE_VERSIONS: ${AI_APPROVED_PIPELINE_VERSIONS:-}
-      OBJECT_STORAGE_ENDPOINT: http://object-storage:9000
-      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:?Set OBJECT_STORAGE_BUCKET}
+      CELERY_BROKER_URL: ${PIPELINE_AI_BROKER_URL:?Inject PIPELINE_AI_BROKER_URL}
+      HIPERCARE_AI_ENVIRONMENT: ${HIPERCARE_AI_ENVIRONMENT:?Set HIPERCARE_AI_ENVIRONMENT}
+      HIPERCARE_AI_MODEL_CALLS_ENABLED: ${HIPERCARE_AI_MODEL_CALLS_ENABLED:-false}
+      HIPERCARE_AI_APPROVED_USE_CASES: ${HIPERCARE_AI_APPROVED_USE_CASES:-}
+      HIPERCARE_AI_HIPERHEALTH_EXECUTION_ENABLED: ${HIPERCARE_AI_HIPERHEALTH_EXECUTION_ENABLED:-false}
+      HIPERCARE_AI_APPROVED_HIPERHEALTH_STAGES: ${HIPERCARE_AI_APPROVED_HIPERHEALTH_STAGES:-}
+      HIPERCARE_AI_APPROVED_PIPELINE_VERSIONS: ${HIPERCARE_AI_APPROVED_PIPELINE_VERSIONS:-}
     depends_on:
-      object-storage-init: { condition: service_completed_successfully }
-      redis: { condition: service_healthy }
-    networks: [backend, data, egress]
+      rabbitmq: { condition: service_healthy }
+    networks: [broker]
+    stop_grace_period: 1m
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 256
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2)"]
+      test: ["CMD-SHELL", "celery -A hipercare_ai_worker.celery_app inspect ping --destination \"ai@$$HOSTNAME\" --timeout=5"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  ehrfire-api:
+    image: ${HIPERCARE_EHRFIRE_IMAGE:?Set HIPERCARE_EHRFIRE_IMAGE}
+    restart: unless-stopped
+    command: ["gunicorn", "hipercare_ehrfire.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "/dev/null"]
+    environment:
+      EHRFIRE_ENV: ${HIPERCARE_ENV}
+      EHRFIRE_DATABASE_URL: ${EHRFIRE_DATABASE_URL:?Inject EHRFIRE_DATABASE_URL}
+      DJANGO_SECRET_KEY: ${EHRFIRE_DJANGO_SECRET_KEY:?Inject EHRFIRE_DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-prefer}
+    depends_on:
+      ehrfire-postgres: { condition: service_healthy }
+    networks: [backend, ehrfire-data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; r=urllib.request.Request('http://ehrfire-api:8000/healthz', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(r, timeout=2)"]
       interval: 10s
       timeout: 3s
       retries: 10
+
+  ehrfire-postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ehrfire_bootstrap
+      POSTGRES_PASSWORD: ${EHRFIRE_ADMIN_PASSWORD:?Inject EHRFIRE_ADMIN_PASSWORD}
+      APP_DB_NAME: ${EHRFIRE_DB_NAME:?Set EHRFIRE_DB_NAME}
+      APP_DB_USER: ${EHRFIRE_DB_USER:?Set EHRFIRE_DB_USER}
+      APP_DB_PASSWORD: ${EHRFIRE_DB_PASSWORD:?Inject EHRFIRE_DB_PASSWORD}
+    volumes:
+      - ehrfire_postgres_data:/var/lib/postgresql
+      - ./postgres/init/010-application-db.sh:/docker-entrypoint-initdb.d/010-application-db.sh:ro
+    networks: [ehrfire-data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   postgres:
     image: postgres:18-alpine
@@ -167,6 +215,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Inject POSTGRES_PASSWORD}
+      APP_DB_NAME: ${PIPELINE_DB_NAME:?Set PIPELINE_DB_NAME}
+      APP_DB_USER: ${PIPELINE_DB_USER:?Set PIPELINE_DB_USER}
+      APP_DB_PASSWORD: ${PIPELINE_DB_PASSWORD:?Inject PIPELINE_DB_PASSWORD}
       N8N_DB_NAME: ${N8N_DB_NAME:?Set N8N_DB_NAME}
       N8N_DB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
       N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?Inject N8N_DB_PASSWORD}
@@ -176,7 +227,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
-    networks: [data]
+    networks: [broker]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -190,7 +241,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Inject REDIS_PASSWORD}
     command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     volumes: [redis_data:/data]
-    networks: [data]
+    networks: [broker]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
       interval: 5s
@@ -204,10 +255,15 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Inject RABBITMQ_DEFAULT_PASS}
       RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:?Set RABBITMQ_DEFAULT_VHOST}
-    volumes: [rabbitmq_data:/var/lib/rabbitmq]
-    networks: [data]
+      PIPELINE_AI_BROKER_USER: ${PIPELINE_AI_BROKER_USER:?Set PIPELINE_AI_BROKER_USER}
+      PIPELINE_AI_BROKER_PASSWORD: ${PIPELINE_AI_BROKER_PASSWORD:?Inject PIPELINE_AI_BROKER_PASSWORD}
+      PIPELINE_AI_BROKER_VHOST: pipeline-ai
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./broker/entrypoint.sh:/opt/hipercare/rabbitmq-entrypoint.sh:ro
+    networks: [broker]
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD-SHELL", "test -f /tmp/hipercare-broker-ready && rabbitmq-diagnostics -q ping"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -246,6 +302,7 @@ services:
 
   n8n:
     image: docker.n8n.io/n8nio/n8n:2.34.6
+    profiles: [external-integrations]
     restart: unless-stopped
     environment: &n8n-environment
       DB_TYPE: postgresdb
@@ -267,7 +324,7 @@ services:
       N8N_TEMPLATES_ENABLED: "false"
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
       N8N_SSRF_PROTECTION_ENABLED: "true"
-      N8N_SSRF_ALLOWED_HOSTNAMES: ai-service,core-api
+      N8N_SSRF_ALLOWED_HOSTNAMES: pipeline-api
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
       EXECUTIONS_DATA_SAVE_ON_ERROR: all
@@ -287,6 +344,7 @@ services:
 
   n8n-worker:
     image: docker.n8n.io/n8nio/n8n:2.34.6
+    profiles: [external-integrations]
     restart: unless-stopped
     command: ["worker"]
     environment: *n8n-environment
@@ -321,12 +379,15 @@ networks:
   edge: {}
   backend: { internal: true }
   data: { internal: true }
+  ehrfire-data: { internal: true }
+  broker: { internal: true }
   egress: {}
 
 volumes:
   caddy_data: {}
   caddy_config: {}
   postgres_data: {}
+  ehrfire_postgres_data: {}
   redis_data: {}
   rabbitmq_data: {}
   object_storage_data: {}
