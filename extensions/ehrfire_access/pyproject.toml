@@ -20,3 +20,12 @@ packages = ["src/ehrfire_access"]
 
 [tool.uv.sources]
 ehrfire-core = { workspace = true }
+ehrfire-api = { workspace = true }
+
+[dependency-groups]
+test = ["ehrfire-api"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "access_test_settings"
+pythonpath = ["tests"]
+testpaths = ["tests"]

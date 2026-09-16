@@ -1,4 +1,4 @@
-"""Public, non-clinical authorization v1 contracts. No policy implementation."""
+"""Public authorization v1.1 contracts. No concrete policy implementation."""
 
 from .contracts import (
     Action,

@@ -21,7 +21,7 @@ uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire ex
 uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
 uv run pytest
 uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
-uv run --package hipercare-ehrfire pytest -c projects/ehrfire/apps/api/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
+uv run --package ehrfire-access --group test pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
 uv run --package pydantic-djmodel --group test python -c "import hypothesis"
 uv run --package pydantic-djmodel --group test pytest \
   -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests

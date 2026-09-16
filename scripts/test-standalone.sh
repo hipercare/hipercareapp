@@ -50,3 +50,5 @@ DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m djan
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django check
 "$TEMP/venv/bin/python" -m pytest -c source/ehrfire/packages/client/pyproject.toml source/ehrfire/packages/client/tests
 "$TEMP/venv/bin/python" -c 'import importlib.util as u; assert all(u.find_spec(m) is None for m in ("hipercare", "hipercare_core", "hipercare_ehrfire", "hipercare_access_policies"))'
+
+"$TEMP/venv/bin/python" -m pytest -c source/ehrfire-access/pyproject.toml source/ehrfire-access/tests

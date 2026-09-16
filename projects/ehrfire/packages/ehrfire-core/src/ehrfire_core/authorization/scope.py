@@ -29,7 +29,7 @@ class PolicyScope:
         for backend, decision in self.references:
             ensure_current(backend, decision)
 
-    def reference(self, resource_type: str, logical_id: str, version: int | None) -> None:
+    def reference(self, resource_type: str, logical_id: str, version: int | None):
         request = replace(
             self.decision.request,
             action=Action.VREAD if version is not None else Action.READ,
@@ -39,7 +39,9 @@ class PolicyScope:
         )
         # Evaluate before looking up existence; target policies are never inferred
         # from permission on the source. Recheck all decisions before commit.
-        self.references.append(evaluate(request))
+        result = evaluate(request)
+        self.references.append(result)
+        return result[1].constraint
 
 
 active_scope: ContextVar[PolicyScope | None] = ContextVar("ehrfire_policy_scope", default=None)

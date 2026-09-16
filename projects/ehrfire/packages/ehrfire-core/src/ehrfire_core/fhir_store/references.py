@@ -37,10 +37,12 @@ def resolve(tenant, payload, *, self_reference):
             key = (match["resource_type"], match["logical_id"])
             number = int(match["version"]) if match["version"] else None
             if key == self_reference and number is None:
-                scope.reference(*key, None)
+                constraint = scope.reference(*key, None)
+                if constraint.version_ids is not None:
+                    raise InvalidFHIRResource("Referenced resource is unavailable")
                 status = "self"
             else:
-                scope.reference(*key, number)
+                constraint = scope.reference(*key, number)
                 query = FhirResourceVersion.objects.filter(
                     resource__tenant=tenant,
                     resource__resource_type=key[0],
@@ -49,7 +51,9 @@ def resolve(tenant, payload, *, self_reference):
                     is_deleted=False,
                     version=number if number is not None else F("resource__current_version"),
                 )
-                target = query.first()
+                from .services import authorized_versions
+
+                target = authorized_versions(query, constraint).first()
                 if target is None:
                     raise InvalidFHIRResource("Referenced resource is unavailable")
                 from .integrity import verify_version

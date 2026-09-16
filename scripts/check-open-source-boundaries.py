@@ -125,10 +125,13 @@ def main() -> int:
                 "hipercare_ehrfire",
                 "hipercare_access_policies",
                 "ehrfire_core.fhir_store.models",
-                "ehrfire_core.fhir_store.services",
-                "ehrfire_api",
             ),
         )
+    )
+    # Integration tests may exercise public repository/HTTP compositions. Runtime
+    # access code must use the minimal evidence interface, not chart services/API.
+    failures.extend(
+        check_imports(ACCESS_ROOT / "src", ("ehrfire_core.fhir_store.services", "ehrfire_api"))
     )
     failures.extend(
         check_imports(

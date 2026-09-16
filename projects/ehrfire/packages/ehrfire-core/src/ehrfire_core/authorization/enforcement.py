@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
@@ -78,11 +79,20 @@ def evaluate(request: AuthorizationRequest) -> tuple[AuthorizationBackend, Autho
             or decision.permit is not True
             or not decision.policy_version
             or not decision.authority_revision
-            or decision.obligations != ()  # No obligation handlers are activated in M01.
+            or decision.obligations != ()  # No clinical obligation/redaction handler is approved.
             or type(constraint) is not QueryConstraint
             or constraint.schema_version != SCHEMA_VERSION
             or constraint.tenant_id != request.tenant_id
             or constraint.resource_type != request.resource_type
+            or (
+                constraint.version_ids is not None
+                and (
+                    type(constraint.version_ids) is not tuple
+                    or len(constraint.version_ids) > 100
+                    or any(type(value) is not UUID for value in constraint.version_ids)
+                    or request.action in {Action.CREATE, Action.UPDATE, Action.DELETE}
+                )
+            )
             or (
                 constraint.logical_ids is not None
                 and (

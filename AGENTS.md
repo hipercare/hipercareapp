@@ -17,6 +17,10 @@ M06 adds bounded synthetic API contracts and isolated clients. Bundles are
 disabled by default; workload snapshots have no selected authenticator. See
 `docs/validation/m06-api-contracts.md` for source versus acceptance limits.
 
+M07 adds opt-in synthetic read governance and a disconnected React simulation.
+Normal compositions still deny chart access; no real identity/Consent workflow
+is selected. See `docs/validation/m07-access-governance.md`.
+
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
@@ -30,8 +34,10 @@ disabled by default; workload snapshots have no selected authenticator. See
 - `projects/ehrfire/packages/client`: Apache-2.0 Django-free snapshot contracts/client.
 - `packages/ehrfire-client`: independently retained Apache-2.0 browser read/search client.
 - `services/ehrfire`: private EHRFire composition, separate chart database.
-- `extensions/ehrfire_access`: intended-public deny-only backend; release license pending.
-- `extensions/hipercare_access_policies`: private empty policy registry.
+- `extensions/ehrfire_access`: intended-public, default-denied synthetic access
+  facts/read engine and grant lifecycle; release license pending.
+- `extensions/hipercare_access_policies`: empty runtime registry plus a separately
+  selectable synthetic evaluation pack, never clinical/jurisdiction rules.
 - `publication`: validated component inventory; no publishing/mirroring enabled.
 - `services/pipeline/api`: proprietary Django 6/DRF composition root, adaptive
   capability policy, audit, and authoritative Celery job lifecycle.
@@ -824,6 +830,42 @@ attribution, independent reuse and non-endorsement safeguards remain.
 - Rationale: exercise reusable synthetic read/transaction/consumer boundaries
   without confusing generated shapes, historical evidence or authenticated
   transport with patient permission or an implemented clinical workflow.
+
+### 2026-09-16 — M07 binds synthetic access to immutable authority and exact versions
+
+- Core authorization v1.1 adds SQL-enforced exact version UUID predicates for
+  read/vread/history/search and reference targets. Empty scope denies; new chart
+  versions inherit no permission. Version-bound scope cannot authorize mutations.
+  Core exposes minimal authorized version evidence, not chart ORM, to extensions.
+- The access extension now owns immutable identity/link/role/relationship/grant,
+  policy, revocation and decision facts with hash-linked grant/event histories.
+  Synthetic grants support acceptance, narrowing, expiry and terminal revocation;
+  direct and organization permissions intersect explicit roles and assignments.
+  Same-tenant synthetic self-read is independent of delegated grants, not a real
+  cross-custodian entitlement or identity-proofing implementation.
+- Defaults stay disabled/empty. Evaluation requires explicit development/test
+  selection of an exact synthetic pack; production/staging, unknown authority,
+  labeled/unmarked admission, clinical writes and unsupported actions deny.
+  No raw Consent compiler, credential verifier or public provisioning/grant API
+  is shipped. Representative/legal/emergency records never grant permission.
+- Tenant-first locking, authority epochs, fresh graph evaluation and ten-second
+  decision expiry replace permit caches. A selected policy pointer prevents
+  timestamp ordering or revocation from falling back to an older policy.
+  Migrations 0002–0004 add extension tables, PostgreSQL append-only guards and the
+  pointer without rewriting chart data or retained app/migration identities.
+- Successful decision evidence is transactional; denied decisions in an aborted
+  transaction roll back. Durable denial sinks, independent checkpoints, database
+  role separation, official AuditEvent/Consent mapping and privacy-safe patient
+  transparency remain open. Hashes/ORM guards do not resist database owners.
+- React `/demo/governance` is a fixed-data, non-network, in-memory simulation
+  using design-only generated contracts. Its perspectives/buttons/history are
+  not authentication, actual grants, clinical workflows or audit evidence.
+  No real patient input, storage, model call or clinical feature is enabled.
+- Conda `hipercare` diagnostics and explicit gaps are in the M07 validation
+  record. Docker is skipped; no retained database was migrated/deleted and no
+  PostgreSQL, declared-toolchain browser or clinical acceptance is claimed.
+- Rationale: exercise reusable governance and pre-query enforcement now without
+  inventing clinical identity, jurisdictional authority or production approval.
 
 ## Adding Future Decisions
 

@@ -18,8 +18,10 @@ market intent does not select a state or establish nationwide clinical readiness
   backend. No frontend, private imports or Node build is needed for its packages.
 - `apps/ehrfire-web`: retained standalone React shell and original Apache notices.
 - `extensions/ehrfire_access`: intended-public authorization app with an owned
-  migration namespace and deny-only backend. Exact release license remains open.
-- `extensions/hipercare_access_policies`: private empty policy-pack registry.
+  migration namespace and default-denied backend; M07 adds synthetic governance.
+  Exact release license remains open.
+- `extensions/hipercare_access_policies`: empty runtime registry and a separately
+  selectable synthetic evaluation pack; no clinical/legal rules.
 - `services/ehrfire`: thin private EHR composition, own database/credentials and
   session names; it does not install Pipeline/product ORM apps.
 - `services/pipeline/api`: relocated product identity/organizations/capabilities,
@@ -49,11 +51,13 @@ five synthetic repository types without exposing new REST routes. M04 adds an EH
 polling dispatcher (no transport selected), internal Provenance/AuditEvent evidence
 and policy-bound reference indexing. There is no conformance/production claim.
 
-Public core now owns authorization v1 contracts and repository enforcement:
+Public core now owns authorization v1.1 contracts and repository enforcement:
 default denial, backend-error sanitization, mandatory context/action/tenant and
 membership ceilings, constraints before search limit/count, freshness recheck
 and transaction-bound access audit. No shipped backend permits clinical access.
-The test-only backend is excluded from wheels. Import checks forbid consumer
+Only an explicitly configured development/test synthetic engine can permit exact
+read versions; default compositions still deny. Test seed backends are excluded
+from wheels. Import checks forbid consumer
 chart ORM and cross-service EHR access; this is not a sandbox for hostile Python
 or raw SQL. Full obligations, Consent/grants, revocation races, policy-aware
 clinical reference traversal and tamper-resistant database roles remain later work.
@@ -203,9 +207,41 @@ tests from exact-version, PostgreSQL, official/profile and clinical-policy gates
 M06 stays **IN_PROGRESS**. No Docker, retained-data migration, model call,
 publication or new clinical resource activation occurred.
 
+## M07 — synthetic access governance and disconnected web demonstration
+
+The extension has immutable identity/link/role/relationship/grant/policy and
+decision facts, expected-version grant transitions, hash-linked evidence and
+explicit revocation. The synthetic read engine intersects exact policy, identity,
+membership, role, accepted direct/organization grant and scoped care assignment.
+Role-only access, unknown/labeled admission and every clinical mutation deny.
+Core v1.1 applies version UUID predicates in SQL before payload materialization,
+including reference targets. No new version inherits a previous permit.
+
+Current decisions expire within ten seconds and re-evaluate the graph without a
+permit cache. Tenant revision changes and membership/role/relationship expiry or
+revocation invalidate previous authority. Self-read is a same-tenant synthetic
+path only; real proofing, cross-custodian policy and jurisdiction exceptions are
+not implemented. Legal/emergency/representative evidence grants no authority.
+
+Migrations 0002–0004 create extension tables, PostgreSQL immutability guards and
+an explicit selected-policy pointer. No retained chart or application identity
+changes. Default settings and the runtime pack registry remain disabled/empty.
+Trusted provisioning is not an authenticated HTTP endpoint. Denied decisions
+inside rolled-back transactions are not durable audit; that gap remains explicit.
+
+React `/demo/governance` is a fixed-data, non-network simulation of grant terms,
+acceptance/revocation, expiry and stale-state conflict. It uses generated draft
+contract types but has no clinical/server authority, persistent data or real
+patient input. Semantic controls and tests do not establish accessibility or
+clinical human-factors acceptance without actual browser/reviewer evidence.
+
+[M07 evidence](validation/m07-access-governance.md) records local diagnostics and
+the remaining identity/Consent, clinical governance, PostgreSQL, official and
+declared-frontend gates. M07 stays **IN_PROGRESS**, not a completed non-AI checkpoint.
+
 ## Earlier executed validation and unresolved baseline blockers
 
-The following is the M01 historical snapshot; M02–M06 records above contain later
+The following is the M01 historical snapshot; M02–M07 records above contain later
 suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local

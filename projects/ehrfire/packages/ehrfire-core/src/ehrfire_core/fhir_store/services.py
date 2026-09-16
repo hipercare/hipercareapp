@@ -455,7 +455,7 @@ def read_resource(*, tenant: Tenant, resource_type: str, logical_id: str) -> Fhi
             resource_type=resource_type,
             logical_id=logical_id,
         )
-        return resource.versions.get(version=resource.current_version)
+        return authorized_versions(resource.versions.all()).get(version=resource.current_version)
     except (FhirResource.DoesNotExist, FhirResourceVersion.DoesNotExist) as exc:
         raise ResourceNotFound("FHIR resource was not found") from exc
 
@@ -465,7 +465,7 @@ def read_resource_version(
     *, tenant: Tenant, resource_type: str, logical_id: str, version: int
 ) -> FhirResourceVersion:
     try:
-        return FhirResourceVersion.objects.select_related("resource").get(
+        return authorized_versions(FhirResourceVersion.objects.select_related("resource")).get(
             resource__tenant=tenant,
             resource__resource_type=resource_type,
             resource__logical_id=logical_id,
@@ -495,7 +495,7 @@ def resource_history(
     ).first()
     if resource is None:
         raise ResourceNotFound("FHIR resource was not found")
-    query = resource.versions.select_related("resource").order_by("-version")
+    query = authorized_versions(resource.versions.select_related("resource")).order_by("-version")
     if before is not None:
         query = query.filter(version__lt=before)
     return list(query[:limit])
@@ -508,6 +508,14 @@ def _current_index_query(model: type[models.Model], tenant: Tenant, resource_typ
         version__resource__deleted_at__isnull=True,
         version__version=F("version__resource__current_version"),
     )
+
+
+def authorized_versions(query, constraint=None):
+    """Public-policy constraint applied before fetching any version payload."""
+    constraint = constraint or current_scope().decision.constraint
+    if constraint.version_ids is not None:
+        query = query.filter(pk__in=constraint.version_ids)
+    return query
 
 
 @protected(Action.SEARCH)
@@ -570,11 +578,28 @@ def search_resources(
             match = LOCAL_REFERENCE_PATTERN.fullmatch(value)
             if match is None:
                 raise UnsupportedSearch("Only local references are searchable")
-            current_scope().reference(
+            target_constraint = current_scope().reference(
                 match["resource_type"],
                 match["logical_id"],
                 int(match["version"]) if match["version"] else None,
             )
+            if target_constraint.version_ids is not None:
+                target = authorized_versions(
+                    FhirResourceVersion.objects.filter(
+                        resource__tenant=tenant,
+                        resource__resource_type=match["resource_type"],
+                        resource__logical_id=match["logical_id"],
+                        version=int(match["version"])
+                        if match["version"]
+                        else F("resource__current_version"),
+                        is_deleted=False,
+                    ),
+                    target_constraint,
+                )
+                if not target.exists():
+                    from ehrfire_core.authorization.enforcement import AccessDenied
+
+                    raise AccessDenied()
             matches = _current_index_query(FhirSearchReference, tenant, resource_type).filter(
                 parameter=parameter,
                 reference=value,
@@ -591,9 +616,11 @@ def search_resources(
         resources = resources.filter(id__in=matches.values("version__resource_id"))
 
     return list(
-        FhirResourceVersion.objects.filter(
-            resource__in=resources,
-            version=F("resource__current_version"),
+        authorized_versions(
+            FhirResourceVersion.objects.filter(
+                resource__in=resources,
+                version=F("resource__current_version"),
+            )
         )
         .select_related("resource")
         .order_by("resource_id")[:limit]

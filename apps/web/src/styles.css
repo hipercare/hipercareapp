@@ -6,6 +6,46 @@
   text-rendering: optimizeLegibility;
 }
 
+.governance-demo h1 {
+  margin-top: 2rem;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+.governance-demo section,
+.governance-demo fieldset {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--hc-color-border);
+  border-radius: 0.75rem;
+  background: white;
+}
+.governance-demo p {
+  line-height: 1.6;
+  max-width: 80ch;
+}
+.governance-demo label {
+  display: inline-flex;
+  gap: 0.5rem;
+  padding: 0.7rem;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.demo-actions button {
+  padding: 0.75rem;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.demo-actions button:disabled {
+  cursor: not-allowed;
+}
+.governance-demo :focus-visible {
+  outline: 3px solid var(--hc-color-primary);
+  outline-offset: 3px;
+}
+
 * {
   box-sizing: border-box;
 }

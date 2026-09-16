@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 class Action(StrEnum):
@@ -54,6 +54,9 @@ class QueryConstraint:
     resource_type: str
     logical_ids: tuple[str, ...] | None = None
     schema_version: str = SCHEMA_VERSION
+    # Applied in SQL before materialization. None retains the v1.0 behavior;
+    # an empty tuple allows no versions. Version-bound constraints are read-only.
+    version_ids: tuple[UUID, ...] | None = None
 
 
 @dataclass(frozen=True)

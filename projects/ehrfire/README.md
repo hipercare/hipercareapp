@@ -32,6 +32,9 @@ Current scope:
   batch/transactions are disabled by default; workload snapshots have no selected
   authenticator. See [API contracts and limitations](docs/api-contracts.md).
 - Synthetic data only.
+- Authorization v1.1 supports bounded exact-version SQL predicates and minimal
+  authorized evidence for optional access extensions, without depending on any
+  concrete extension or private policy. Default chart access still denies.
 
 The current code is an engineering foundation. It is not a complete FHIR
 server, certified health IT, medical advice, or approved for production

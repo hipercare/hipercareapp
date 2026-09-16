@@ -56,7 +56,9 @@ jobs:
       - run: uv sync --all-packages --all-groups
       - run: uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire extensions
       - run: uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
-      - run: uv run --package hipercare-ehrfire pytest -c projects/ehrfire/apps/api/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
+      - run: uv run --package ehrfire-access --group test pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
+        env:
+          EHRFIRE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/ehrfire_ci
       - run: uv run pytest
       - run: uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
       - run: uv run --package pydantic-djmodel --group test python -c "import hypothesis"

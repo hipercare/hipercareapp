@@ -1,6 +1,7 @@
 import { getHealth, type HealthResponse } from "@hipercare/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router";
+import { GovernanceDemo } from "./GovernanceDemo";
 
 export function formatServiceState(health: HealthResponse | undefined, failed: boolean): string {
   if (failed) return "Unavailable";
@@ -55,6 +56,10 @@ function FoundationPage() {
           <p>Access and decisions retain useful, non-sensitive provenance.</p>
         </article>
       </section>
+      <p>
+        <a href="/demo/governance">Explore the synthetic access-governance simulation</a> — no
+        clinical features are activated.
+      </p>
     </main>
   );
 }
@@ -63,6 +68,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<FoundationPage />} />
+      <Route path="/demo/governance" element={<GovernanceDemo />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -145,6 +145,9 @@ EHRFIRE_EVENT_TRANSPORT = ""
 # Source-only experimental protocols. No environment toggle or shipped authenticator.
 EHRFIRE_BUNDLES_ENABLED = False
 EHRFIRE_WORKLOAD_AUTHENTICATOR = ""
+# Optional extension: synthetic evaluation only; no environment activation toggle.
+EHRFIRE_ACCESS_SYNTHETIC_ENABLED = False
+EHRFIRE_ACCESS_POLICY_PACKS = {}
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
