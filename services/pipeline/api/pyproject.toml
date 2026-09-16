@@ -11,7 +11,7 @@ dependencies = [
   "ehrfire-client",
   "pipeline-sdk",
   "gunicorn>=23,<24",
-  "flower==2.0.1",
+  "flower==2.1.0",
   "psycopg[binary]>=3.2,<3.3",
   "redis>=6,<7",
 ]
