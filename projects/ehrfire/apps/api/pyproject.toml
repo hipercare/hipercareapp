@@ -9,7 +9,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
   "ehrfire-security",
   "Django[argon2]>=6.0.8,<6.1",
-  "djangorestframework>=3.16,<3.17",
+  "djangorestframework>=3.16,<3.19",
   "ehrfire-core",
   "gunicorn>=23,<24",
   "psycopg[binary]>=3.2,<3.3",
