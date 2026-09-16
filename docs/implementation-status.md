@@ -273,9 +273,45 @@ fault/replay/revocation diagnostics from unexecuted PostgreSQL/broker/browser
 acceptance. M08 is **IN_PROGRESS**; clinical/model activation is still blocked by
 M07, intended use/mapping/provider/privacy decisions and independent evaluation.
 
+## M09 — synthetic MVP hardening and offline operations evidence
+
+The independent Apache-2.0 `ehrfire-security` package adds generic Django
+request-body/target/rate bounds, service-bound absolute session lifetime and
+DB-backed termination evidence, no-store responses, sanitized framework HTTP
+logs and deployment configuration checks. EHRFire and Pipeline consume it with
+their own credentials/databases; neither acquires the other's chart or product
+ORM. New additive migrations have only run in disposable SQLite diagnostics.
+Pre-M09 sessions need reauthentication after a coordinated operator cutover.
+
+The defaults are provisional engineering limits, not clinical policy or SLOs.
+LocMem only counts within one process; upstream TLS/streaming/concurrency and
+shared verified cache topology remain open. The supplied compositions have no
+production identity/workload deployment verifiers. Session controls are not
+OIDC, workforce proofing, workload tokens or clinical authority.
+
+Pipeline enforces tenant-locked pending-job admission on new work/manual retry
+without disrupting exact idempotent replay. A private read-only command reports
+fixed-vocabulary counts and delivery/lease age, not IDs, payloads or broker health.
+M08 reconciliation remains explicitly operator-scheduled; no monitoring service,
+production RabbitMQ topology or automatic job adoption is enabled.
+
+Private stdlib-only `operations-kit` inventories source metadata/lock and digest
+gaps, and checks complete synthetic recovery inventories plus artifact hashes.
+It never performs backup/restore/decryption/deployment; successful comparison is
+not crypto, quiescence or database restore evidence. Readiness always returns an
+unapproved exit. The capacity tool uses bounded in-process SQLite/eager synthetic
+runs and a body-guard microbenchmark, not real clinical or multi-worker load.
+
+[M09 evidence](validation/m09-mvp-hardening.md) and the
+[operations guide](runbooks/mvp-operations.md) record executed diagnostics and
+remaining declared-runtime/identity/TLS, encrypted recovery, SLO/RPO/RTO, supply
+chain, accessibility and reviewer gates. M09 remains **IN_PROGRESS**. Optional
+resource/search/import/prescribing expansion is deferred until a real use case
+is selected; no clinical workflow, patient data or model call is enabled.
+
 ## Earlier executed validation and unresolved baseline blockers
 
-The following is the M01 historical snapshot; M02–M08 records above contain later
+The following is the M01 historical snapshot; M02–M09 records above contain later
 suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local

@@ -175,3 +175,17 @@ path = "packages/pipeline-sdk"
 visibility = "private"
 kind = "python"
 publish = false
+
+[[components]]
+name = "ehrfire-security"
+path = "projects/ehrfire/packages/security"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "hipercare-operations-kit"
+path = "packages/operations-kit"
+visibility = "private"
+kind = "python"
+publish = false

@@ -9,6 +9,8 @@ from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from hipercare.jobs.operations import CapacityExceeded
+
 from .models import PipelineDraft, PipelineRun, ReviewDecision
 from .parsers import SyntheticCommandParser
 from .policy import authorize_run
@@ -51,6 +53,12 @@ class SyntheticView(APIView):
     parser_classes = (SyntheticCommandParser,)
 
     def handle_exception(self, exc):
+        if isinstance(exc, CapacityExceeded):
+            return Response(
+                {"detail": "Pending job capacity reached"},
+                status=429,
+                headers={"Retry-After": "60"},
+            )
         if isinstance(exc, PipelineConflict):
             exc = Conflict()
         elif isinstance(exc, PermissionDenied | PipelineRun.DoesNotExist | Http404):

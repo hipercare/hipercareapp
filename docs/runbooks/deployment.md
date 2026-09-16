@@ -1,6 +1,5 @@
 # Deployment contract
 
-
 ## M01 executable source and acceptance boundary
 
 ADRs 0012/0013 select backend-only EHRFire packages and separate private EHRFire
@@ -81,6 +80,16 @@ CI installs frozen; current unlocked build definitions are provisional, not
 reproducible release inputs. Do not downgrade declared pins to match the local
 diagnostic libraries or infer incompatibility from missing DNS/cache artifacts.
 
+## M09 shared controls and operational preparation
+
+Both backends now install `ehrfire-security` for bounded requests, service-bound
+absolute sessions, generation termination and safe framework HTTP logging.
+Existing sessions require reauthentication after reviewed additive migrations.
+Pipeline also enforces tenant pending-job limits and exposes private aggregate
+operator snapshots. Offline inventory/recovery tools and a bounded synthetic
+capacity probe add diagnostics, not a production pass. See
+[MVP operations](mvp-operations.md) for limits, cutover and remaining gates.
+
 ## Production release contract
 
 Staging and production require an environment-specific implementation that:
@@ -120,8 +129,8 @@ platform.
 The single Compose RabbitMQ service is not a production quorum architecture. Production must use
 the reviewed odd-sized cluster or approved managed equivalent, TLS and rotated workload
 credentials, private management access, explicit queue/dead-letter/retention
-limits, and tested node-loss recovery. Implement the transactional dispatch
-reconciler before relying on Celery for clinical work. The restricted AI
+limits, and tested node-loss recovery. M08 implements durable intent/reconciliation source; M09 adds capacity guards
+and aggregate diagnostics. Verify their actual runtime behavior before clinical work. The restricted AI
 worker has no public listener and must keep model calls and HiperHealth
 execution disabled until their gates are approved. Flower remains disabled in
 production, and Beat must not be enabled until an exact schedule and owner are

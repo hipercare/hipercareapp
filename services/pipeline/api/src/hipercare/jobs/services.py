@@ -20,6 +20,7 @@ from hipercare.capabilities.services import effective_capabilities
 from hipercare.organizations.models import Membership, Organization
 
 from .models import AsyncJob, JobDelivery
+from .operations import enforce_pending_capacity
 from .registry import JobDefinition, resolve_job_definition
 
 logger = logging.getLogger(__name__)
@@ -170,6 +171,7 @@ def create_document_processing_job(
         ):
             raise ValidationError("Idempotency key was reused with different parameters")
         if created:
+            enforce_pending_capacity(organization.id)
             _audit_job(job, "async_job.requested", "queued", source="core-api")
             _publish_after_commit(job)
     return job, created
@@ -217,6 +219,7 @@ def retry_failed_job(*, user: AbstractBaseUser, job_id: UUID) -> AsyncJob:
         job.finished_at = None
         job.cancellation_requested_at = None
         job.save()
+        enforce_pending_capacity(job.organization_id)
         _audit_job(job, "async_job.retry_requested", "queued", source="core-api")
         _publish_after_commit(job)
         return job

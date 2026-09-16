@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "ehrfire_security",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
@@ -60,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "ehrfire_security.middleware.SafetyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "hipercare.audit.middleware.CorrelationIdMiddleware",
@@ -262,6 +264,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "OAS_VERSION": "3.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "hipercare.common.schema.infrastructure_responses",
+    ],
     "ENUM_NAME_OVERRIDES": {
         "SyntheticReviewActionEnum": ["accept", "edit", "reject"],
         "SyntheticReviewStatementEnum": ["demo_unchecked", "demo_checked", "demo_rejected"],
@@ -294,3 +300,18 @@ if os.getenv("EHRFIRE_DATABASE_URL"):
     raise ImproperlyConfigured("EHRFire database credentials must not be supplied to Pipeline")
 SESSION_COOKIE_NAME = "hipercare_pipeline_sessionid"
 CSRF_COOKIE_NAME = "hipercare_pipeline_csrftoken"
+
+# Infrastructure controls only, not clinical/workload authorization.
+EHRFIRE_SECURITY = {"service_id": "pipeline"}
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 900
+LOGGING["filters"]["safe_http"] = {"()": "ehrfire_security.logging.SafeHTTPFilter"}
+LOGGING["handlers"]["safe_http"] = {"class": "logging.StreamHandler", "filters": ["safe_http"]}
+LOGGING["loggers"] = {
+    name: {"handlers": ["safe_http"], "level": "WARNING", "propagate": False}
+    for name in ("django.request", "django.server", "django.security")
+}
+
+# Provisional engineering ceiling, not a clinical capacity/SLO approval.
+HIPERCARE_PENDING_JOB_LIMIT = 100

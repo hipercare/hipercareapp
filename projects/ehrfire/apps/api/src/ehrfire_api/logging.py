@@ -1,15 +1,11 @@
-"""Never put request URLs, bodies or exception contents into routine HTTP logs."""
+"""Compatibility facade preserving engine identity with shared full-record sanitization."""
 
-import logging
+from ehrfire_security.logging import SafeHTTPFilter as BaseHTTPFilter
 
 
-class SafeHTTPFilter(logging.Filter):
+class SafeHTTPFilter(BaseHTTPFilter):
     def filter(self, record):
-        status = getattr(record, "status_code", None)
+        super().filter(record)
         record.msg = "EHRFire HTTP response (%s)"
-        record.args = (status if type(status) is int else "unknown",)
         record.request = None
-        record.exc_info = None
-        record.exc_text = None
-        record.stack_info = None
         return True

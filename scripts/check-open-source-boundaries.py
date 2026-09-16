@@ -92,7 +92,41 @@ def main() -> int:
         )
     )
     failures.extend(
-        check_imports(EHRFIRE_ROOT, ("hipercare", "hipercare_ai", "hipercare_core", "pipeline_sdk"))
+        check_imports(
+            EHRFIRE_ROOT,
+            ("hipercare", "hipercare_ai", "hipercare_core", "pipeline_sdk", "operations_kit"),
+        )
+    )
+    failures.extend(
+        check_imports(
+            EHRFIRE_ROOT / "packages" / "security",
+            (
+                "ehrfire_core",
+                "ehrfire_api",
+                "ehrfire_access",
+                "ehrfire_fhir_r5",
+                "hipercare_access_policies",
+                "hipercare_ehrfire",
+                "fhir",
+                "hiperhealth",
+            ),
+        )
+    )
+    failures.extend(
+        check_imports(
+            ROOT / "packages" / "operations-kit",
+            (
+                "django",
+                "ehrfire_core",
+                "ehrfire_api",
+                "ehrfire_fhir_r5",
+                "hipercare",
+                "hipercare_core",
+                "hiperhealth",
+                "requests",
+                "httpx",
+            ),
+        )
     )
     failures.extend(check_typescript_imports(EHRFIRE_ROOT))
     failures.extend(check_typescript_imports(ROOT / "packages" / "ehrfire-client"))

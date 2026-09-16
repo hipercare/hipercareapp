@@ -1,0 +1,159 @@
+{
+  "base_images": [
+    {
+      "digest_pinned": false,
+      "reference": "ghcr.io/astral-sh/uv:0.8.22",
+      "service": "ehrfire-api"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "python:3.14-slim",
+      "service": "ehrfire-api"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "python:3.14-slim",
+      "service": "ehrfire-api"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "ghcr.io/astral-sh/uv:0.8.22",
+      "service": "pipeline-api"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "python:3.14-slim",
+      "service": "pipeline-api"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "ghcr.io/astral-sh/uv:0.8.22",
+      "service": "pipeline-worker"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "python:3.14-slim",
+      "service": "pipeline-worker"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "node:24.18-alpine",
+      "service": "web"
+    },
+    {
+      "digest_pinned": false,
+      "reference": "caddy:2.10-alpine",
+      "service": "web"
+    }
+  ],
+  "classification": "source-only",
+  "controls": {
+    "accessibility-and-incident-operations": "not-verified",
+    "accountable-release-review": "not-verified",
+    "clinical-scope-and-jurisdiction": "not-verified",
+    "encrypted-restore-and-rpo-rto": "not-verified",
+    "identity-and-session-policy": "not-verified",
+    "independent-security-review": "not-verified",
+    "key-management-and-rotation": "not-verified",
+    "locked-builds-sboms-and-scans": "not-verified",
+    "measured-capacity-and-slos": "not-verified",
+    "network-tls-and-roles": "not-verified",
+    "official-fhir-and-runtime-matrix": "not-verified",
+    "rabbitmq-failure-and-delivery": "not-verified"
+  },
+  "distributions": [
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "3645936ccaa3a931b794b3058d14474dac6e1dbb3ff4692504840c96d49b2460",
+      "name": "ehrfire-access",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "b983d079a790212ecfd489cb9a0fa758e9c1fed294633f99c235122cb8e039b0",
+      "name": "hipercare-access-policies",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "da9fe4a9d0efa5775893a51a13ba13842eb38edfbcd1983382a7f3ef1d861aed",
+      "name": "hipercare-ehrfire",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "79da0dc43b3fa45c02d08e1ef7154a4e2d8cb541a3a52aa53f7df94845b9acdc",
+      "name": "pydantic-djmodel",
+      "version": "0.2.0.dev0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "d55ccedb6ec7b61457c8895d9ef30c572f8402da9f72b3c8d8eb4701fc067a5c",
+      "name": "pipeline-sdk",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "8530c00fb31e9e27ed170ae555003d7e0404dc0fbbff4b1188ecd8ad1471fb45",
+      "name": "hipercare-operations-kit",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "c787b786b5a9306a28f3455ea5f6f842a51b95b0e0b0c2cc9cabbba6d8c0c196",
+      "name": "ehrfire-api",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "fe40ccc5cf836302aa1ac3a18e65b28c8d77c484e32ec9d23b000f9ae1c2e36f",
+      "name": "ehrfire-core",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "0c9e36a28bd75e433d700ba70b11b161276290078d727b71b046c78cdd843f1e",
+      "name": "ehrfire-client",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "6e6867a774604c7b2c7a2a75f527f1b075be48c0cac9599c3d5d30016200eb01",
+      "name": "ehrfire-security",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "5b369414de03d6dc31c28abd780a32fac258597479141f68cd07f70aef96bc39",
+      "name": "ehrfire-fhir-r5",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "f9b151d89f347c2c8a034125f8c3bf0e1bd74d59718c34b1c7677dcef2366a3f",
+      "name": "hipercare-core",
+      "version": "0.1.0"
+    },
+    {
+      "dependencies_resolved": false,
+      "metadata_sha256": "2c07dda37f10090cdfbb9a24e0514dc711bdc350bf25839968cbf2c8207c9e81",
+      "name": "hipercare-ai-worker",
+      "version": "0.1.0"
+    }
+  ],
+  "locks": {
+    "pnpm-lock.yaml": "missing",
+    "uv.lock": "missing"
+  },
+  "release_authorized": false,
+  "sbom_generated": false,
+  "schema_version": "1.0.0",
+  "signature_verified": false,
+  "source_evidence": {
+    "infra/docker/ehrfire-api.Dockerfile": "408ab55b31adeb16b94f5e21a1568121419f384fd6ad07618b9e433498359ec5",
+    "infra/docker/pipeline-api.Dockerfile": "261e3ba90e6f49419dd5ff626ed666267d288161a6079e8e9241142f370fab24",
+    "infra/docker/pipeline-worker.Dockerfile": "5ea1b062c90e5150ee13dc69dfa50a66a0f1b0dbc08a8b87ce2a0ae6e401d3c6",
+    "infra/docker/web.Dockerfile": "2cff04b2f135d568f97511f3cee3746de3dd61a522cc83cc1ebb0b95f1b096da"
+  },
+  "vulnerability_scan_executed": false
+}

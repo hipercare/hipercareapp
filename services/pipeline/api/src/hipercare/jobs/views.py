@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from hipercare.organizations.models import Organization
 
 from .models import AsyncJob
+from .operations import CapacityExceeded
 from .serializers import AsyncJobResponseSerializer, DocumentProcessingJobRequestSerializer
 from .services import (
     authorize_job_access,
@@ -59,6 +60,12 @@ class DocumentProcessingJobCreateView(APIView):
                 organization=organization,
                 idempotency_key=serializer.validated_data["idempotency_key"],
                 input_reference=serializer.validated_data["input_reference"],
+            )
+        except CapacityExceeded:
+            return Response(
+                {"detail": "Pending job capacity reached"},
+                status=429,
+                headers={"Retry-After": "60"},
             )
         except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.messages) from exc
@@ -109,6 +116,12 @@ class AsyncJobRetryView(APIView):
         _authorized_job(request.user, job_id)
         try:
             job = retry_failed_job(user=request.user, job_id=job_id)
+        except CapacityExceeded:
+            return Response(
+                {"detail": "Pending job capacity reached"},
+                status=429,
+                headers={"Retry-After": "60"},
+            )
         except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.messages) from exc
         return Response(AsyncJobResponseSerializer(job).data, status=status.HTTP_202_ACCEPTED)

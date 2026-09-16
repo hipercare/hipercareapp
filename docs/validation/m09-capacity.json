@@ -1,0 +1,26 @@
+{
+  "bounded_http_guard": {
+    "max_ms": 3.118,
+    "median_ms": 0.096,
+    "p95_ms": 0.305,
+    "samples": 20
+  },
+  "broker": "mocked-eager",
+  "classification": "synthetic-diagnostic",
+  "clinical_search_snapshot_load_tested": false,
+  "concurrency": 1,
+  "database": "sqlite-memory",
+  "production_slo_approved": false,
+  "runtime": {
+    "django": "6.0.5",
+    "python": "3.14.6"
+  },
+  "schema_version": "1.0.0",
+  "script_sha256": "f103b7c0aaefbe1a3dc033637a401b39a5b3dc39ee1bb1261238c001c11900da",
+  "synthetic_run_review": {
+    "max_ms": 203.83,
+    "median_ms": 82.93,
+    "p95_ms": 154.446,
+    "samples": 20
+  }
+}

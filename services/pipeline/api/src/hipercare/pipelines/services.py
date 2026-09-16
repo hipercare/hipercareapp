@@ -16,6 +16,7 @@ from pipeline_sdk import (
 )
 
 from hipercare.jobs.models import AsyncJob
+from hipercare.jobs.operations import enforce_pending_capacity
 from hipercare.jobs.services import (
     _audit_job,
     _execution_current,
@@ -107,6 +108,7 @@ def create_run(*, user, organization_id, idempotency_key):
             if run.request_hash != request_hash:
                 raise PipelineConflict("idempotency_conflict")
             return run, False
+        enforce_pending_capacity(organization_id)
         run = PipelineRun.objects.create(
             job=job,
             definition=pinned,

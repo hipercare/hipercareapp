@@ -321,6 +321,21 @@ def openapi():
                 value["parameters"].append(
                     {"in": "header", "name": header, "required": True, "schema": {"type": "string"}}
                 )
+    for route in paths.values():
+        for method, operation in route.items():
+            if method not in {"get", "post", "put", "patch", "delete", "head", "options"}:
+                continue
+            for status in ("401", "413", "414", "429", "503"):
+                operation["responses"].setdefault(
+                    status,
+                    {
+                        "description": (
+                            "Shared request/session infrastructure failure; "
+                            "not a clinical authorization decision"
+                        ),
+                        "content": {"application/fhir+json": {"schema": ref("OperationOutcome")}},
+                    },
+                )
     # DELETE success is bodyless.
     paths["/fhir/R5/{resource_type}/{logical_id}"]["delete"]["responses"]["204"].pop("content")
     for method in ("put", "delete"):

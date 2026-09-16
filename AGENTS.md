@@ -26,6 +26,11 @@ reference-only snapshot adapters and separate synthetic review UI. Accepted demo
 reviews create blocked intents, never chart changes. See
 `docs/validation/m08-synthetic-pipelines.md`; no clinical/model activation follows.
 
+M09 adds generic request/session controls, tenant job admission, private aggregate
+operations and offline synthetic evidence tools. No production identity/TLS,
+encrypted restore, approved SLO or clinical expansion is claimed. See
+`docs/validation/m09-mvp-hardening.md`; production acceptance remains open.
+
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
@@ -37,6 +42,8 @@ reviews create blocked intents, never chart changes. See
   REST routes and all clinical identity/authority workflows remain disabled.
 - `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
 - `projects/ehrfire/packages/client`: Apache-2.0 Django-free snapshot contracts/client.
+- `projects/ehrfire/packages/security`: Apache-2.0 generic Django HTTP/session
+  controls, independently consumed by both backends; no chart/private imports.
 - `packages/ehrfire-client`: independently retained Apache-2.0 browser read/search client.
 - `services/ehrfire`: private EHRFire composition, separate chart database.
 - `extensions/ehrfire_access`: intended-public, default-denied synthetic access
@@ -57,6 +64,8 @@ reviews create blocked intents, never chart changes. See
   create/reconstruct helpers and a CLI; exact-matrix/build acceptance remains open.
 - `packages/pipeline-sdk`: private no-I/O versioned synthetic contracts/plugin,
   independently testable with no Django/chart/model dependencies; publication disabled.
+- `packages/operations-kit`: private stdlib-only offline source-readiness and
+  synthetic recovery-inventory diagnostics; no deployment/backup/restore execution.
 - Other `packages`: API client, contracts, design tokens, terminology boundary,
   and synthetic fixtures.
 - `infra`: Sugar-selected Compose environments and container builds.
@@ -908,6 +917,41 @@ attribution, independent reuse and non-endorsement safeguards remain.
   enabled in the restricted HiperHealth worker.
 - Rationale: demonstrate review and recovery without claiming AI execution,
   verified clinician authority, real chart promotion or production readiness.
+
+### 2026-09-16 — M09 adds reusable service safety and non-authorizing operations evidence
+
+- Apache-2.0 `ehrfire-security` is a generic Django package, not a chart or
+  clinical authorization dependency. Both backends install it with their own
+  database, key, cookie and service identity. Session login binds an absolute
+  lifetime and DB generation; trusted termination rotates the generation and
+  appends evidence. Pre-M09 sessions must reauthenticate after coordinated
+  additive migrations. No retained migration was executed here.
+- The default 15-minute absolute session lifetime retains browser-session
+  cookies. Termination affects later requests, not already authorized in-flight
+  work or bearer/workload tokens. Account/workforce incident changes require an
+  explicit reviewed termination workflow; this is not OIDC/identity proofing.
+- Generic body/target/rate limits, no-store responses and sanitized framework
+  HTTP records add application defenses without relaxing tenant/CSRF controls.
+  Rate keys derive from service/account or actual peer, never asserted tenant or
+  forwarding headers. LocMem is process-local; verified shared-cache TLS,
+  upstream streaming/concurrency limits and production topology remain open.
+- Deployment checks reject unsafe configuration and absent composition-owned
+  identity/workload checks. These trusted extension checks do not grant clinical
+  permission or release approval. No IdP, hosting region, secret/KMS service or
+  production credential policy is selected.
+- Pipeline bounds pending jobs under its tenant lock, including manual retry,
+  without rejecting exact idempotent replay. A private read-only command exposes
+  only fixed-label aggregate lifecycle/delivery counts. Reconciliation still
+  needs an operator schedule; broker health and SLOs are not inferred.
+- Private `operations-kit` inventories source metadata and validates bounded
+  synthetic recovery inventories/artifact hashes. It never executes backup,
+  restore, decryption, migration or deployment. Readiness always exits unapproved;
+  inventory equality cannot prove encryption, quiescence, database restoration,
+  scans/SBOMs, RPO/RTO or reviewer acceptance. Capacity evidence is a bounded
+  in-memory SQLite/eager diagnostic, not live clinical or multi-worker load.
+- Rationale: exercise generic MVP safeguards without inventing client policies
+  or production evidence. Conda `hipercare` diagnostics remain distinct from the
+  unresolved declared dependency/runtime matrix; Docker is still skipped.
 
 ## Adding Future Decisions
 

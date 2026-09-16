@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "ehrfire_security",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
@@ -43,6 +44,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "ehrfire_security.middleware.SafetyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -170,3 +172,13 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 SESSION_COOKIE_NAME = "ehrfire_sessionid"
 CSRF_COOKIE_NAME = "ehrfire_csrftoken"
+
+# Infrastructure controls only, not clinical/workload authorization.
+EHRFIRE_SECURITY = {"service_id": "ehrfire"}
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 900
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+EHRFIRE_SECURITY_ERROR_FACTORY = "ehrfire_api.http_errors.security_error"
+
+EHRFIRE_SECURITY_ERROR_MEDIA_TYPE = "application/fhir+json"

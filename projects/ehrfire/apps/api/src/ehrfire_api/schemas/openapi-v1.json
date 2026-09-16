@@ -588,6 +588,56 @@
             },
             "description": "Bounded synthetic response"
           },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
           "default": {
             "content": {
               "application/fhir+json": {
@@ -620,6 +670,56 @@
               }
             },
             "description": "Experimental R5 CapabilityStatement with engine identity"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           }
         },
         "security": []
@@ -669,6 +769,56 @@
               }
             },
             "description": "Bounded synthetic response"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -752,6 +902,56 @@
             },
             "description": "Bounded synthetic response"
           },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
           "default": {
             "content": {
               "application/fhir+json": {
@@ -833,6 +1033,56 @@
             },
             "description": "Bounded synthetic response"
           },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
           "default": {
             "content": {
               "application/fhir+json": {
@@ -885,6 +1135,16 @@
           "204": {
             "description": "Bounded synthetic response"
           },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
           "412": {
             "content": {
               "application/fhir+json": {
@@ -894,6 +1154,46 @@
               }
             },
             "description": "If-Match does not identify the current version"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -935,6 +1235,56 @@
               }
             },
             "description": "Bounded synthetic response"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -1027,6 +1377,16 @@
             },
             "description": "Bounded synthetic response"
           },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
           "412": {
             "content": {
               "application/fhir+json": {
@@ -1036,6 +1396,46 @@
               }
             },
             "description": "If-Match does not identify the current version"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -1098,6 +1498,56 @@
               }
             },
             "description": "Bounded synthetic response"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -1165,6 +1615,56 @@
               }
             },
             "description": "Bounded synthetic response"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {
@@ -1243,6 +1743,56 @@
               }
             },
             "description": "Bounded synthetic response"
+          },
+          "401": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "413": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "414": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "429": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
+          },
+          "503": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            },
+            "description": "Shared request/session infrastructure failure; not a clinical authorization decision"
           },
           "default": {
             "content": {

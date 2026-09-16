@@ -28,6 +28,16 @@ paths:
           description: Invalid or disabled request
         '403':
           description: Not authorized
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/health/:
     get:
       operationId: platform_health
@@ -42,6 +52,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
           description: ''
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/jobs/{job_id}/:
     get:
       operationId: async_job_retrieve
@@ -65,6 +85,16 @@ paths:
           description: ''
         '404':
           description: Not found
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/jobs/{job_id}/cancel/:
     post:
       operationId: async_job_cancel
@@ -88,6 +118,16 @@ paths:
           description: ''
         '404':
           description: Not found
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/jobs/{job_id}/retry/:
     post:
       operationId: async_job_retry
@@ -113,6 +153,16 @@ paths:
           description: Job is not retryable
         '404':
           description: Not found
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/me/:
     get:
       operationId: current_user
@@ -127,6 +177,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUserResponse'
           description: ''
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/ready/:
     get:
       operationId: platform_readiness
@@ -139,6 +199,14 @@ paths:
           description: Dependencies ready
         '503':
           description: Not ready
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
   /api/v1/synthetic-pipeline-runs/:
     post:
       operationId: synthetic_pipeline_create
@@ -159,6 +227,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/SyntheticRunResponse'
           description: ''
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/synthetic-pipeline-runs/{run_id}/:
     get:
       operationId: synthetic_pipeline_retrieve
@@ -180,6 +258,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/SyntheticRunResponse'
           description: ''
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/synthetic-pipeline-runs/{run_id}/promote/:
     post:
       operationId: synthetic_pipeline_promotion_disabled
@@ -197,6 +285,16 @@ paths:
       responses:
         '409':
           description: Clinical promotion is disabled
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
   /api/v1/synthetic-pipeline-runs/{run_id}/review/:
     post:
       operationId: synthetic_pipeline_review
@@ -226,6 +324,16 @@ paths:
           description: ''
         '409':
           description: Stale or conflicting review
+        '401':
+          description: Service session expired or terminated
+        '413':
+          description: Request body exceeds the configured byte limit
+        '414':
+          description: Request target exceeds the configured byte limit
+        '429':
+          description: Request or pending-job capacity limit reached
+        '503':
+          description: Required request/session control unavailable
 components:
   schemas:
     AsyncJobResponse:

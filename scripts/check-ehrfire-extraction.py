@@ -20,6 +20,7 @@ SOURCE_TREES = (
 EHRFIRE_PYTHON_DISTRIBUTIONS = {
     "ehrfire-api",
     "ehrfire-client",
+    "ehrfire-security",
     "ehrfire-core",
     "ehrfire-fhir-r5",
 }
