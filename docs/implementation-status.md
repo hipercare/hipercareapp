@@ -43,7 +43,8 @@ The bounded synthetic R5 kernel retains immutable JSON resource versions,
 content/profile hashes, hashed create idempotency, optimistic ETag updates and
 logical-deletion tombstones, selected token/string/date/reference search indexes,
 same-tenant/contained reference validation and payload-free audit/outbox rows.
-Only Patient, Encounter and Observation are supported. M04 now adds an EHR-owned
+Patient, Encounter and Observation retain experimental REST handlers; M05 adds
+five synthetic repository types without exposing new REST routes. M04 adds an EHR-owned
 polling dispatcher (no transport selected), internal Provenance/AuditEvent evidence
 and policy-bound reference indexing. There is no conformance/production claim.
 
@@ -137,9 +138,42 @@ from unexecuted PostgreSQL guards/roles/races/recovery, official projection inpu
 clinical/Consent policy, independent retention and live delivery. M04 remains
 **IN_PROGRESS**, and no retained database or Docker runtime was touched.
 
-## Executed validation and blockers
+## M05 — synthetic resource/profile foundation; acceptance incomplete
 
-See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
+RelatedPerson, Practitioner, PractitionerRole, Organization and Location now use
+the existing authorized JSON repository with immutable versions, replay/ETags,
+tombstones, selected searches and atomic audit/outbox. All five REST routes stay
+disabled even under a test permit policy. Appointment, EpisodeOfCare, Condition,
+AllergyIntolerance, Procedure and DocumentReference have offline positive/negative
+structure fixtures only; neither repository nor REST enables them.
+
+Versioned bounded profile rules distinguish required presence from Must Support,
+reject unknown/incompatible claims and intersect constraints. Composition-owned
+required profiles also apply to contained resources. Terminology provider/pin and
+expiring-receipt contracts fail closed, with a final precommit freshness check;
+no actual provider, licensed clinical content or official IG validator is shipped.
+New version envelopes preserve validation provenance without claiming approval.
+
+Immutable native source/path/target-version assertions record bounded relationships,
+never proofed principals, patient compartments, care assignments or grants. Read-only
+inspection uses authorized/audited repository reads and returns minimal version
+metadata. A zero-chart-query support command and generated 28-resource matrix
+record all gaps explicitly. Resource-change v1 remains unchanged; v2 covers the
+five foundation types only. No delivery transport is enabled.
+
+[M05 evidence](validation/m05-resource-profiles.md) records **99 API/core and 101 R5
+tests passed**, with **11 PostgreSQL skips**, under diagnostic local libraries.
+Migrations 0006–0008 were exercised only on disposable SQLite (PostgreSQL guard
+SQL remains unexecuted). No retained database or Docker runtime was touched.
+The matrix inventory task is done; M05 remains **IN_PROGRESS** pending accepted
+generation/profile/terminology/conformance, real identity/policy workflows,
+attachments and runtime evidence. Signing, amendments and client-specific clinical
+work remain deferred, not implied by native FHIR `status` values.
+
+## Earlier executed validation and unresolved baseline blockers
+
+The following is the M01 historical snapshot; M02–M05 records above contain later
+suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local
 Ruff lint/format passes. Diagnostic results: 28 EHR API/upgrade tests pass with two

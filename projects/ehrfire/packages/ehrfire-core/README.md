@@ -3,7 +3,9 @@
 Reusable Apache-2.0 Django applications for EHRFire, without proprietary imports,
 frontends or an HTTP composition root.
 
-The synthetic-only Patient/Encounter/Observation kernel includes mandatory policy
+The synthetic-only kernel includes Patient/Encounter/Observation plus RelatedPerson,
+Practitioner/PractitionerRole, Organization and Location; the five new types have
+no REST exposure. It includes mandatory policy
 context, tenant/membership ceilings, immutable JSON versions, ETags, hashed create
 idempotency, deletion tombstones and selected search indexes. New versions retain
 versioned stewardship placeholders, policy evidence, immutable R5 Provenance
@@ -25,3 +27,9 @@ live delivery remain unapproved. Default-deny authorization is unchanged.
 Additive migrations preserve retained labels/data. PostgreSQL guard SQL is
 maintained but has not been executed in the local diagnostic environment.
 Alternate-version SQLite tests are not declared-matrix/PostgreSQL acceptance.
+
+M05 adds composition-owned bounded profile/terminology validation, immutable native
+relationship assertions (never identity/grants) and authorized read-only inspection.
+Unavailable/stale required terminology denies the entire write transaction. No
+real terminology provider is selected. See [resource support](../../docs/resource-support.md)
+for settings, versioned event schemas, retained-data limits and the open gates.

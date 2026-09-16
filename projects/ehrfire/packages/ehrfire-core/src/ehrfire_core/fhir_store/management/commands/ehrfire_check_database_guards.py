@@ -20,6 +20,7 @@ class Command(BaseCommand):
                 "fhirreferenceindex",
                 "fhiroutboxevent",
                 "fhireventreceipt",
+                "fhirrelationshipindex",
             )
         ]
         with connection.cursor() as cursor:
@@ -49,6 +50,7 @@ class Command(BaseCommand):
                     "fhiridempotencyrecord",
                     "fhirreferenceindex",
                     "fhireventreceipt",
+                    "fhirrelationshipindex",
                 )
             } | {
                 ("emrfire_fhir_store_fhirresourceversion", "ehrfire_version_insert"),

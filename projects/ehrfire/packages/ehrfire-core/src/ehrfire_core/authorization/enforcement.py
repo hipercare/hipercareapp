@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.utils.module_loading import import_string
+from ehrfire_fhir_r5.catalog import REPOSITORY_TYPES
 
 from .contracts import (
     SCHEMA_VERSION,
@@ -56,7 +57,7 @@ def validate_request(request: AuthorizationRequest) -> None:
         or request.principal.kind != "human"
         or not request.principal.subject
         or type(request.action) is not Action
-        or request.resource_type not in {"Patient", "Encounter", "Observation"}
+        or request.resource_type not in REPOSITORY_TYPES
         or request.purpose != "synthetic-demo"
         or request.evaluated_at.tzinfo is None
         or not now - timedelta(seconds=30) <= request.evaluated_at <= now

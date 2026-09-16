@@ -74,6 +74,7 @@ jobs:
       - run: uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
       - run: uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
       - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-schema.py --check
+      - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check
       - run: python -m compileall -q services scripts packages/pydantic-djmodel projects/ehrfire extensions
 
   compose:

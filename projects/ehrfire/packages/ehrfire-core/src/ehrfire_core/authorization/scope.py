@@ -19,7 +19,12 @@ class PolicyScope:
         default_factory=list
     )
 
+    validation_reports: dict[str, dict] = field(default_factory=dict)
+
     def check(self) -> None:
+        from ehrfire_core.fhir_store.validation import ensure_reports_current
+
+        ensure_reports_current(self.validation_reports.values())
         ensure_current(self.backend, self.decision)
         for backend, decision in self.references:
             ensure_current(backend, decision)

@@ -14,6 +14,8 @@ KERNEL_INTERNALS = (
     "ehrfire_core.fhir_store.models",
     "ehrfire_core.fhir_store.integrity",
     "ehrfire_core.fhir_store.references",
+    "ehrfire_core.fhir_store.relationships",
+    "ehrfire_core.fhir_store.validation",
     "ehrfire_core.fhir_store.projections",
     "ehrfire_core.fhir_store.outbox",
     "ehrfire_core.authorization.scope",

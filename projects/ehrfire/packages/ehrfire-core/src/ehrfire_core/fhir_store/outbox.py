@@ -22,7 +22,7 @@ from django.db.models import Count, F, Min, Q
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
-from ehrfire_core.events import EVENT_TYPES, SCHEMA_VERSION, validate_event
+from ehrfire_core.events import EVENT_TYPES, schema_version_for, validate_event
 
 from .integrity import digest
 from .models import FhirEventReceipt, FhirOutboxEvent, FhirResourceVersion
@@ -71,7 +71,7 @@ def envelope(event: FhirOutboxEvent) -> dict:
     ):
         raise ValueError("Inconsistent outbox identity")
     value = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": schema_version_for(version["resource__resource_type"]),
         "event_type": dict(zip(("create", "update", "delete"), EVENT_TYPES, strict=True))[
             event.event_type
         ],

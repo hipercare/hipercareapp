@@ -7,7 +7,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
-from ehrfire_fhir_r5 import content_hash, validate_resource
+from ehrfire_fhir_r5 import content_hash
+from ehrfire_fhir_r5.catalog import REPOSITORY_TYPES
 from ehrfire_fhir_r5.registry import profile_canonicals
 
 from ehrfire_core.common.models import UUIDTimeStampedModel
@@ -50,6 +51,11 @@ class FhirResource(UUIDTimeStampedModel):
         ENCOUNTER = "Encounter", "Encounter"
         OBSERVATION = "Observation", "Observation"
         PATIENT = "Patient", "Patient"
+        RELATED_PERSON = "RelatedPerson", "Related person"
+        PRACTITIONER = "Practitioner", "Practitioner"
+        PRACTITIONER_ROLE = "PractitionerRole", "Practitioner role"
+        ORGANIZATION = "Organization", "Organization"
+        LOCATION = "Location", "Location"
 
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="fhir_resources")
     resource_type = models.CharField(max_length=64, choices=ResourceType.choices)
@@ -65,7 +71,7 @@ class FhirResource(UUIDTimeStampedModel):
                 name="emrfire_fhir_logical_id_uniq",
             ),
             models.CheckConstraint(
-                condition=models.Q(resource_type__in=["Encounter", "Observation", "Patient"]),
+                condition=models.Q(resource_type__in=REPOSITORY_TYPES),
                 name="emrfire_fhir_resource_type_valid",
             ),
         ]
@@ -172,6 +178,8 @@ class FhirResourceVersion(models.Model):
             return
         if self.payload is None:
             raise ValidationError({"payload": "Active versions require a FHIR payload"})
+        from .validation import validate_resource
+
         try:
             payload = validate_resource(
                 self.payload,
@@ -632,3 +640,43 @@ class FhirEventReceipt(models.Model):
 
     def delete(self, *args, **kwargs):
         raise TypeError("Event receipts are append-only")
+
+
+class FhirRelationshipIndex(models.Model):
+    """Immutable native-resource assertions; this table cannot verify principals."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.PROTECT, related_name="relationships"
+    )
+    source_path = models.CharField(max_length=1000)
+    kind = models.CharField(max_length=40)
+    target_version = models.ForeignKey(
+        FhirResourceVersion, on_delete=models.PROTECT, related_name="incoming_relationships"
+    )
+    objects = ImmutableVersionQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["version", "source_path", "kind"], name="ehrfire_relationship_path_uniq"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["kind", "target_version"], name="ehrfire_relationship_target_idx")
+        ]
+
+    def __str__(self):
+        return self.__class__.__name__
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("Relationship assertions are append-only")
+        require_tenant_scope(self.version.resource.tenant_id, write=True)
+        if self.version.resource.tenant_id != self.target_version.resource.tenant_id:
+            raise ValidationError("Relationship tenant mismatch")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Relationship assertions are append-only")

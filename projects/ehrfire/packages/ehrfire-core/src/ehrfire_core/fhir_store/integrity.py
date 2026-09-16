@@ -58,6 +58,8 @@ def metadata(version) -> dict:
     subject = (
         {"reference": f"Patient/{version.resource.logical_id}"}
         if version.resource.resource_type == "Patient" and not version.is_deleted
+        else payload.get("patient")
+        if version.resource.resource_type == "RelatedPerson"
         else payload.get("subject")
     )
     return {
@@ -143,6 +145,15 @@ def seal_version(version, resolutions=()) -> None:
     from .projections import synchronize
 
     version.envelope = metadata(version)
+    from .relationships import manifest as relationship_manifest
+    from .validation import validation_evidence
+
+    version.envelope["validation"] = (
+        validation_evidence(version.payload) if not version.is_deleted else {"level": "tombstone"}
+    )
+    version.envelope["relationship_index_hash"] = digest(
+        {"relationships": relationship_manifest(version, resolutions)}
+    )
     version.envelope["projection"] = synchronize(version)
     from .references import manifest
 
@@ -180,6 +191,9 @@ def verify_version(version) -> None:
         from .references import verify_index
 
         verify_index(version)
+        from .relationships import verify_relationships
+
+        verify_relationships(version)
     if not version.record_hash and (
         version.envelope or version.provenance or version.previous_hash
     ):

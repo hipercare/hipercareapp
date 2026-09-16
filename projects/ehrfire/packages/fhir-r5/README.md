@@ -2,8 +2,21 @@
 
 This Apache-2.0 package is the R5-specific boundary. FHIR R5 `5.0.0` is the
 structural authority; `fhir.resources==8.3.0` remains the required, replaceable
-Python implementation. The retained three-resource registry/search interface is
-unchanged. **Nothing here activates an endpoint or changes the existing chart.**
+Python implementation. The registry now distinguishes eight synthetic repository
+types, six offline-only clinical candidates and deferred resources. The original
+three-resource REST surface is unchanged. **Nothing here activates a new endpoint.**
+
+## M05 resource/profile foundation
+
+`catalog.py` and packaged `resource-support.json` distinguish structural validation,
+repository, generation, search/history, REST and conformance stages. `profiles.py`
+provides exact-version constraints; `terminology.py` defines pinned, fail-closed
+provider contracts without a real provider or licensed code content. Rules are
+bounded presence/extension/Coding checks, not an official IG/FHIRPath engine.
+Default clinical approval is always false. See the extraction-local
+[resource-support guide](../../docs/resource-support.md) for composition settings,
+contained-resource enforcement and exact limitations. These additions do not
+alter or approve the uninstalled M03 hybrid artifacts described below.
 
 ## M03 status
 

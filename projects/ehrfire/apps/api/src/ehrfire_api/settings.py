@@ -142,6 +142,11 @@ EHRFIRE_AUTHORIZATION_BACKEND = os.getenv("EHRFIRE_AUTHORIZATION_BACKEND", "")
 # are intentionally not environment toggles or production activation approvals.
 EHRFIRE_PROJECTIONS_ENABLED = False
 EHRFIRE_EVENT_TRANSPORT = ""
+# Versioned profile/terminology requirements belong to reviewed Python composition,
+# never request parameters or environment activation toggles. The core defaults
+# to the R5 package's structural-only registry when no registry is supplied here.
+EHRFIRE_REQUIRED_PROFILES = {}
+EHRFIRE_TERMINOLOGY_PROVIDER = None
 CSRF_TRUSTED_ORIGINS = [
     value.strip()
     for value in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",")

@@ -19,7 +19,9 @@ No clinical workflow or model-backed feature is enabled.
   The M03 Patient/Observation hybrid projections are diagnostic, uninstalled
   artifacts, not an active chart or conformance claim. M04 adds policy-bound
   evidence/reference/index and leased outbox infrastructure; no transport or
-  accepted projection app is enabled.
+  accepted projection app is enabled. M05 adds five synthetic repository types,
+  bounded profile/terminology hooks and native relationship assertions; their
+  REST routes and all clinical identity/authority workflows remain disabled.
 - `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
 - `services/ehrfire`: private EHRFire composition, separate chart database.
 - `extensions/ehrfire_access`: intended-public deny-only backend; release license pending.
@@ -753,6 +755,39 @@ attribution, independent reuse and non-endorsement safeguards remain.
   accepted. No retained database migration or data deletion was executed.
 - Rationale: deliver testable synthetic transaction/replay infrastructure while
   separating actual source delivery from missing clinical, runtime and policy proof.
+
+### 2026-09-15 — M05 separates structural candidates, repository support and clinical authority
+
+- The synthetic JSON repository now handles RelatedPerson, Practitioner,
+  PractitionerRole, Organization and Location alongside the original three types.
+  Every repository call retains mandatory authorization, tenant/target checks,
+  immutable history and atomic audit/outbox. The new types have no REST exposure;
+  six further clinical candidates have offline structural validation only.
+- Public versioned profile/terminology contracts stay in the R5 package, with no
+  private terminology dependency. Composition settings select exact required
+  profiles and an optional provider, never client input. Contained resources must
+  satisfy the same per-type requirements. Required terminology is fail-closed;
+  transaction-local evidence expires before commit and is never a reusable permit.
+  No actual provider, licensed code package or official IG/FHIRPath engine is added.
+- Native source/version/path relationships are immutable assertions, not verified
+  principals, compartments, consent or grants. No Patient/RelatedPerson/Practitioner
+  payload can link itself to a login or confer authority. M07 owns those decisions.
+  Read-only operational inspection uses the existing audited read/history boundary.
+- The packaged support matrix distinguishes 28 resource/base-profile stages, with
+  clinical readiness always false. Resource-change v1 remains unchanged; a separate
+  v2 schema covers only the five foundation types, not clinical/Consent events.
+  All network delivery remains unselected. Static-projection activation stays gated.
+- Migrations 0006–0008 extend type constraints and add relationship evidence plus
+  PostgreSQL guards without rewriting legacy payloads, hashes or evidence. No
+  retained DB migration or data deletion ran; unsafe downgrade against foundation
+  rows/evidence requires a reviewed migration plan, never deletion as a workaround.
+- `docs/validation/m05-resource-profiles.md` records alternate-library/SQLite
+  diagnostics and open exact-matrix/PostgreSQL/official/conformance gates. Use
+  Conda `hipercare` and continue skipping Docker per user request. Clinical signing,
+  amendments, identity grants and attachment workflows remain unimplemented/gated.
+- Rationale: advance reusable synthetic infrastructure without equating a Python
+  FHIR model, native relationship, provider receipt or matrix row with clinical
+  correctness, identity proofing or permission to expose a new endpoint.
 
 ## Adding Future Decisions
 

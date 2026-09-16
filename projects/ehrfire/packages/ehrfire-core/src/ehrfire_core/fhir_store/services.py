@@ -15,8 +15,8 @@ from ehrfire_fhir_r5 import (
     canonical_json,
     content_hash,
     extract_search_values,
-    validate_resource,
 )
+from ehrfire_fhir_r5.catalog import REPOSITORY_TYPES, SEARCH_PARAMETERS
 from ehrfire_fhir_r5.registry import InvalidFHIRResource, profile_canonicals
 
 from ehrfire_core.authorization import Action, QueryConstraint
@@ -43,15 +43,15 @@ from ehrfire_core.fhir_store.models import (
     FhirSearchToken,
 )
 from ehrfire_core.fhir_store.references import ensure_no_incoming, index_references, resolve
+from ehrfire_core.fhir_store.relationships import index_relationships
+from ehrfire_core.fhir_store.validation import validate_resource
 from ehrfire_core.tenancy.models import Tenant
 
-SUPPORTED_SEARCH_PARAMETERS: dict[str, frozenset[str]] = {
-    "Encounter": frozenset({"date", "subject"}),
-    "Observation": frozenset({"code", "date", "subject"}),
-    "Patient": frozenset({"identifier", "name"}),
+SUPPORTED_SEARCH_PARAMETERS = {
+    kind: frozenset(parameters) for kind, parameters in SEARCH_PARAMETERS.items()
 }
 LOCAL_REFERENCE_PATTERN = re.compile(
-    r"^(?P<resource_type>Encounter|Observation|Patient)/"
+    r"^(?P<resource_type>" + "|".join(REPOSITORY_TYPES) + r")/"
     r"(?P<logical_id>[A-Za-z0-9\-.]{1,64})"
     r"(?:/_history/(?P<version>[1-9][0-9]*))?$"
 )
@@ -184,6 +184,7 @@ def _append_version(
     seal_version(version, resolutions)
     version.save(force_insert=True)
     index_references(version, resolutions)
+    index_relationships(version, resolutions)
     _index_version(version)
     resource.current_version = next_version
     resource.save(update_fields=["current_version", "updated_at"])
@@ -544,7 +545,7 @@ def search_resources(
                 parameter=parameter,
                 value__startswith=normalize_string(value),
             )
-        elif parameter == "subject":
+        elif SEARCH_PARAMETERS[resource_type][parameter] == "reference":
             match = LOCAL_REFERENCE_PATTERN.fullmatch(value)
             if match is None:
                 raise UnsupportedSearch("Only local references are searchable")

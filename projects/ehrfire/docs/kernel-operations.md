@@ -20,6 +20,7 @@ Each accepted mutation atomically commits:
 
 - immutable JSON, hash, operation, request/principal and versioned envelope;
 - reference inventory, resolved-at-write target version and selected search rows;
+- bounded profile/terminology evidence and native relationship assertions (M05);
 - internal R5 Provenance and hash-linked version evidence;
 - access/mutation audit with R5 AuditEvent snapshot, policy revision and chain;
 - one identifier-only resource-change outbox row and create receipt when relevant.
@@ -88,8 +89,10 @@ network adapter is selected. It must authenticate peers, restrict destinations,
 apply tenant/workload authorization and return exactly `True` only after durable
 acceptance. It receives UUIDs, versions, type/classification and timestamp only;
 the publisher query does not load clinical JSON, logical IDs or principal data.
-The schema is `ehrfire_core/schemas/resource-change-v1.json`; clinical/Consent
-events are not enabled until their actual transitions are implemented.
+`ehrfire_core/schemas/resource-change-v1.json` remains unchanged for the original
+three resource types. The v2 schema covers the five synthetic foundation types
+only; see [resource support](resource-support.md). Clinical/Consent events are not
+enabled until their actual transitions are implemented.
 
 Private operator commands after a reviewed migration:
 

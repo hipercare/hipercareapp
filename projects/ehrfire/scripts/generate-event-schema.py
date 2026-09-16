@@ -10,14 +10,15 @@ from ehrfire_core.events import event_schema
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
-target = (
-    Path(__file__).resolve().parents[1]
-    / "packages/ehrfire-core/src/ehrfire_core/schemas/resource-change-v1.json"
-)
-expected = json.dumps(event_schema(), indent=2, sort_keys=True) + "\n"
-if args.check:
-    if not target.exists() or target.read_text() != expected:
-        raise SystemExit("EHRFire event schema is stale")
-else:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(expected)
+for version in ("1.0.0", "2.0.0"):
+    target = (
+        Path(__file__).resolve().parents[1]
+        / f"packages/ehrfire-core/src/ehrfire_core/schemas/resource-change-v{version[0]}.json"
+    )
+    expected = json.dumps(event_schema(version), indent=2, sort_keys=True) + "\n"
+    if args.check:
+        if not target.exists() or target.read_text() != expected:
+            raise SystemExit("EHRFire event schema is stale")
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(expected)

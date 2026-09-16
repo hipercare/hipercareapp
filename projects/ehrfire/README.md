@@ -17,6 +17,9 @@ Current scope:
 - Exact FHIR R5 `5.0.0` boundary.
 - Tenant-bound, immutable resource history in PostgreSQL-compatible JSON fields.
 - Explicit derived indexes for the first Patient, Encounter, and Observation searches.
+- Five additional foundation resources have policy-bound synthetic repository
+  support, not REST exposure. Six clinical candidates have offline structure
+  tests only. See the [resource/profile support matrix](docs/resource-support.md).
 - Replay-safe creates, optimistic updates/deletes, deletion tombstones, recursive
   policy-aware local-reference indexing, and content-free transactional outbox records.
 - Versioned evidence/Provenance, chained access audit and an EHR-owned leased

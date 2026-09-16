@@ -121,6 +121,50 @@ EXTRACTORS = {
 }
 
 
+def _foundation(resource: Mapping[str, Any]) -> list[SearchValue]:
+    """Selected native foundation fields; no identity matching or relationship grants."""
+    kind = resource["resourceType"]
+    if kind in {"RelatedPerson", "Practitioner"}:
+        values = _patient(resource)
+    else:
+        values = [value for value in _patient(resource) if value.parameter == "identifier"]
+        for name in [resource.get("name"), *_list(resource.get("alias"))]:
+            if isinstance(name, str) and normalize_string(name):
+                values.append(SearchValue("name", "string", normalize_string(name)))
+    fields = {
+        "RelatedPerson": {"patient": "patient"},
+        "Practitioner": {},
+        "PractitionerRole": {
+            "practitioner": "practitioner",
+            "organization": "organization",
+            "location": "location",
+        },
+        "Organization": {"partOf": "partof"},
+        "Location": {"managingOrganization": "organization", "partOf": "partof"},
+    }
+    for field, parameter in fields[kind].items():
+        raw = resource.get(field, [])
+        for item in raw if isinstance(raw, list) else [raw]:
+            reference = item.get("reference") if isinstance(item, Mapping) else None
+            if isinstance(reference, str) and reference:
+                values.append(SearchValue(parameter, "reference", reference))
+    return values
+
+
+EXTRACTORS.update(
+    {
+        kind: _foundation
+        for kind in (
+            "RelatedPerson",
+            "Practitioner",
+            "PractitionerRole",
+            "Organization",
+            "Location",
+        )
+    }
+)
+
+
 def extract_search_values(resource: Mapping[str, Any]) -> tuple[SearchValue, ...]:
     """Extract values only for the explicitly supported initial parameters."""
     resource_type = resource.get("resourceType")

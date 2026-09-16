@@ -39,3 +39,4 @@ scripts/check-openapi.sh
 uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
 uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
 uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-schema.py --check
+uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check

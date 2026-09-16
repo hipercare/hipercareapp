@@ -25,6 +25,7 @@ from ehrfire_core.fhir_store.services import (
 )
 from ehrfire_core.tenancy.models import Tenant, TenantMembership
 from ehrfire_fhir_r5 import FHIR_VERSION, InvalidFHIRResource
+from ehrfire_fhir_r5.catalog import REST_TYPES
 from rest_framework import exceptions, status
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
@@ -153,6 +154,12 @@ class FhirAPIView(APIView):
 
     parser_classes = (FHIRJSONParser, JSONParser)
     renderer_classes = (FHIRJSONRenderer,)
+
+    def initial(self, request, *args, **kwargs):
+        kind = kwargs.get("resource_type")
+        if kind is not None and kind not in REST_TYPES:
+            raise Http404
+        return super().initial(request, *args, **kwargs)
 
     def handle_exception(self, exc: Exception) -> Response:
         if isinstance(exc, exceptions.NotAuthenticated):
