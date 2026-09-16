@@ -14,7 +14,7 @@ dev = [
   "pytest-cov>=6.2,<7",
   "pytest-django>=4.11,<5",
   "PyYAML>=6.0.2,<7",
-  "ruff>=0.12,<1",
+  "ruff>=0.16.7,<1",
 ]
 
 [tool.uv]
