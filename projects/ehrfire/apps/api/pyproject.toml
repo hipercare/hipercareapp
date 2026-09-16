@@ -11,7 +11,7 @@ dependencies = [
   "Django[argon2]>=6.0.8,<6.1",
   "djangorestframework>=3.16,<3.17",
   "ehrfire-core",
-  "gunicorn>=23,<24",
+  "gunicorn>=23,<27",
   "psycopg[binary]>=3.2,<3.3",
 ]
 
