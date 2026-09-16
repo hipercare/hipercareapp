@@ -10,7 +10,7 @@ dependencies = [
   "ehrfire-api",
   "ehrfire-access",
   "hipercare-access-policies",
-  "Django[argon2]>=6.0.8,<6.1",
+  "Django[argon2]>=6.0.8,<6.2",
 ]
 
 [build-system]
