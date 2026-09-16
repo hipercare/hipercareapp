@@ -26,7 +26,7 @@ CMD ["pnpm", "--filter", "@hipercare/web", "dev"]
 FROM workspace AS build
 RUN pnpm --filter @hipercare/web... build
 
-FROM caddy:2.10-alpine AS production
+FROM caddy:2.11-alpine AS production
 COPY infra/docker/web.Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /workspace/apps/web/dist /srv
 EXPOSE 3000
