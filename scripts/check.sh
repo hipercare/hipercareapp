@@ -28,7 +28,7 @@ uv run --package pydantic-djmodel --group test pytest \
 uv run --package ehrfire-fhir-r5 --group test pytest \
   -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
 uv run --package ehrfire-fhir-r5 --extra generation python projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check
-uv run --package ehrfire-api pytest \
+uv run --package ehrfire-api --group test pytest \
   -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
 uv run python scripts/validate-contracts.py
 uv run python scripts/validate-n8n-workflows.py
@@ -40,3 +40,5 @@ uv run --package hipercare-core python services/pipeline/api/manage.py makemigra
 uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
 uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-schema.py --check
 uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check
+uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
+uv run --package ehrfire-client pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests

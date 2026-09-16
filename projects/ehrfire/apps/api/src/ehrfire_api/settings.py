@@ -142,6 +142,19 @@ EHRFIRE_AUTHORIZATION_BACKEND = os.getenv("EHRFIRE_AUTHORIZATION_BACKEND", "")
 # are intentionally not environment toggles or production activation approvals.
 EHRFIRE_PROJECTIONS_ENABLED = False
 EHRFIRE_EVENT_TRANSPORT = ""
+# Source-only experimental protocols. No environment toggle or shipped authenticator.
+EHRFIRE_BUNDLES_ENABLED = False
+EHRFIRE_WORKLOAD_AUTHENTICATOR = ""
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"safe_http": {"()": "ehrfire_api.logging.SafeHTTPFilter"}},
+    "handlers": {"safe_http": {"class": "logging.StreamHandler", "filters": ["safe_http"]}},
+    "loggers": {
+        name: {"handlers": ["safe_http"], "level": "WARNING", "propagate": False}
+        for name in ("django.request", "django.server", "django.security")
+    },
+}
 # Versioned profile/terminology requirements belong to reviewed Python composition,
 # never request parameters or environment activation toggles. The core defaults
 # to the R5 package's structural-only registry when no registry is supplied here.

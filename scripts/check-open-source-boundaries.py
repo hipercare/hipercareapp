@@ -87,6 +87,13 @@ def main() -> int:
             failures.append(f"Required open-source root is missing: {relative_root}")
     failures.extend(check_imports(EHRFIRE_ROOT, ("hipercare", "hipercare_ai", "hipercare_core")))
     failures.extend(check_typescript_imports(EHRFIRE_ROOT))
+    failures.extend(check_typescript_imports(ROOT / "packages" / "ehrfire-client"))
+    failures.extend(
+        check_imports(
+            EHRFIRE_ROOT / "packages" / "client",
+            ("django", "ehrfire_core", "ehrfire_api", "ehrfire_access"),
+        )
+    )
     failures.extend(
         check_imports(
             GENERATOR_ROOT,

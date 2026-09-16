@@ -73,7 +73,7 @@ def support_matrix() -> dict:
                     "AuditEvent": "access-mutation-evidence-experiment",
                     "CapabilityStatement": "metadata-response-experiment",
                     "OperationOutcome": "error-response-experiment",
-                    "Bundle": "search-history-response-experiment",
+                    "Bundle": "search-history-snapshot-and-disabled-transaction-experiment",
                 }.get(kind, "none"),
                 "generated_persistence": "unaccepted-experiment"
                 if kind in ("Patient", "Observation")

@@ -27,6 +27,10 @@ Current scope:
   [kernel operations](docs/kernel-operations.md).
 - No frontend or Node dependency. The retained shell lives at `apps/ehrfire-web`.
 - Default-deny authorization and allowlisted `/healthz`, `/readyz` and R5 metadata.
+- Generated OpenAPI/Python/browser contracts, server-controlled response metadata,
+  body-only bounded search and an isolated Django-free snapshot client. Bounded
+  batch/transactions are disabled by default; workload snapshots have no selected
+  authenticator. See [API contracts and limitations](docs/api-contracts.md).
 - Synthetic data only.
 
 The current code is an engineering foundation. It is not a complete FHIR
@@ -43,8 +47,11 @@ uv run --package pydantic-djmodel pytest \
   -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
 uv run --package ehrfire-fhir-r5 pytest \
   -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
-uv run --package ehrfire-api pytest \
+uv run --package ehrfire-api --group test pytest \
   -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
+uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
+uv run --package ehrfire-client pytest \
+  -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
 uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
 uv run python scripts/check-ehrfire-extraction.py
 ```

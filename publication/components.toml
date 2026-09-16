@@ -2,6 +2,20 @@ schema_version = "1.0.0"
 publication_enabled = false
 
 [[components]]
+name = "ehrfire-client"
+path = "projects/ehrfire/packages/client"
+visibility = "intended-public"
+kind = "python"
+publish = false
+
+[[components]]
+name = "@ehrfire/client"
+path = "packages/ehrfire-client"
+visibility = "intended-public"
+kind = "javascript"
+publish = false
+
+[[components]]
 name = "ehrfire-web"
 path = "apps/ehrfire-web"
 visibility = "undecided"

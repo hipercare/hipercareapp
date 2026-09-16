@@ -68,8 +68,9 @@ def test_capability_statement_is_public_and_exactly_r5() -> None:
 def test_capability_statement_supports_white_label_name() -> None:
     response = APIClient().get("/fhir/R5/metadata")
     assert response.status_code == 200
+    assert "Synthetic Clinic Record" in response.json()["implementation"]["description"]
     assert response.json()["software"] == {
-        "name": "Synthetic Clinic Record",
+        "name": "EHRFire",
         "version": "0.1.0",
     }
 
@@ -125,18 +126,22 @@ def test_patient_create_read_search_update_and_history(
 
     read = client.get("/fhir/R5/Patient/synthetic-patient")
     assert read.status_code == 200
-    assert read.json() == patient()
+    assert {k: v for k, v in read.json().items() if k != "meta"} == patient()
+    assert read.json()["meta"]["versionId"] == "1"
 
-    searched = client.get(
-        "/fhir/R5/Patient",
-        {"identifier": "https://example.invalid/mrn|SYNTHETIC-001"},
+    searched = client.post(
+        "/fhir/R5/Patient/_search",
+        "identifier=https%3A%2F%2Fexample.invalid%2Fmrn%7CSYNTHETIC-001",
+        content_type="application/x-www-form-urlencoded",
     )
     assert searched.status_code == 200
     Bundle.model_validate(searched.json())
-    assert searched.json()["total"] == 1
-    searched_by_name = client.get("/fhir/R5/Patient", {"name": "exam"})
+    assert len(searched.json()["entry"]) == 1
+    searched_by_name = client.post(
+        "/fhir/R5/Patient/_search", "name=exam", content_type="application/x-www-form-urlencoded"
+    )
     assert searched_by_name.status_code == 200
-    assert searched_by_name.json()["total"] == 1
+    assert len(searched_by_name.json()["entry"]) == 1
 
     updated_payload = patient()
     updated_payload["active"] = False
@@ -155,7 +160,7 @@ def test_patient_create_read_search_update_and_history(
         format="json",
         HTTP_IF_MATCH='W/"1"',
     )
-    assert stale.status_code == 409
+    assert stale.status_code == 412
 
     history = client.get("/fhir/R5/Patient/synthetic-patient/_history")
     assert history.status_code == 200
@@ -204,9 +209,9 @@ def test_primitive_metadata_and_extensions_round_trip_losslessly(
         HTTP_IDEMPOTENCY_KEY="lossless-create-0001",
     )
     assert created.status_code == 201
-    assert created.json() == resource
-    assert client.get("/fhir/R5/Patient/lossless-patient").json() == resource
-    assert client.get("/fhir/R5/Patient/lossless-patient/_history/1").json() == resource
+    assert {k: v for k, v in created.json().items() if k != "meta"} == resource
+    assert client.get("/fhir/R5/Patient/lossless-patient").json() == created.json()
+    assert client.get("/fhir/R5/Patient/lossless-patient/_history/1").json() == created.json()
     assert FhirResourceVersion.objects.get().payload == resource
 
 
@@ -381,7 +386,7 @@ def test_delete_appends_a_tombstone_and_preserves_history(
     assert current.status_code == 410
     assert current.headers["ETag"] == 'W/"2"'
     assert current.json()["issue"][0]["code"] == "deleted"
-    assert client.get("/fhir/R5/Patient").json()["total"] == 0
+    assert client.get("/fhir/R5/Patient").json()["entry"] == []
     rejected_reference = client.post(
         "/fhir/R5/Observation",
         {
@@ -402,7 +407,7 @@ def test_delete_appends_a_tombstone_and_preserves_history(
         "/fhir/R5/Patient/synthetic-patient",
         HTTP_IF_MATCH='W/"1"',
     )
-    assert stale.status_code == 409
+    assert stale.status_code == 412
     history = client.get("/fhir/R5/Patient/synthetic-patient/_history")
     assert history.status_code == 200
     Bundle.model_validate(history.json())
@@ -434,9 +439,7 @@ def test_all_reference_fields_are_tenant_local(
         HTTP_IDEMPOTENCY_KEY="external-reference-0001",
     )
     assert rejected_external.status_code == 400
-    assert (
-        "External or unsupported references" in rejected_external.json()["issue"][0]["diagnostics"]
-    )
+    assert "Request validation failed" == rejected_external.json()["issue"][0]["diagnostics"]
 
     missing_contained = patient("missing-contained")
     missing_contained["managingOrganization"] = {"reference": "#missing"}
@@ -447,9 +450,7 @@ def test_all_reference_fields_are_tenant_local(
         HTTP_IDEMPOTENCY_KEY="contained-reference-0001",
     )
     assert rejected_contained.status_code == 400
-    assert rejected_contained.json()["issue"][0]["diagnostics"] == (
-        "Contained reference is unavailable"
-    )
+    assert rejected_contained.json()["issue"][0]["diagnostics"] == ("Request validation failed")
     assert FhirResource.objects.count() == 0
 
 
@@ -463,8 +464,9 @@ def test_create_rolls_back_every_record_when_idempotency_write_fails(
         raise RuntimeError("synthetic idempotency failure")
 
     monkeypatch.setattr(FhirIdempotencyRecord, "save", fail_save)
-    with pytest.raises(RuntimeError, match="synthetic idempotency failure"):
-        client.post("/fhir/R5/Patient", patient(), format="json", **IDEMPOTENCY_HEADER)
+    response = client.post("/fhir/R5/Patient", patient(), format="json", **IDEMPOTENCY_HEADER)
+    assert response.status_code == 500
+    assert "synthetic idempotency failure" not in response.content.decode()
     assert FhirResource.objects.count() == 0
     assert FhirResourceVersion.objects.count() == 0
     assert FhirAuditEvent.objects.count() == 0

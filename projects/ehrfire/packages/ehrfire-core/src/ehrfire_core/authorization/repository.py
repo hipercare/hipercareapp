@@ -101,6 +101,9 @@ def protected(action: Action):
                     # No lazy querysets may escape a policy scope.
                     # The kernel returns materialized rows.
                     scope.check()
+                    from ehrfire_core.transactions import enlist
+
+                    enlist(scope)
                     return result
                 finally:
                     active_scope.reset(token)

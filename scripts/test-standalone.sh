@@ -23,12 +23,12 @@ for source, destination in inputs.items():
 # Explicit extracted workspace: never discover the enclosing private monorepo.
 (target / "pyproject.toml").write_text('''[tool.uv.workspace]
 members = ["source/pydantic-djmodel", "source/ehrfire/packages/fhir-r5",
- "source/ehrfire/packages/ehrfire-core", "source/ehrfire/apps/api", "source/ehrfire-access"]
+ "source/ehrfire/packages/ehrfire-core", "source/ehrfire/packages/client", "source/ehrfire/apps/api", "source/ehrfire-access"]
 ''')
 PY
 cd "$TEMP"
 unset PYTHONPATH DJANGO_SETTINGS_MODULE
-for project in source/pydantic-djmodel source/ehrfire/packages/fhir-r5 source/ehrfire/packages/ehrfire-core source/ehrfire/apps/api source/ehrfire-access; do
+for project in source/ehrfire/packages/client source/pydantic-djmodel source/ehrfire/packages/fhir-r5 source/ehrfire/packages/ehrfire-core source/ehrfire/apps/api source/ehrfire-access; do
   uv build --no-sources "$project" --out-dir "$TEMP/wheels"
 done
 python3 - "$TEMP/wheels" <<'PY_WHEEL'
@@ -48,4 +48,5 @@ uv pip install --python "$TEMP/venv/bin/python" "$TEMP"/wheels/*.whl \
 "$TEMP/venv/bin/python" -m pytest -c source/ehrfire/apps/api/pyproject.toml source/ehrfire/apps/api/tests
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django makemigrations --check --dry-run
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django check
+"$TEMP/venv/bin/python" -m pytest -c source/ehrfire/packages/client/pyproject.toml source/ehrfire/packages/client/tests
 "$TEMP/venv/bin/python" -c 'import importlib.util as u; assert all(u.find_spec(m) is None for m in ("hipercare", "hipercare_core", "hipercare_ehrfire", "hipercare_access_policies"))'

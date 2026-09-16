@@ -23,4 +23,9 @@ export default tseslint.config(
       "@typescript-eslint/no-floating-promises": "error",
     },
   },
+  {
+    ...tseslint.configs.disableTypeChecked,
+    files: ["packages/ehrfire-client/tests/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
 );

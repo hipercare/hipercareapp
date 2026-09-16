@@ -13,6 +13,10 @@ packages. Frontends are separate deployments. M01 source paths and Compose
 configuration are migrated; exact dependency/container acceptance is still open.
 No clinical workflow or model-backed feature is enabled.
 
+M06 adds bounded synthetic API contracts and isolated clients. Bundles are
+disabled by default; workload snapshots have no selected authenticator. See
+`docs/validation/m06-api-contracts.md` for source versus acceptance limits.
+
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
@@ -23,6 +27,8 @@ No clinical workflow or model-backed feature is enabled.
   bounded profile/terminology hooks and native relationship assertions; their
   REST routes and all clinical identity/authority workflows remain disabled.
 - `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
+- `projects/ehrfire/packages/client`: Apache-2.0 Django-free snapshot contracts/client.
+- `packages/ehrfire-client`: independently retained Apache-2.0 browser read/search client.
 - `services/ehrfire`: private EHRFire composition, separate chart database.
 - `extensions/ehrfire_access`: intended-public deny-only backend; release license pending.
 - `extensions/hipercare_access_policies`: private empty policy registry.
@@ -788,6 +794,36 @@ attribution, independent reuse and non-endorsement safeguards remain.
 - Rationale: advance reusable synthetic infrastructure without equating a Python
   FHIR model, native relationship, provider receipt or matrix row with clinical
   correctness, identity proofing or permission to expose a new endpoint.
+
+### 2026-09-16 — M06 isolates bounded API contracts and current-authority snapshots
+
+- Keep canonical `/fhir/R5` and non-redirecting slash aliases. Response-only server
+  metadata never rewrites retained source/hash; stale ETags use 412. Clinical
+  search values go in POST form bodies, never query URLs. Bounded context-bound
+  cursors reauthorize every page; they are not standard full FHIR paging or
+  snapshot isolation. Sanitize HTTP errors/logs and disable response caching.
+- The bounded batch/transaction experiment is disabled by default. Every entry
+  uses the ordinary repository; atomic groups recheck all decisions before
+  commit and roll back on failure. Create URNs/receipts do not provide overall
+  Bundle idempotency, conditional/cyclic transaction support or conformance.
+- Private snapshots select explicit versions/categories under verified workload
+  and delegated-user context, patient/encounter anchors and fresh repository
+  policy. No authenticator/provider is shipped or selected, cookies/header-only
+  identities cannot grant access, and the browser edge denies `/internal/*`.
+  Responses are non-persistent, bounded, hashed and explicitly synthetic-only.
+- API-owned OpenAPI v1 generates Python/browser DTOs. The Python client has no
+  Django/chart ORM or HTTP dependency; a reviewed injected transport owns TLS,
+  credentials, origin, timeout/byte/redirect limits. The separate browser package
+  never calls workload snapshots. Both retain Apache notices and disabled
+  publication. Backend extraction never requires a frontend/Node build.
+- Grant/transparency-query, amendment and proposed-update schemas remain
+  design-only. Clinical field/category policy, Consent/identity, official R5,
+  declared-matrix/standalone and PostgreSQL/runtime acceptance remain open.
+  No migration, retained-data change, Docker verification or clinical activation
+  follows. Use Conda `hipercare`; continue skipping Docker as requested.
+- Rationale: exercise reusable synthetic read/transaction/consumer boundaries
+  without confusing generated shapes, historical evidence or authenticated
+  transport with patient permission or an implemented clinical workflow.
 
 ## Adding Future Decisions
 

@@ -4,7 +4,7 @@ This file is Git-tracked. It records the proposed target, the local implementati
 
 **Status:** Non-production demonstration MVP; generic synthetic infrastructure first, client-specific clinical/release decisions deferred
 
-**Date:** 2026-09-15
+**Date:** 2026-09-16
 
 **Scope:** Reusable EHRFire/backend and frontend foundations for a synthetic-data MVP shown to physicians and investors; US-first market intent, no selected state, production deployment or clinical use case
 
@@ -60,7 +60,7 @@ These evidence keys are referenced by the milestone tasks. Existing source is re
 | E01 | `packages/pydantic-djmodel/{pyproject.toml,LICENSE,UPSTREAM.md,src/pydantic_djmodel,tests}`: MIT provenance, recursive IR/graph compiler, static scalar/owned/ordered models, explicit preservation profiles, create/reconstruct adapters, CLI, manifest v3 and review-only diffs. | Exact-matrix/property/standalone acceptance remains open; E13 records M02 source and diagnostic evidence. FHIR policy remains outside the generic package. |
 | E02 | `projects/ehrfire/packages/fhir-r5`: exact `fhir.resources==8.3.0` metadata, staged resource registry/search, bounded profile/terminology contracts, external hybrid policy and static `src/ehrfire_fhir_r5/generated` models/manifest. Generated input provenance is explicitly diagnostic; official lock integrity is still `null`. | E14 records the Patient/Observation hybrid experiment; E16 records M05's synthetic foundation and offline candidates. Exact 8.3.0/official archive regeneration, official validation, PostgreSQL and active projections remain open. |
 | E03 | `projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/{tenancy,fhir_store}`: tenant/membership models; resource identity, immutable JSON versions, tombstones, hashed create replay, audit/outbox rows and selected search indexes. | M04 adds policy-bound evidence/reference/index/delivery infrastructure (E15); accepted generated projections, full stewardship/clinical policy and live delivery remain open. |
-| E04 | `projects/ehrfire/apps/api`: independent reference settings and `/fhir/R5/...` routes for metadata, CRUD, history/vread and selected search; API and PostgreSQL concurrency tests. | `projects/ehrfire/apps/api` reusable REST/reference project plus the private `services/ehrfire` composition; approved API prefix, profile tests, snapshots and mandatory access enforcement. Current membership/role checks are not patient-directed authorization. |
+| E04 | `projects/ehrfire/apps/api`: independent reference settings and retained `/fhir/R5` metadata/CRUD/history/vread/body-search routes. M06 adds bounded default-disabled Bundles, default-denied workload snapshots and generated contracts (E17). | Full profile/conformance, authenticated workload integration and M07 patient-directed policy remain open; the mandatory repository denies access without a valid backend decision. |
 | E05 | `services/pipeline/api/src/hipercare/{jobs,ai_assistance,organizations,capabilities,jurisdictions,audit,clinical_repositories}` and `services/pipeline/api/tests`: proprietary foundation, `AsyncJob`, post-commit Celery dispatch, review-state models and synthetic transitional adapters. | Explicit ownership/migration into the private Pipeline/product boundary; no production pipeline definition/run/step engine or FHIR promotion flow yet. |
 | E06 | `services/pipeline/worker`, `infra/docker/pipeline-worker.Dockerfile`: non-HTTP worker, pinned HiperHealth wrapper, identifier envelopes, allowlists and draft validators. `tasks.py` registers no clinical task. | `services/pipeline/worker` after D07; preserve worker isolation. Model calls, clinical analysis and chart mutation remain disabled. |
 | E07 | `apps/web`, `apps/mobile`, `apps/ehrfire-web`; `packages/{api-client,contracts,design-tokens,test-fixtures}`: shells, shared tooling and current core-API contracts. | Clinical/patient UI, generated EHRFire/Pipeline clients, grants/review workflows; the standalone upstream web shell is now outside the backend with its license preserved. No clinical mobile workflow or offline PHI. |
@@ -74,7 +74,9 @@ These evidence keys are referenced by the milestone tasks. Existing source is re
 | E15 | `docs/validation/m04-kernel.md`: mandatory transaction scope, versioned envelope and evidence chains, authorized version/path reference indexes, atomic search repair, additive PostgreSQL guard SQL and EHR-owned polling outbox/receipt contracts. | Diagnostic SQLite lifecycle/fault/replay tests exist. PostgreSQL guards/races/roles/recovery, accepted projections, clinical/Consent policy and an authenticated live delivery adapter remain open; M04 is not complete. |
 | E16 | `docs/validation/m05-resource-profiles.md`: five foundation types in the synthetic repository, six offline candidates, versioned bounded profiles/terminology contracts, native relationship assertions, read-only inspection and packaged support matrix. | 99 API/core and 101 R5 diagnostic tests pass; 11 PostgreSQL cases skip. New REST routes stay disabled; official IG/terminology inputs, generated persistence, identity/clinical workflows, attachments and declared-matrix/runtime acceptance remain open. |
 
-**Key gaps:** the `ehrfire-access` scaffold denies all; there is no patient grant/Consent engine, authorization-aware snapshot endpoint, active authorized generated-projection transaction pipeline (the M03 experiment is uninstalled), clinician/patient clinical UI, or live model-backed workflow. Existing reference checks support only bounded same-tenant/contained references, not the complete reference index in §7.5. Internal audit/provenance snapshots are not full FHIR AuditEvent/Provenance interaction support. The EHR-owned polling publisher has no selected network transport; delivery is not established by outbox rows alone.
+| E17 | `docs/validation/m06-api-contracts.md`: server metadata/preconditions, body-only bounded search, atomic policy-rechecked Bundle experiment, workload snapshot boundary, generated OpenAPI and isolated Python/browser clients. | Synthetic consumer/denial/rollback diagnostics exist. Bundles stay disabled, workload authenticator unselected; full clinical contracts, official conformance, PostgreSQL and exact Python/Node/toolchain acceptance remain open. |
+
+**Key gaps:** the `ehrfire-access` scaffold denies all; there is no patient grant/Consent engine, approved workload authenticator or clinical snapshot policy, active authorized generated-projection transaction pipeline (the M03 experiment is uninstalled), clinician/patient clinical UI, or live model-backed workflow. Existing reference checks support only bounded same-tenant/contained references, not the complete reference index in §7.5. Internal audit/provenance snapshots are not full FHIR AuditEvent/Provenance interaction support. The EHR-owned polling publisher has no selected network transport; delivery is not established by outbox rows alone.
 
 **Superseded source:** OpenEMR/R4 synthetic adapters remain transitional; do not port them as an R5 compatibility promise. The removed FastAPI service is not the new Pipeline API. Neither n8n nor the AI worker becomes an authorization authority or a second chart.
 
@@ -605,7 +607,7 @@ Do not generate and expose every FHIR resource at once. Start with a clinically 
 - [ ] `[IN_PROGRESS]` AuditEvent export/mapping — internal R5 snapshots and chains; export/interactions and official evidence remain open (E15); M04-T08/M07-T12.
 - [ ] `[IN_PROGRESS]` CapabilityStatement — bounded reference metadata only; M06-T01/T08.
 - [ ] `[IN_PROGRESS]` OperationOutcome — reference API error helper; full contract/conformance evidence remains M06-T02/T08.
-- [ ] `[IN_PROGRESS]` Bundle — search/history response construction only; snapshot, batch and transaction semantics remain M06-T04/T05.
+- [ ] `[IN_PROGRESS]` Bundle — search/history and bounded synthetic snapshots plus default-disabled batch/transaction experiment (E17); full semantics/conformance remain M06-T04/T05/T08.
 
 Only a resource/profile that has persistence, round-trip, authorization, search and API contract tests is considered supported.
 
@@ -615,20 +617,22 @@ Only a resource/profile that has persistence, round-trip, authorization, search 
 
 ### Initial FHIR interactions
 
-- `GET /fhir/metadata`
-- `POST /fhir/{ResourceType}`
-- `GET /fhir/{ResourceType}/{id}`
-- `PUT /fhir/{ResourceType}/{id}`
-- `DELETE /fhir/{ResourceType}/{id}` as versioned logical deletion
-- `GET /fhir/{ResourceType}/{id}/_history`
-- `GET /fhir/{ResourceType}/{id}/_history/{vid}`
-- supported type-level searches
-- JSON batch/transaction Bundle after single-resource semantics are stable
+- `GET /fhir/R5/metadata` and generated `/fhir/R5/openapi.json`
+- `POST /fhir/R5/{ResourceType}`
+- `GET /fhir/R5/{ResourceType}/{id}`
+- `PUT /fhir/R5/{ResourceType}/{id}`
+- `DELETE /fhir/R5/{ResourceType}/{id}` as versioned logical deletion
+- `GET /fhir/R5/{ResourceType}/{id}/_history`
+- `GET /fhir/R5/{ResourceType}/{id}/_history/{vid}`
+- `POST /fhir/R5/{ResourceType}/_search` with body-only supported search values
+- JSON batch/transaction Bundle at `/fhir/R5`: bounded experiment, disabled by default (E17)
+
+M06 retains the versioned prefix and adds slash aliases without redirects. Only the original three experimental types are exposed. The bounded POST cursor extension is not full standard FHIR paging; approved deployment/profile and official conformance evidence remain open. See `projects/ehrfire/docs/api-contracts.md` for implemented limits versus target support.
 
 ### Concurrency and HTTP rules
 
 - Return and honor version ETags.
-- Require `If-Match` for safety-critical updates.
+- Require `If-Match` for updates/deletes; stale versions return 412.
 - Maintain server-controlled `meta.versionId` and `meta.lastUpdated`.
 - Return FHIR `OperationOutcome` for validation and business failures.
 - Use idempotency keys for create commands where clients may retry.
@@ -643,7 +647,7 @@ Avoid forcing the Pipeline Service to issue many loosely correlated FHIR searche
 POST /internal/v1/clinical-snapshots
 ```
 
-It returns an authorized Bundle plus the exact resource/version references used. The request includes patient, encounter/case, purpose of use and requested data categories. EHRFire applies minimum-necessary policy before constructing the snapshot.
+The target returns an authorized Bundle plus exact resource/version references. M06 implements bounded patient/optional-encounter/category/version selection, hashes and decision/authority evidence, with purpose taken from the verified workload context rather than the body. It remains synthetic-only and denied without a configured authenticator; no real identity provider or clinical minimum-necessary policy is selected. M07 must complete those semantics before clinical use. The browser edge explicitly denies `/internal/*` (runtime verification remains open).
 
 ## 11. Security, identity and audit
 
@@ -1120,18 +1124,18 @@ On 2026-09-15 the user requested using Conda `hipercare`, skipping Docker work f
 
 ### M06 / Phase 6 — FHIR contracts, internal snapshots and client APIs
 
-**Status:** `[IN_PROGRESS]` · **Depends on:** M04/M05 and M07 authorization before clinical exposure. **Accountability:** EHRFire API/contracts; owners pending.
+**Status:** `[IN_PROGRESS]` — bounded synthetic source delivered, acceptance open (E17). **Depends on:** M04/M05 and M07 authorization before clinical exposure. **Accountability:** EHRFire API/contracts; owners pending.
 
-- [ ] `[IN_PROGRESS]` **M06-T01** Adapt the bounded reference `CapabilityStatement` to the approved base URL/profile/search/interaction matrix and engine/security provenance. Decide `/fhir/...` versus current `/fhir/R5/...` in versioned contracts; never advertise generated but unsupported resources (E04).
-- [ ] `[VERIFY]` **M06-T02** Run current create/read/update/delete/search/history/vread, `If-Match`/ETag, server `meta`, idempotency, FHIR JSON media-type, CSRF and OperationOutcome tests (E04). Target interactions require additional policy/profile validation, tracked separately.
-- [ ] `[TODO]` **M06-T03** Route every target interaction through M04's policy-aware repository, including errors, unknown resources, method/media handling, pagination and signed-content actions. Reconcile status/precondition semantics with the selected R5 conformance cases; maintain non-disclosure.
-- [ ] `[TODO]` **M06-T04** Implement JSON batch/transaction Bundle only after single-resource semantics pass. Define all-or-nothing transaction behavior, per-entry policy, intra-Bundle references, preconditions, replay and rollback; existing search/history Bundle output is not transaction support.
-- [ ] `[TODO]` **M06-T05** Implement `POST /internal/v1/clinical-snapshots` with authenticated workload/user context, patient/encounter/purpose/category constraints, minimum-necessary authorized Bundle, exact resource versions, content hash and decision/authority references. Reauthorize each retrieval.
-- [ ] `[TODO]` **M06-T06** Define versioned grant/transparency, amendment, proposed-update and internal/public API contracts with validated errors and request limits. Generate OpenAPI/clients rather than hand-maintaining duplicate DTOs; keep clinical content out of URLs and routine logs.
-- [ ] `[TODO]` **M06-T07** Add narrowly scoped FHIR/client packages and consumer contract tests for the Pipeline service and web UI. Preserve private/intended-public dependency boundaries and explicit publication classifications.
-- [ ] `[TODO]` **M06-T08** Run official R5/profile conformance and object/property/cross-tenant/purpose tests for every declared interaction, snapshot and reference path. Unsupported include/revinclude/operations/export paths must reject safely until implemented and tested.
+- [ ] `[IN_PROGRESS]` **M06-T01** Retain canonical `/fhir/R5` with non-redirecting slash aliases; metadata reflects the original three REST types, bounded search/profile matrix, stable EHRFire engine identity and conditionally advertised Bundle experiment. Public OpenAPI v1 is generated. Approved deployment origins, clinical profiles and official capability conformance remain open (E17).
+- [ ] `[VERIFY]` **M06-T02** Local synthetic CRUD/history/vread/replay/media/CSRF tests pass. Returned resources now overlay server `meta` without rewriting stored JSON; stale If-Match returns 412 and other conflicts remain 409. Declared dependency-matrix, PostgreSQL concurrency and selected-profile acceptance remain open (E17).
+- [ ] `[IN_PROGRESS]` **M06-T03** Existing and new experimental interactions use the mandatory repository. Body-only POST search, bounded policy-rechecked cursors/history, safe unsupported-route errors, request limits, no-store responses and HTTP-log sanitization are implemented/tested. The custom search cursor is not full standard FHIR paging. Signed-content actions, full obligation semantics and all-profile conformance remain disabled/open (E17).
+- [ ] `[IN_PROGRESS]` **M06-T04** Implement bounded default-disabled JSON batch/transaction handlers: per-entry policy, final group freshness, atomic rollback, dependency-ordered create URNs, ETag checks and existing create receipts. Independent batch outcomes are tested; cyclic/conditional/PATCH/dependent-batch interactions reject. No overall Bundle receipt or full FHIR transaction claim. PostgreSQL/official/recovery acceptance remains open (E17).
+- [ ] `[IN_PROGRESS]` **M06-T05** Private `POST /internal/v1/clinical-snapshots` adapter and public core service bind a verified workload/delegated user context to tenant, patient/encounter, synthetic purpose, category and explicit version selection. Exact versions/hashes/authority evidence and fresh final checks are tested; browser edge denies the route. No authenticator/provider is shipped or selected. Clinical minimum-necessary/category/property policy and M07 identity/Consent integration remain open (E17).
+- [ ] `[IN_PROGRESS]` **M06-T06** OpenAPI 3.1 v1, generated Python/TypeScript DTOs, packaged narrow validators and limits/error contracts are maintained with drift checks. Grant/transparency-query/amendment/proposed-update schemas are explicitly design-only: no endpoints, approved disclosure semantics, signed-content mutation or clinical activation. Those contracts require M07/client review and implementation (E17).
+- [ ] `[VERIFY]` **M06-T07** Add intended-public Apache-2.0 `ehrfire-client` (Django-free, injected workload transport) and separate `@ehrfire/client` (same-origin browser read/search), both publication-disabled. Private Pipeline consumer and browser transport tests pass locally; web-app consumer tests are maintained but unrun. API tests validate real synthetic responses with the independent client. No chart ORM dependency or live adapter. Exact Node/pnpm lint/typecheck/build, standalone wheel installs and full declared-matrix consumer acceptance remain open (E17).
+- [ ] `[IN_PROGRESS]` **M06-T08** Synthetic tests cover object/property/tenant/purpose denial, revocation, Bundle rollback, malformed/media/size errors, snapshot selection and unsupported includes/operations/export. Official R5/profile validator and artifacts, all declared-matrix and PostgreSQL race/recovery evidence remain missing. These diagnostics do not close conformance or clinical authorization acceptance (E17).
 
-**Exit evidence:** generated, versioned contracts match the running API and declared capabilities; conformance, authorization, error/media and snapshot minimum-necessary tests pass. No clinical route is activated merely because its handler exists.
+**Exit evidence:** not yet met. E17 records bounded source and diagnostic results, not a complete FHIR server, workload identity integration or clinical release. Generated contract freshness passes locally; official conformance, exact dependency/runtime evidence and M07 minimum-necessary identity/policy acceptance remain open. No clinical route is activated merely because its handler exists.
 
 ### M07 / Phase 7 — Access engine, patient governance and non-AI web slice
 
@@ -1326,7 +1330,7 @@ The original 23 criteria remain tracked below. Synthetic no-model execution can 
 - [ ] `[IN_PROGRESS]` **VS-03** EHRFire creates, reads, updates, searches, versions and audits those resources. E16 adds five synthetic repository types to the original three; REST still exposes only the original experiment. Accepted generation, policy/conformance and runtime evidence remain open.
 - [ ] `[VERIFY]` **VS-04** ETags prevent stale updates. E15/E16 record bounded diagnostic tests; declared-matrix/PostgreSQL concurrency and all selected-resource acceptance remain M04-T02/M06-T02 work.
 - [ ] `[IN_PROGRESS]` **VS-05** Tenant and patient authorization tests deny unauthorized reads, writes, searches and reference traversal. E04 has tenant tests; full patient/purpose/property enforcement remains M07-T14.
-- [ ] `[TODO]` **VS-06** Pipeline obtains an authorized, version-pinned encounter snapshot. M06-T05, M08-T03/T04.
+- [ ] `[IN_PROGRESS]` **VS-06** Pipeline has an isolated version-pinned snapshot client and synthetic consumer test (E17), not a live authorized workload integration. Authenticator/clinical policy and the Pipeline execution path remain M06-T05, M07 and M08-T03/T04.
 - [ ] `[BLOCKED]` **VS-07** Celery executes the approved clinical analysis using identifier-only messages. M08-T11/T12 and all prior activation gates; no clinical task is currently registered.
 - [ ] `[IN_PROGRESS]` **VS-08** The AI result is stored as an unsigned structured draft. E05/E06 provide schema/review-state foundations, not an executed AI workflow; M08-T06/T12.
 - [ ] `[TODO]` **VS-09** A clinician can accept, edit or reject the draft through the authorized UI/API. M08-T07.

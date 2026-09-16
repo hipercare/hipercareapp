@@ -1,6 +1,6 @@
 # PLAN.md implementation status
 
-Updated: 2026-09-15. Source and local diagnostics are not production acceptance.
+Updated: 2026-09-16. Source and local diagnostics are not production acceptance.
 
 ## M00 — engineering scope settled; clinical/release choices deferred
 
@@ -32,7 +32,8 @@ market intent does not select a state or establish nationwide clinical readiness
 - Five Compose/Sugar profiles declare two separate PostgreSQL services, separate
   non-superuser app owners/session keys, and a dedicated worker broker user/vhost.
   The edge routes `/api/*` to Pipeline and `/fhir/*` to EHRFire. Production
-  OIDC/PKCE and authenticated snapshot/proposal interfaces are not implemented.
+  OIDC/PKCE and live authenticated snapshot/proposal integration are not implemented;
+  M06 adds a default-denied snapshot adapter without a selected authenticator.
 - Integration/restore scripts now require explicit disposable-test creation and
   never select existing/operator projects or inherited application credentials.
   Image publication is disabled; isolated backend wheel CI is defined, not proven.
@@ -170,9 +171,41 @@ generation/profile/terminology/conformance, real identity/policy workflows,
 attachments and runtime evidence. Signing, amendments and client-specific clinical
 work remain deferred, not implied by native FHIR `status` values.
 
+## M06 — bounded API/snapshot/client infrastructure; acceptance incomplete
+
+The canonical `/fhir/R5` prefix is retained with non-redirecting slash aliases.
+Server response metadata does not rewrite stored JSON, stale ETags return 412,
+and bounded body-only POST search avoids clinical URL filters. Signed cursors
+bind request context and reauthorize each page; this custom protocol is not full
+standard FHIR paging. HTTP errors/logs are sanitized and responses use no-store.
+
+Default-disabled batch/transaction handlers call the ordinary repository for
+each entry, recheck all decisions at group commit, resolve bounded create URNs
+and roll back failed transactions. Batch entries are independent. Cyclic,
+conditional, PATCH and dependent-batch interactions reject; create receipts do
+not provide an overall Bundle replay guarantee. PostgreSQL acceptance remains open.
+
+The private snapshot adapter requires a configured workload/delegation verifier
+(none shipped), current user policy and explicit patient/encounter/category/version
+selection. It returns bounded, non-persistent synthetic Bundles with exact
+versions/hashes and decision/authority references. No header-only identity,
+browser session fallback, clinical minimum-necessary policy or queued run exists.
+The browser edge configuration explicitly denies `/internal/*`; runtime is unverified.
+
+Versioned OpenAPI generates isolated Python and TypeScript contracts. The new
+Apache-2.0 clients retain public/private dependency direction and publication
+guards. Python snapshot transport is injected, not a live adapter; browser
+transport supports same-origin read/search only. Grant/transparency-query,
+amendment and proposed-update DTOs are design-only, not active workflows.
+
+[M06 evidence](validation/m06-api-contracts.md) distinguishes local synthetic
+tests from exact-version, PostgreSQL, official/profile and clinical-policy gates.
+M06 stays **IN_PROGRESS**. No Docker, retained-data migration, model call,
+publication or new clinical resource activation occurred.
+
 ## Earlier executed validation and unresolved baseline blockers
 
-The following is the M01 historical snapshot; M02–M05 records above contain later
+The following is the M01 historical snapshot; M02–M06 records above contain later
 suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local
@@ -199,7 +232,7 @@ AI-assisted workflows are deferred or separately gated.
 
 Before clinical use: select a real workflow and approved profiles/terminology;
 resolve official R5 integrity and conformance; implement full authorization,
-consent/retention, OIDC/workload identity, snapshots/proposals and reliable
+consent/retention, OIDC/workload identity, clinical snapshots/proposals and reliable
 outbox/reconciliation; pass all pinned tests, concurrency/security/restore cases;
 and obtain actual clinical/privacy/security/hosting/release approvals. Public
 extraction/name/license clearance is a separate future approval. None of these

@@ -7,6 +7,7 @@ COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
+COPY packages/ehrfire-client/package.json packages/ehrfire-client/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/design-tokens/package.json packages/design-tokens/package.json
 COPY packages/test-fixtures/package.json packages/test-fixtures/package.json
@@ -14,6 +15,7 @@ RUN pnpm install --no-frozen-lockfile
 
 COPY apps/web apps/web
 COPY packages/api-client packages/api-client
+COPY packages/ehrfire-client packages/ehrfire-client
 COPY packages/contracts packages/contracts
 COPY packages/design-tokens packages/design-tokens
 

@@ -67,6 +67,10 @@ class ResourceConflict(RuntimeError):
     pass
 
 
+class VersionConflict(ResourceConflict):
+    """An If-Match precondition failed, distinct from an identity/replay conflict."""
+
+
 class UnsupportedSearch(ValueError):
     pass
 
@@ -363,7 +367,7 @@ def update_resource(
         except FhirResource.DoesNotExist as exc:
             raise ResourceNotFound("FHIR resource was not found") from exc
         if resource.current_version != expected_version:
-            raise ResourceConflict("FHIR resource version does not match If-Match")
+            raise VersionConflict("FHIR resource version does not match If-Match")
         resolutions = resolve(
             tenant,
             prepared,
@@ -400,7 +404,7 @@ def delete_resource(
         except FhirResource.DoesNotExist as exc:
             raise ResourceNotFound("FHIR resource was not found") from exc
         if resource.current_version != expected_version:
-            raise ResourceConflict("FHIR resource version does not match If-Match")
+            raise VersionConflict("FHIR resource version does not match If-Match")
         if resource.deleted_at is not None:
             version = resource.versions.get(version=resource.current_version)
             record_audit_event(
@@ -473,8 +477,17 @@ def read_resource_version(
 
 @protected(Action.HISTORY)
 def resource_history(
-    *, tenant: Tenant, resource_type: str, logical_id: str
+    *,
+    tenant: Tenant,
+    resource_type: str,
+    logical_id: str,
+    limit: int = 100,
+    before: int | None = None,
 ) -> list[FhirResourceVersion]:
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise UnsupportedSearch("History count must be between 1 and 100")
+    if before is not None and (type(before) is not int or before < 1):
+        raise UnsupportedSearch("Invalid history position")
     resource = FhirResource.objects.filter(
         tenant=tenant,
         resource_type=resource_type,
@@ -482,7 +495,10 @@ def resource_history(
     ).first()
     if resource is None:
         raise ResourceNotFound("FHIR resource was not found")
-    return list(resource.versions.select_related("resource").order_by("-version"))
+    query = resource.versions.select_related("resource").order_by("-version")
+    if before is not None:
+        query = query.filter(version__lt=before)
+    return list(query[:limit])
 
 
 def _current_index_query(model: type[models.Model], tenant: Tenant, resource_type: str):
@@ -501,17 +517,18 @@ def search_resources(
     resource_type: str,
     parameters: Mapping[str, str],
     limit: int = 50,
+    after: uuid.UUID | None = None,
     _constraint: QueryConstraint,
 ) -> list[FhirResourceVersion]:
     """Search current versions using only the first explicitly supported indexes."""
-    if limit < 1 or limit > 100:
+    if type(limit) is not int or limit < 1 or limit > 100:
         raise UnsupportedSearch("Search count must be between 1 and 100")
     supported = SUPPORTED_SEARCH_PARAMETERS.get(resource_type)
     if supported is None:
         raise UnsupportedSearch("Resource type does not support search")
     unknown = set(parameters) - supported
     if unknown:
-        raise UnsupportedSearch(f"Unsupported search parameter: {sorted(unknown)[0]}")
+        raise UnsupportedSearch("Unsupported search parameter")
 
     resources = FhirResource.objects.filter(
         tenant=tenant,
@@ -520,6 +537,10 @@ def search_resources(
     )
     if _constraint.logical_ids is not None:
         resources = resources.filter(logical_id__in=_constraint.logical_ids)
+    if after is not None:
+        if type(after) is not uuid.UUID:
+            raise UnsupportedSearch("Invalid search position")
+        resources = resources.filter(pk__gt=after)
     for parameter, value in sorted(parameters.items()):
         if not value:
             raise UnsupportedSearch("Search values cannot be empty")
@@ -575,7 +596,7 @@ def search_resources(
             version=F("resource__current_version"),
         )
         .select_related("resource")
-        .order_by("resource__logical_id")[:limit]
+        .order_by("resource_id")[:limit]
     )
 
 
@@ -602,7 +623,7 @@ def rebuild_search_indexes(
     if resource is None:
         raise ResourceNotFound("FHIR resource was not found")
     if resource.current_version != expected_version:
-        raise ResourceConflict("FHIR resource version does not match If-Match")
+        raise VersionConflict("FHIR resource version does not match If-Match")
     version = resource.versions.get(version=resource.current_version)
     verify_version(version)
     for model in (FhirSearchToken, FhirSearchString, FhirSearchReference, FhirSearchDate):

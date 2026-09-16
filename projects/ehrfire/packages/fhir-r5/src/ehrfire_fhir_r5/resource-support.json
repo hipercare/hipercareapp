@@ -498,7 +498,7 @@
       "clinical_ready": false,
       "generated_persistence": "pending",
       "history": "pending",
-      "internal_representation": "search-history-response-experiment",
+      "internal_representation": "search-history-snapshot-and-disabled-transaction-experiment",
       "official_conformance": "not-established",
       "profiles_and_invariants": "pending",
       "repository": "disabled",
