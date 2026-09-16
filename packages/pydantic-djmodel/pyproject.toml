@@ -14,7 +14,7 @@ dependencies = [
 pydantic-djmodel = "pydantic_djmodel.cli:main"
 
 [dependency-groups]
-test = ["pytest>=8.4,<9", "hypothesis>=6.140,<7", "Django>=6.0.8,<6.1"]
+test = ["pytest>=9.1.1,<10", "hypothesis>=6.140,<7", "Django>=6.0.8,<6.1"]
 
 [project.optional-dependencies]
 django = ["Django>=6.0.8,<6.1"]
