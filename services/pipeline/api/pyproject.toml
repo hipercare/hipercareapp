@@ -7,7 +7,7 @@ dependencies = [
   "celery==5.6.3",
   "Django[argon2]>=6.0.8,<6.1",
   "djangorestframework>=3.16,<3.17",
-  "drf-spectacular>=0.28,<0.29",
+  "drf-spectacular>=0.28,<0.31",
   "ehrfire-client",
   "pipeline-sdk",
   "gunicorn>=23,<24",
