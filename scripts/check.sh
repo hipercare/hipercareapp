@@ -10,6 +10,7 @@ python3 scripts/check-m00-readiness.py
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 python3 scripts/validate-publication.py
+python3 scripts/check-publication-candidates.py
 python3 scripts/check-open-source-boundaries.py
 
 pnpm format:check

@@ -1,0 +1,38 @@
+{
+  "classification": "private-local-rehearsal",
+  "clean_installed_artifacts_verified": false,
+  "history_included": false,
+  "profiles": {
+    "access-evaluation": {
+      "files": 223,
+      "manifest_sha256": "4c006db24f4d4faf8e54a818d8b218d4069deddebddfcddf6123f1cc6ad0ebe0",
+      "publication_authorized": false,
+      "repeated_manifest_identical": true,
+      "source_copy_verified": true
+    },
+    "browser-client": {
+      "files": 15,
+      "manifest_sha256": "a7df8a7ace54aef07a46427b68206517d10503fb56bcb39fd42b7d84bab37132",
+      "publication_authorized": false,
+      "repeated_manifest_identical": true,
+      "source_copy_verified": true
+    },
+    "ehrfire-backend": {
+      "files": 200,
+      "manifest_sha256": "307933ce2c20256fe3fdb9280de4c83c836e1f2184cf85eec07e675425976cbe",
+      "publication_authorized": false,
+      "repeated_manifest_identical": true,
+      "source_copy_verified": true
+    },
+    "generic-converter": {
+      "files": 34,
+      "manifest_sha256": "bc006dc40db1c4dd5af6d9f33acb40f7338876220374b6ad46250c633eeb94d2",
+      "publication_authorized": false,
+      "repeated_manifest_identical": true,
+      "source_copy_verified": true
+    }
+  },
+  "publication_authorized": false,
+  "schema_version": "1.0.0",
+  "secret_phi_absence_verified": false
+}

@@ -2,6 +2,16 @@
 # No Docker, retained database, external service, or private workspace dependency.
 set -eu
 PACKAGE=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+python3 - <<'PY_ENV'
+import os
+if any(os.getenv(key) for key in (
+    "UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_FIND_LINKS",
+    "UV_CONFIG_FILE", "UV_ENV_FILE", "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS",
+    "DJANGO_SETTINGS_MODULE", "EHRFIRE_DATABASE_URL", "HIPERCARE_DATABASE_URL",
+    "EHRFIRE_TEST_DATABASE_URL", "HIPERCARE_TEST_DATABASE_URL", "DJANGO_SECRET_KEY",
+)):
+    raise SystemExit("Refusing inherited service or package-index/configuration overrides")
+PY_ENV
 TEMP_ROOT=${TMPDIR:-/tmp}
 WORK=$(mktemp -d "$TEMP_ROOT/pydantic-djmodel-standalone.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
@@ -21,11 +31,11 @@ printf '\n[tool.uv.workspace]\nmembers = []\n' >> "$WORK/package/pyproject.toml"
 # Do not inherit source-path injection from a larger monorepo/diagnostic session.
 unset PYTHONPATH DJANGO_SETTINGS_MODULE
 cd "$WORK/package"
-uv sync --group test
-uv build --no-sources --out-dir "$WORK/dist"
+uv --no-config sync --default-index https://pypi.org/simple --group test
+uv --no-config build --default-index https://pypi.org/simple --no-sources --out-dir "$WORK/dist"
 # Replace the editable install with the independently built wheel.
-uv pip uninstall --python .venv/bin/python pydantic-djmodel
-uv pip install --python .venv/bin/python --no-deps "$WORK"/dist/*.whl
+uv --no-config pip uninstall --python .venv/bin/python pydantic-djmodel
+uv --no-config pip install --default-index https://pypi.org/simple --python .venv/bin/python --no-deps "$WORK"/dist/*.whl
 .venv/bin/python -c 'import hypothesis; import django; import pydantic_djmodel; assert "/site-packages/" in pydantic_djmodel.__file__'
 .venv/bin/python -m pytest -c pyproject.toml tests
 .venv/bin/python -m pydantic_djmodel schema > "$WORK/schema.json"

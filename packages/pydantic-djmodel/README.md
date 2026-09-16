@@ -148,3 +148,9 @@ created SQLite databases with generated migrations. Golden updates are reviewed
 source changes, never automatic production migrations. Dependency locks, the
 approved version matrix, Hypothesis execution and a successful standalone build
 remain required acceptance evidence; offline diagnostic passes are not substitutes.
+
+## Local release preparation
+
+See [ownership, security/support and release gates](RELEASE.md) and the
+[unreleased changelog](CHANGELOG.md). The private monorepo remains canonical;
+no publication, external repository or public support promise is enabled.

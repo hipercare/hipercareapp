@@ -134,3 +134,5 @@ version on every lookup. M04 must integrate selected generated projections into
 the existing authorized resource/version transaction, audit/outbox and retention
 lifecycle. No composition installation, live migration, source publication, model
 call or clinical data processing was approved by this work.
+
+See [standalone release and ownership constraints](RELEASE.md).

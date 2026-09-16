@@ -28,3 +28,5 @@ uv run --package ehrfire-client pytest \
 
 See the extraction-local [API guide](../../docs/api-contracts.md) for limits,
 default-deny behavior and unimplemented clinical contracts. Use synthetic data only.
+
+See [standalone release and ownership constraints](RELEASE.md).

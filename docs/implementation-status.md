@@ -309,9 +309,38 @@ chain, accessibility and reviewer gates. M09 remains **IN_PROGRESS**. Optional
 resource/search/import/prescribing expansion is deferred until a real use case
 is selected; no clinical workflow, patient data or model call is enabled.
 
+## M10 — local extraction and release preparation, publication still deferred
+
+Explicit file allowlists and four local evaluation profiles replace recursive
+source-tree copying. The private operations kit checks most-specific component
+ownership, notices, source/dependency patterns and bounded paths/bytes, then
+creates only a new private owned directory. Exact copy verification detects
+manifest/source drift, extra/missing bytes, mode changes and links. No history,
+commit messages, remote repository, tag, publish or canonical-source transfer is
+performed. Reports always deny publication; the access license stays pending.
+
+Read-only wheel inspection checks package/version/license identity, source notice
+bytes and `RECORD` integrity, rejecting test-only permit/private code and unsafe
+archives. It is not signature verification, an sdist/image/dependency scan or proof
+of secret/PHI absence. Local source reviews cannot certify omitted Git history.
+
+Component changelogs and release/ownership/security/support/contribution docs,
+public standalone/migration guidance and a conditional cutover worksheet are
+maintained. The browser client no longer extends private root TypeScript config.
+Backend, compiler and browser standalone runners use isolated copies/public
+registries and reject inherited service/index coordinates; their declared
+installed-artifact acceptance remains open.
+
+[M10 evidence](validation/m10-local-extraction.md) records copied public-only
+source diagnostics, no private Python imports, schema/copy checks and the failed
+offline build-backend resolution. Docker is skipped; no retained data changed.
+The private monorepo remains canonical. M10 preparation is **IN_PROGRESS**;
+actual publication, current remote-state/ownership verification, independent scans,
+clean declared-matrix artifacts and signed releases remain deferred/unverified.
+
 ## Earlier executed validation and unresolved baseline blockers
 
-The following is the M01 historical snapshot; M02–M09 records above contain later
+The following is the M01 historical snapshot; M02–M10 records above contain later
 suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local

@@ -42,3 +42,5 @@ Additive migrations own only local session-fence/termination metadata.
 PostgreSQL UPDATE/DELETE guards for termination evidence are source-only until
 runtime tests run. They do not protect against owners/TRUNCATE/hostile Python.
 No secret rotation/KMS/IdP is selected, and no clinical release is authorized.
+
+See [standalone release and ownership constraints](RELEASE.md).

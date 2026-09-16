@@ -31,6 +31,11 @@ operations and offline synthetic evidence tools. No production identity/TLS,
 encrypted restore, approved SLO or clinical expansion is claimed. See
 `docs/validation/m09-mvp-hardening.md`; production acceptance remains open.
 
+M10 adds explicit private local extraction profiles, source/wheel inspection and
+component release/cutover documentation. No remote repository, history export,
+license change or publication is authorized. The private monorepo remains
+canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
+
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
@@ -50,7 +55,9 @@ encrypted restore, approved SLO or clinical expansion is claimed. See
   facts/read engine and grant lifecycle; release license pending.
 - `extensions/hipercare_access_policies`: empty runtime registry plus a separately
   selectable synthetic evaluation pack, never clinical/jurisdiction rules.
-- `publication`: validated component inventory; no publishing/mirroring enabled.
+- `publication`: validated component inventory and explicit local file allowlists;
+  no publishing/mirroring enabled. EHRFire documentation is inventoried separately
+  from its nested Python packages; more-specific component ownership takes priority.
 - `services/pipeline/api`: proprietary Django 6/DRF composition root, adaptive
   capability policy, audit, authoritative Celery job lifecycle, durable delivery
   intents and synthetic definition/run/step/draft/review records.
@@ -65,7 +72,8 @@ encrypted restore, approved SLO or clinical expansion is claimed. See
 - `packages/pipeline-sdk`: private no-I/O versioned synthetic contracts/plugin,
   independently testable with no Django/chart/model dependencies; publication disabled.
 - `packages/operations-kit`: private stdlib-only offline source-readiness and
-  synthetic recovery-inventory diagnostics; no deployment/backup/restore execution.
+  synthetic recovery-inventory diagnostics, local source rehearsal/copy verification
+  and wheel inspection; no deployment/backup/restore/publication execution.
 - Other `packages`: API client, contracts, design tokens, terminology boundary,
   and synthetic fixtures.
 - `infra`: Sugar-selected Compose environments and container builds.
@@ -952,6 +960,40 @@ attribution, independent reuse and non-endorsement safeguards remain.
 - Rationale: exercise generic MVP safeguards without inventing client policies
   or production evidence. Conda `hipercare` diagnostics remain distinct from the
   unresolved declared dependency/runtime matrix; Docker is still skipped.
+
+### 2026-09-16 — M10 prepares local extraction without granting publication
+
+- Local evaluation profiles explicitly list source files for the backend, access
+  evaluation, generic converter and browser client. They are not release choices
+  or license approvals. The undecided frontend shell, private product/Pipeline,
+  policy, infrastructure and operations tooling are excluded from copies.
+- The private operations kit preflights bytes, most-specific component ownership,
+  dependency closure and notices, then creates only a new owned mode-0700 directory
+  under ignored `.cache/publication-rehearsals`. No arbitrary overwrite, recursive
+  tree copy, Git history/object/message export, repository initialization, tagging,
+  remote operation or upload is implemented. All reports deny publication.
+- Source manifests/copy verification and bounded heuristic wheel inspection
+  detect selected path/link/content/dependency/notice/RECORD drift. They do not
+  certify secret/PHI absence, sanitize history, sandbox hostile build code, verify
+  signatures or replace independent scans and complete manual release review.
+- Standalone backend/converter/browser runners reject inherited service/index
+  coordinates and use explicit public registries without ambient user package
+  configuration. Only newly created test copies may be cleaned up; retained
+  databases/history and operator targets are never migration/reset workarounds.
+  The browser client owns its TypeScript config and the already-declared tooling
+  baseline; backend import/build still needs no frontend or Node assets.
+- Component release/security/support/contribution/changelog docs preserve current
+  MIT/Apache notices and converter provenance. The access license remains private
+  pending review. Named maintainers, contacts, destinations, name clearance and
+  public commitments are not invented. Current remote ownership/archive state
+  was not queried or changed.
+- The private monorepo stays canonical. External ownership, pinned consumer
+  artifacts or synchronization require a later reviewed parity/upgrade/rollback
+  cutover. Local copies are disposable evidence, never competing source truth.
+- Rationale: demonstrate extraction-ready isolation now without leaking source
+  history or implying release/clinical approval. Cached-library source diagnostics
+  remain separate from unavailable declared dependency/build/runtime acceptance;
+  Conda `hipercare` is used, Docker is skipped and retained data is untouched.
 
 ## Adding Future Decisions
 

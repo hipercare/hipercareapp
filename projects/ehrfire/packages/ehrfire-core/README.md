@@ -33,3 +33,5 @@ relationship assertions (never identity/grants) and authorized read-only inspect
 Unavailable/stale required terminology denies the entire write transaction. No
 real terminology provider is selected. See [resource support](../../docs/resource-support.md)
 for settings, versioned event schemas, retained-data limits and the open gates.
+
+See [standalone release and ownership constraints](RELEASE.md).

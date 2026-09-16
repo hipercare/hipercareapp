@@ -2,55 +2,64 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-mkdir -p .cache
-TEMP=$(mktemp -d "$ROOT/.cache/ehrfire-standalone.XXXXXXXX")
-trap 'rm -rf "$TEMP"' EXIT INT TERM
-python3 - "$TEMP" <<'PY'
-import shutil
+# Do not inherit private package indexes or source injection into public-only builds.
+python3 - <<'PY_ENV'
+import os
+if any(os.getenv(key) for key in (
+    "UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_FIND_LINKS",
+    "UV_CONFIG_FILE", "UV_ENV_FILE", "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS",
+    "EHRFIRE_DATABASE_URL", "HIPERCARE_DATABASE_URL", "EHRFIRE_TEST_DATABASE_URL",
+    "HIPERCARE_TEST_DATABASE_URL", "EHRFIRE_SECURITY_TEST_DATABASE_URL", "DJANGO_SECRET_KEY",
+    "CELERY_BROKER_URL", "REDIS_URL",
+)):
+    raise SystemExit("Refusing inherited service or package-index/configuration overrides")
+PY_ENV
+TEMP=$(python3 - "$ROOT" <<'PY_COPY'
 import sys
 from pathlib import Path
-
-target = Path(sys.argv[1])
-inputs = {
-    "projects/ehrfire": "source/ehrfire",
-    "packages/pydantic-djmodel": "source/pydantic-djmodel",
-    "extensions/ehrfire_access": "source/ehrfire-access",
-}
-for source, destination in inputs.items():
-    shutil.copytree(source, target / destination, ignore=shutil.ignore_patterns(
-        "__pycache__", ".pytest_cache", ".venv", "node_modules", "dist", "build", ".env", "*.sqlite3*"
-    ))
-# Explicit extracted workspace: never discover the enclosing private monorepo.
-(target / "pyproject.toml").write_text('''[tool.uv.workspace]
-members = ["source/pydantic-djmodel", "source/ehrfire/packages/fhir-r5",
- "source/ehrfire/packages/ehrfire-core", "source/ehrfire/packages/client", "source/ehrfire/packages/security", "source/ehrfire/apps/api", "source/ehrfire-access"]
-''')
-PY
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "packages/operations-kit/src"))
+from operations_kit.extraction import materialize, verify
+path, _ = materialize(root, "access-evaluation")
+verify(root, path)
+print(path)
+PY_COPY
+)
+# TEMP is a newly generated owned rehearsal, never an operator-selected target.
+trap 'rm -rf "$TEMP"' EXIT INT TERM
 cd "$TEMP"
 unset PYTHONPATH DJANGO_SETTINGS_MODULE
-for project in source/ehrfire/packages/security source/ehrfire/packages/client source/pydantic-djmodel source/ehrfire/packages/fhir-r5 source/ehrfire/packages/ehrfire-core source/ehrfire/apps/api source/ehrfire-access; do
-  uv build --no-sources "$project" --out-dir "$TEMP/wheels"
+for project in projects/ehrfire/packages/security projects/ehrfire/packages/client packages/pydantic-djmodel projects/ehrfire/packages/fhir-r5 projects/ehrfire/packages/ehrfire-core projects/ehrfire/apps/api extensions/ehrfire_access; do
+  uv --no-config build --default-index https://pypi.org/simple --no-sources "$project" --out-dir "$TEMP/wheels"
 done
-python3 - "$TEMP/wheels" <<'PY_WHEEL'
+python3 - "$ROOT" "$TEMP/wheels" <<'PY_WHEEL'
 import sys
 from pathlib import Path
-from zipfile import ZipFile
-
-for wheel in Path(sys.argv[1]).glob("*.whl"):
-    with ZipFile(wheel) as archive:
-        for name in archive.namelist():
-            if "/tests/" in name or "synthetic_backend" in name or "hipercare" in name:
-                raise SystemExit(f"Private/test-only source leaked into {wheel.name}")
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "packages/operations-kit/src"))
+from operations_kit.distributions import inspect_wheel
+wheels = list(Path(sys.argv[2]).glob("*.whl"))
+if len(wheels) != 7:
+    raise SystemExit("Expected all seven independent Python distribution wheels")
+for wheel in wheels:
+    inspect_wheel(root, "access-evaluation", wheel)
 PY_WHEEL
-uv venv --python 3.14 "$TEMP/venv"
-uv pip install --python "$TEMP/venv/bin/python" "$TEMP"/wheels/*.whl \
-  'pytest>=8.4,<9' 'pytest-django>=4.11,<5'
-"$TEMP/venv/bin/python" -m pytest -c source/ehrfire/apps/api/pyproject.toml source/ehrfire/apps/api/tests
+uv --no-config venv --python 3.14 "$TEMP/venv"
+uv --no-config pip install --default-index https://pypi.org/simple --python "$TEMP/venv/bin/python" "$TEMP"/wheels/*.whl \
+  'pytest>=8.4,<9' 'pytest-django>=4.11,<5' 'hypothesis>=6.140,<7'
+"$TEMP/venv/bin/python" -m pytest -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django makemigrations --check --dry-run
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django check
-"$TEMP/venv/bin/python" -m pytest -c source/ehrfire/packages/client/pyproject.toml source/ehrfire/packages/client/tests
+"$TEMP/venv/bin/python" -m pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
 "$TEMP/venv/bin/python" -c 'import importlib.util as u; assert all(u.find_spec(m) is None for m in ("hipercare", "hipercare_core", "hipercare_ehrfire", "hipercare_access_policies"))'
 
-"$TEMP/venv/bin/python" -m pytest -c source/ehrfire-access/pyproject.toml source/ehrfire-access/tests
+"$TEMP/venv/bin/python" -m pytest -c extensions/ehrfire_access/pyproject.toml extensions/ehrfire_access/tests
 
-"$TEMP/venv/bin/python" -m pytest -c source/ehrfire/packages/security/pyproject.toml source/ehrfire/packages/security/tests
+"$TEMP/venv/bin/python" -m pytest -c projects/ehrfire/packages/security/pyproject.toml projects/ehrfire/packages/security/tests
+
+"$TEMP/venv/bin/python" -m pytest -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+"$TEMP/venv/bin/python" -m pytest -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+"$TEMP/venv/bin/python" projects/ehrfire/scripts/generate-api-contracts.py --check
+"$TEMP/venv/bin/python" projects/ehrfire/scripts/generate-event-schema.py --check
+"$TEMP/venv/bin/python" projects/ehrfire/scripts/generate-support-matrix.py --check
+DJANGO_SETTINGS_MODULE=access_test_settings PYTHONPATH="$TEMP/extensions/ehrfire_access/tests" "$TEMP/venv/bin/python" -m django makemigrations --check --dry-run

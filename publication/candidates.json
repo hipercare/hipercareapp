@@ -1,0 +1,965 @@
+{
+  "schema_version": "1.0.0",
+  "publication_authorized": false,
+  "profiles": {
+    "ehrfire-backend": [
+      "ehrfire-docs",
+      "ehrfire-api",
+      "ehrfire-core",
+      "ehrfire-fhir-r5",
+      "ehrfire-client",
+      "ehrfire-security",
+      "pydantic-djmodel"
+    ],
+    "access-evaluation": [
+      "ehrfire-docs",
+      "ehrfire-api",
+      "ehrfire-core",
+      "ehrfire-fhir-r5",
+      "ehrfire-client",
+      "ehrfire-security",
+      "pydantic-djmodel",
+      "ehrfire-access"
+    ],
+    "generic-converter": ["pydantic-djmodel"],
+    "browser-client": ["@ehrfire/client"]
+  },
+  "files": [
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/CHANGELOG.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/CONTRIBUTING.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/LICENSE"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/README.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/SECURITY.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/docs/synthetic-governance.md"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/__init__.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/apps.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/backend.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/integrity.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/migrations/0001_initial.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/migrations/0002_initial.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/migrations/0003_append_only_guards.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/migrations/0004_authoritystate_policy.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/migrations/__init__.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/models.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/policy.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/src/ehrfire_access/services.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/tests/access_test_settings.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/tests/test_backend.py"
+    },
+    {
+      "component": "ehrfire-access",
+      "path": "extensions/ehrfire_access/tests/test_engine.py"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/CHANGELOG.md"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/CONTRIBUTING.md"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/LICENSE"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/NOTICE"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/README.md"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/RELEASE.md"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/SECURITY.md"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/package.json"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/src/index.ts"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/src/schema.ts"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/tests/client.test.mjs"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/tsconfig.build.json"
+    },
+    {
+      "component": "@ehrfire/client",
+      "path": "packages/ehrfire-client/tsconfig.json"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/CHANGELOG.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/CONTRIBUTING.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/LICENSE"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/README.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/RELEASE.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/SECURITY.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/UPSTREAM.md"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/pyproject.toml"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/scripts/check-standalone.sh"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/__init__.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/__main__.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/_version.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/cli.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/codec.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/config.schema.json"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/diff.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/generator.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/ir.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/mapping.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/naming.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/profiles.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/py.typed"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/strategies.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/src/pydantic_djmodel/validators.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/fixtures/golden_models.py.txt"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/fixtures/runtime_checks.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/fixtures/sample_schema.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/test_codec.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/test_generator.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/test_graph.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/test_persistence.py"
+    },
+    {
+      "component": "pydantic-djmodel",
+      "path": "packages/pydantic-djmodel/tests/test_properties.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/.env.example"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/CHANGELOG.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/CONTRIBUTING.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/LICENSE"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/NOTICE"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/README.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/SECURITY.md"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/LICENSE"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/NOTICE"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/README.md"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/manage.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/__init__.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/asgi.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/bundles.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/contracts.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/fhir.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/health.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/http_errors.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/logging.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/schema.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/schemas/openapi-v1.json"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/settings.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/settings_test.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/snapshots.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/urls.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/src/ehrfire_api/wsgi.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/synthetic_backend.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_authorization_foundation.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_ehrfire_outbox.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_fhir_api.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_fhir_concurrency.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_kernel_evidence.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_m05_resources.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_m06_protocols.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_migration_upgrade.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_security_boundary.py"
+    },
+    {
+      "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_version_constraints.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/api-contracts.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/branding.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/kernel-operations.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/resource-support.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/standalone.md"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/LICENSE"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/NOTICE"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/README.md"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/src/ehrfire_client/__init__.py"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/src/ehrfire_client/client.py"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/src/ehrfire_client/generated.py"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/src/ehrfire_client/schemas/openapi-v1.json"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/src/ehrfire_client/validation.py"
+    },
+    {
+      "component": "ehrfire-client",
+      "path": "projects/ehrfire/packages/client/tests/test_client.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/LICENSE"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/NOTICE"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/README.md"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/authorization/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/authorization/contracts.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/authorization/enforcement.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/authorization/repository.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/authorization/scope.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/common/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/common/models.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/events.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/evidence.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/apps.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/integrity.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/management/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/management/commands/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/management/commands/ehrfire_check_database_guards.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/management/commands/ehrfire_outbox.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/management/commands/ehrfire_support.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0001_initial.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0002_optional_json_fields.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0003_kernel_evidence_and_delivery.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0004_postgresql_kernel_guards.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0005_reindex_audit_action.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0006_foundation_resource_types.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0007_native_relationship_assertions.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0008_relationship_evidence_guard.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/models.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/outbox.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/projections.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/references.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/relationships.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/services.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/validation.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/inspection.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/representation.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/schemas/resource-change-v1.json"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/schemas/resource-change-v2.json"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/snapshots.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/tenancy/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/tenancy/apps.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/tenancy/migrations/0001_initial.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/tenancy/migrations/__init__.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/tenancy/models.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/transactions.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/LICENSE"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/NOTICE"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/README.md"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/fhir-package-lock.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/__init__.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/artifacts.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/catalog.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/generated/__init__.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/generated/apps.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/generated/manifest.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/generated/models.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/__init__.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/generation.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/mapping.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/narrative.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/policy.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/references.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/schema.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/hybrid/wire.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/profiles.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/registry.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/resource-support.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/search.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/terminology.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/fixtures/hybrid_database_checks.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/fixtures/m05-resource-candidates.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/fixtures/observation-hybrid.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/fixtures/patient-hybrid.json"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/test_artifacts.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/test_fhir_r5.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/test_hybrid.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/test_hybrid_database.py"
+    },
+    {
+      "component": "ehrfire-fhir-r5",
+      "path": "projects/ehrfire/packages/fhir-r5/tests/test_resource_profiles.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/LICENSE"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/NOTICE"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/README.md"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/RELEASE.md"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/pyproject.toml"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/__init__.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/apps.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/checks.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/config.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/logging.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/management/commands/terminate_service_sessions.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/middleware.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/migrations/0001_initial.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/migrations/0002_termination_guard.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/migrations/__init__.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/models.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/src/ehrfire_security/sessions.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/tests/security_test_settings.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/tests/security_test_urls.py"
+    },
+    {
+      "component": "ehrfire-security",
+      "path": "projects/ehrfire/packages/security/tests/test_security.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/scripts/generate-api-contracts.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/scripts/generate-event-schema.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/scripts/generate-support-matrix.py"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/scripts/lock-fhir-package.py"
+    }
+  ]
+}

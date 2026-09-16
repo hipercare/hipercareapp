@@ -23,3 +23,15 @@ Trusted offline artifact directories must not be modified during verification.
 These contracts are engineering preparation, not operational acceptance. Use
 synthetic artifacts only; no PHI, secret/credential files, real backups or patient
 identifiers in source, CI artifacts or these demonstration reports.
+
+## Local source extraction preparation
+
+The `extraction-plan`, `extraction-rehearse`, `extraction-verify` and `inspect-wheel`
+commands add explicit allowlist-driven private local review tools. They preserve
+licenses/notices, reject unsafe paths/links/private dependencies and compare exact
+source/copy or wheel `RECORD` bytes. Copies go only to new owned directories;
+no Git history, remote repository, publication or release approval is produced.
+All successful results keep publication false. No code is imported from a candidate
+as part of inspection, and no wheel is installed/extracted. These are not hostile
+code sandboxes, full data/dependency scans, signature verification or clinical
+approval. See the monorepo `publication/README.md` and local-extraction runbook.

@@ -16,3 +16,9 @@ uv run --package ehrfire-access --group test pytest \
 
 No public grant/identity endpoint or verifier is shipped. PostgreSQL acceptance
 requires a disposable PostgreSQL database, not SQLite diagnostics.
+
+## Local release preparation
+
+See [ownership, security/support and release gates](RELEASE.md) and the
+[unreleased changelog](CHANGELOG.md). The private monorepo remains canonical;
+no publication, external repository or public support promise is enabled.

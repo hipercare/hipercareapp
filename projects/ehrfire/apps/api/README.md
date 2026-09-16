@@ -12,7 +12,8 @@ deletes require the current weak ETag in `If-Match`. A delete appends a
 content-free tombstone: current reads and tombstone vreads return `410 Gone`,
 while earlier versions remain available through history. Accepted mutations
 atomically write the resource version, indexes where applicable, audit, and a
-payload-free outbox event. Outbox delivery is not implemented yet.
+payload-free outbox event. An EHR-owned polling/lease interface exists, but no
+authenticated delivery transport or actual broker recovery is verified.
 
 Set `EHRFIRE_BRAND_NAME` to replace the visible software name in the capability
 statement. Authenticated tenant-scoped requests currently select their active
@@ -20,3 +21,5 @@ tenant through `X-EHRFIRE-Tenant-ID`; this technical protocol identifier is
 stable and is not changed by white-label branding.
 
 It is not approved for production clinical use.
+
+See [standalone release and ownership constraints](RELEASE.md).

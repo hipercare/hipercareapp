@@ -42,6 +42,9 @@ clinical use.
 
 ## Workspace checks
 
+For a public-only source copy, see the [standalone guide](docs/standalone.md).
+The commands below are specifically for the current enclosing monorepo.
+
 From the HiPerCare monorepo root, after resolving the committed workspace with
 the pinned `uv`/`pnpm` toolchain:
 
@@ -80,3 +83,9 @@ core repository services with explicit verified authorization context.
 Django labels `emrfire_tenancy` / `emrfire_fhir_store`, SQL identifiers and existing
 migration keys intentionally remain stable. See the monorepo migration runbook
 before using retained data. Do not change labels just to match the new imports.
+
+## Local release preparation
+
+See [ownership, security/support and release gates](RELEASE.md) and the
+[unreleased changelog](CHANGELOG.md). The private monorepo remains canonical;
+no publication, external repository or public support promise is enabled.

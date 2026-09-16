@@ -19,3 +19,22 @@ do not maintain parallel DTOs. Use `pnpm --filter @ehrfire/client test`,
 `typecheck` and `build` with the declared Node/pnpm toolchain after workspace
 resolution. The plain-Node tests exercise the browser transport contract without
 a running service; they are not full frontend or declared-toolchain acceptance.
+
+## Local release preparation
+
+See [ownership, security/support and release gates](RELEASE.md) and the
+[unreleased changelog](CHANGELOG.md). The private monorepo remains canonical;
+no publication, external repository or public support promise is enabled.
+
+Standalone source commands (Node 24 and pnpm 11.22 after supported installation):
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+TypeScript configuration and its declared development dependency are local to
+this package. `private: true` remains set; a successful build is not publication
+approval. No backend, chart authority, UI framework or private service is needed.

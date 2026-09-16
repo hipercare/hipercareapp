@@ -189,3 +189,10 @@ path = "packages/operations-kit"
 visibility = "private"
 kind = "python"
 publish = false
+
+[[components]]
+name = "ehrfire-docs"
+path = "projects/ehrfire"
+visibility = "intended-public"
+kind = "source"
+publish = false
