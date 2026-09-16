@@ -9,6 +9,7 @@ dependencies = [
   "djangorestframework>=3.16,<3.17",
   "drf-spectacular>=0.28,<0.29",
   "ehrfire-client",
+  "pipeline-sdk",
   "gunicorn>=23,<24",
   "flower==2.0.1",
   "psycopg[binary]>=3.2,<3.3",
@@ -24,3 +25,4 @@ packages = ["src/hipercare", "src/hipercare_core"]
 
 [tool.uv.sources]
 ehrfire-client = { workspace = true }
+pipeline-sdk = { workspace = true }

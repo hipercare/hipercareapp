@@ -5,11 +5,13 @@ export type CurrentUserResponse = components["schemas"]["CurrentUserResponse"];
 export type MembershipContext = components["schemas"]["MembershipContext"];
 export type Capability = components["schemas"]["CapabilitiesEnum"];
 export type AsyncJob = components["schemas"]["AsyncJobResponse"];
-export type DocumentProcessingJobRequest =
-  components["schemas"]["DocumentProcessingJobRequest"];
+export type DocumentProcessingJobRequest = components["schemas"]["DocumentProcessingJobRequest"];
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
     super(message);
     this.name = "ApiError";
   }
@@ -66,3 +68,6 @@ export function retryAsyncJob(jobId: string): Promise<AsyncJob> {
 export function hasCapability(context: MembershipContext, capability: Capability): boolean {
   return context.capabilities.includes(capability);
 }
+
+export { createSyntheticRun, getSyntheticRun, reviewSyntheticRun } from "./pipelines";
+export type { SyntheticRun, SyntheticRunRequest, SyntheticReview } from "./pipelines";

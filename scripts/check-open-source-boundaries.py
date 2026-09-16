@@ -85,7 +85,15 @@ def main() -> int:
         if not required_root.is_dir():
             relative_root = required_root.relative_to(ROOT)
             failures.append(f"Required open-source root is missing: {relative_root}")
-    failures.extend(check_imports(EHRFIRE_ROOT, ("hipercare", "hipercare_ai", "hipercare_core")))
+    failures.extend(
+        check_imports(
+            ROOT / "packages" / "pipeline-sdk",
+            ("django", "ehrfire_core", "ehrfire_api", "hipercare", "hipercare_core", "hiperhealth"),
+        )
+    )
+    failures.extend(
+        check_imports(EHRFIRE_ROOT, ("hipercare", "hipercare_ai", "hipercare_core", "pipeline_sdk"))
+    )
     failures.extend(check_typescript_imports(EHRFIRE_ROOT))
     failures.extend(check_typescript_imports(ROOT / "packages" / "ehrfire-client"))
     failures.extend(

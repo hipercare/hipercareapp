@@ -16,7 +16,7 @@ from hipercare.capabilities.models import (
     DeploymentMode,
 )
 from hipercare.documents.tasks import TransientDocumentProcessingError, extract_document_text
-from hipercare.jobs.models import AsyncJob
+from hipercare.jobs.models import AsyncJob, JobDelivery
 from hipercare.jobs.services import (
     create_document_processing_job,
     mark_job_failed,
@@ -233,7 +233,7 @@ def test_job_rejects_non_opaque_references_and_missing_capability() -> None:
     assert response.status_code == 403
 
 
-def test_publish_failure_becomes_sanitized_authoritative_failure() -> None:
+def test_publish_failure_remains_durable_and_sanitized_for_reconciliation() -> None:
     user, organization = _authorized_context()
     token = uuid4()
     with patch("hipercare.jobs.services.celery_app.signature") as signature:
@@ -247,10 +247,10 @@ def test_publish_failure_becomes_sanitized_authoritative_failure() -> None:
             input_reference=f"urn:hipercare:synthetic-document:{token}",
         )
     job.refresh_from_db()
-    assert job.state == AsyncJob.State.FAILED
-    assert job.error_classification == AsyncJob.ErrorClassification.TRANSIENT
-    assert job.error_code == "broker_publish_failed"
-    assert "secret" not in job.error_code
+    assert job.state == AsyncJob.State.QUEUED
+    delivery = JobDelivery.objects.get(job=job)
+    assert delivery.last_error == "broker_publish_failed"
+    assert "secret" not in delivery.last_error
 
 
 def test_task_retry_is_bounded_and_persists_only_safe_failure_codes() -> None:

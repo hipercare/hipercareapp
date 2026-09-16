@@ -11,3 +11,6 @@ infra/compose
 *.yml
 pnpm-lock.yaml
 uv.lock
+
+# Canonical schemas-only DTO output is checked by its generator.
+packages/api-client/src/schema.ts

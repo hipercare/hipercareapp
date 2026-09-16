@@ -168,3 +168,10 @@ path = ".github"
 visibility = "private"
 kind = "source"
 publish = false
+
+[[components]]
+name = "pipeline-sdk"
+path = "packages/pipeline-sdk"
+visibility = "private"
+kind = "python"
+publish = false

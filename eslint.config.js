@@ -25,7 +25,11 @@ export default tseslint.config(
   },
   {
     ...tseslint.configs.disableTypeChecked,
-    files: ["packages/ehrfire-client/tests/**/*.mjs", "apps/web/tests/**/*.mjs"],
+    files: [
+      "packages/ehrfire-client/tests/**/*.mjs",
+      "packages/api-client/tests/**/*.mjs",
+      "apps/web/tests/**/*.mjs",
+    ],
     languageOptions: { globals: globals.node },
   },
 );

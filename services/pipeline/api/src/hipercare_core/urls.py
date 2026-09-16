@@ -7,8 +7,34 @@ from hipercare.jobs.views import (
     AsyncJobRetryView,
     DocumentProcessingJobCreateView,
 )
+from hipercare.pipelines.views import (
+    SyntheticRunCreateView,
+    SyntheticRunDetailView,
+    SyntheticRunPromotionView,
+    SyntheticRunReviewView,
+)
 
 urlpatterns = [
+    path(
+        "api/v1/synthetic-pipeline-runs/",
+        SyntheticRunCreateView.as_view(),
+        name="synthetic-run-create",
+    ),
+    path(
+        "api/v1/synthetic-pipeline-runs/<uuid:run_id>/",
+        SyntheticRunDetailView.as_view(),
+        name="synthetic-run-detail",
+    ),
+    path(
+        "api/v1/synthetic-pipeline-runs/<uuid:run_id>/review/",
+        SyntheticRunReviewView.as_view(),
+        name="synthetic-run-review",
+    ),
+    path(
+        "api/v1/synthetic-pipeline-runs/<uuid:run_id>/promote/",
+        SyntheticRunPromotionView.as_view(),
+        name="synthetic-run-promote",
+    ),
     path("api/v1/health/", HealthView.as_view(), name="health"),
     path("api/v1/ready/", ReadinessView.as_view(), name="ready"),
     path("api/v1/me/", MeView.as_view(), name="me"),

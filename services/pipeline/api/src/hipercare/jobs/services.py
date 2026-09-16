@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from functools import partial
 from uuid import UUID, uuid4
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -17,7 +19,7 @@ from hipercare.capabilities.models import DeploymentConfiguration
 from hipercare.capabilities.services import effective_capabilities
 from hipercare.organizations.models import Membership, Organization
 
-from .models import AsyncJob
+from .models import AsyncJob, JobDelivery
 from .registry import JobDefinition, resolve_job_definition
 
 logger = logging.getLogger(__name__)
@@ -30,6 +32,15 @@ TERMINAL_STATES = frozenset(
         AsyncJob.State.NEEDS_REVIEW,
     }
 )
+
+
+def _locked_jobs(job_id):
+    # One lock order across API, worker, reviewer and reconciler: tenant, job,
+    # run, identity. The tenant lock also serializes revocation consumers.
+    tenant_id = AsyncJob.objects.filter(pk=job_id).values_list("organization_id", flat=True).first()
+    if tenant_id is not None:
+        list(Organization.objects.select_for_update().filter(pk=tenant_id))
+    return AsyncJob.objects.select_for_update()
 
 
 def _request_correlation_id() -> UUID:
@@ -69,6 +80,14 @@ def authorize_job_request(
     organization: Organization,
     definition: JobDefinition,
 ) -> None:
+    # Reload identity: an enqueued job is never a cached permission.
+    if not get_user_model().objects.filter(pk=user.pk, is_active=True).exists():
+        raise PermissionDenied("Asynchronous job access is not permitted")
+    if definition.job_type == AsyncJob.Type.SYNTHETIC_PIPELINE_V1:
+        from hipercare.pipelines.policy import authorize_synthetic
+
+        authorize_synthetic(user=user, organization_id=organization.pk)
+        return
     try:
         configuration = DeploymentConfiguration.objects.get(organization=organization)
     except DeploymentConfiguration.DoesNotExist:
@@ -87,43 +106,36 @@ def authorize_job_access(*, user: AbstractBaseUser, job: AsyncJob) -> None:
     except ValueError as exc:
         raise PermissionDenied("Asynchronous job access is not permitted") from exc
     authorize_job_request(user=user, organization=job.organization, definition=definition)
+    if job.job_type == AsyncJob.Type.SYNTHETIC_PIPELINE_V1:
+        from hipercare.pipelines.models import PipelineRun
+        from hipercare.pipelines.policy import authorize_run
+
+        try:
+            run = PipelineRun.objects.get(job=job)
+        except PipelineRun.DoesNotExist:
+            raise PermissionDenied("Asynchronous job access is not permitted") from None
+        authorize_run(user=user, run=run)
+        return
     roles = {membership.role for membership in _active_memberships(user, job.organization)}
     if job.requested_by_id != user.pk and Membership.Role.ADMINISTRATOR not in roles:
         raise PermissionDenied("Asynchronous job access is not permitted")
 
 
 def _publish_async_job(job_id: UUID, dispatch_id: UUID) -> None:
-    job = AsyncJob.objects.filter(id=job_id, dispatch_id=dispatch_id).first()
-    if job is None or job.state != AsyncJob.State.QUEUED:
-        return
-    definition = resolve_job_definition(job.job_type)
-    try:
-        celery_app.signature(
-            definition.task_name,
-            kwargs={
-                "job_id": str(job.id),
-                "tenant_id": str(job.organization_id),
-                "correlation_id": str(job.correlation_id),
-            },
-        ).apply_async(
-            task_id=str(job.dispatch_id),
-            queue=definition.queue,
-            routing_key=definition.queue,
-        )
-    except Exception:
-        logger.error("Celery publish failed job_id=%s", job.id)
-        mark_job_failed(
-            job_id=job.id,
-            tenant_id=job.organization_id,
-            dispatch_id=job.dispatch_id,
-            classification=AsyncJob.ErrorClassification.TRANSIENT,
-            error_code="broker_publish_failed",
-            source="dispatcher",
-        )
+    # This callback is an optimization only. The committed intent survives a
+    # process crash, broker failure or a lost confirmation and is reconciled.
+    from .delivery import publish_delivery
+
+    publish_delivery(job_id=job_id, dispatch_id=dispatch_id, publisher=celery_app)
 
 
-def _publish_after_commit(job: AsyncJob) -> None:
-    transaction.on_commit(partial(_publish_async_job, job.id, job.dispatch_id))
+def _publish_after_commit(job: AsyncJob, *, delay_seconds: int = 0) -> None:
+    JobDelivery.objects.get_or_create(
+        dispatch_id=job.dispatch_id,
+        defaults={"job": job, "available_at": timezone.now() + timedelta(seconds=delay_seconds)},
+    )
+    if not delay_seconds:
+        transaction.on_commit(partial(_publish_async_job, job.id, job.dispatch_id))
 
 
 def create_document_processing_job(
@@ -141,6 +153,7 @@ def create_document_processing_job(
     authorize_job_request(user=user, organization=organization, definition=definition)
 
     with transaction.atomic():
+        Organization.objects.select_for_update().get(pk=organization.pk)
         job, created = AsyncJob.objects.get_or_create(
             organization=organization,
             job_type=definition.job_type,
@@ -151,7 +164,7 @@ def create_document_processing_job(
                 "correlation_id": _request_correlation_id(),
             },
         )
-        job = AsyncJob.objects.select_for_update().get(pk=job.pk)
+        job = _locked_jobs(job.pk).get(pk=job.pk)
         if not created and (
             job.requested_by_id != user.pk or job.input_reference != input_reference
         ):
@@ -164,7 +177,7 @@ def create_document_processing_job(
 
 def request_job_cancellation(*, user: AbstractBaseUser, job_id: UUID) -> AsyncJob:
     with transaction.atomic():
-        job = AsyncJob.objects.select_for_update().select_related("organization").get(id=job_id)
+        job = _locked_jobs(job_id).select_related("organization").get(id=job_id)
         authorize_job_access(user=user, job=job)
         if job.state in TERMINAL_STATES:
             return job
@@ -182,7 +195,7 @@ def request_job_cancellation(*, user: AbstractBaseUser, job_id: UUID) -> AsyncJo
 
 def retry_failed_job(*, user: AbstractBaseUser, job_id: UUID) -> AsyncJob:
     with transaction.atomic():
-        job = AsyncJob.objects.select_for_update().select_related("organization").get(id=job_id)
+        job = _locked_jobs(job_id).select_related("organization").get(id=job_id)
         authorize_job_access(user=user, job=job)
         definition = resolve_job_definition(job.job_type)
         if (
@@ -215,10 +228,11 @@ def claim_job(
     tenant_id: UUID,
     correlation_id: UUID,
     dispatch_id: UUID,
+    expected_job_type: str | None = None,
 ) -> AsyncJob | None:
     with transaction.atomic():
         job = (
-            AsyncJob.objects.select_for_update()
+            _locked_jobs(job_id)
             .filter(
                 id=job_id,
                 organization_id=tenant_id,
@@ -227,11 +241,43 @@ def claim_job(
             )
             .first()
         )
-        if job is None or job.state in TERMINAL_STATES:
+        if (
+            job is None
+            or job.state != AsyncJob.State.QUEUED
+            or (expected_job_type is not None and job.job_type != expected_job_type)
+        ):
             return None
         if job.cancellation_requested_at is not None:
             _cancel_locked_job(job, source="celery")
             return None
+        try:
+            authorize_job_request(
+                user=job.requested_by,
+                organization=job.organization,
+                definition=resolve_job_definition(job.job_type),
+            )
+        except PermissionDenied, ValueError:
+            mark_job_failed(
+                job_id=job.id,
+                tenant_id=tenant_id,
+                dispatch_id=dispatch_id,
+                classification=AsyncJob.ErrorClassification.PERMANENT,
+                error_code="job_authorization_denied",
+                source="celery",
+            )
+            return None
+        if job.attempt_count >= 4 * (job.manual_retry_count + 1):
+            mark_job_failed(
+                job_id=job.id,
+                tenant_id=tenant_id,
+                dispatch_id=dispatch_id,
+                classification=AsyncJob.ErrorClassification.TRANSIENT,
+                error_code="job_attempts_exhausted",
+                source="celery",
+            )
+            return None
+        JobDelivery.objects.filter(dispatch_id=dispatch_id).update(acknowledged_at=timezone.now())
+        job.lease_expires_at = timezone.now() + timedelta(seconds=90)
         job.state = AsyncJob.State.RUNNING
         job.progress = max(job.progress, 5)
         job.attempt_count += 1
@@ -252,15 +298,16 @@ def advance_job(
 ) -> bool:
     with transaction.atomic():
         job = (
-            AsyncJob.objects.select_for_update()
+            _locked_jobs(job_id)
             .filter(id=job_id, organization_id=tenant_id, dispatch_id=dispatch_id)
             .first()
         )
-        if job is None or job.state != AsyncJob.State.RUNNING:
+        if job is None or job.state != AsyncJob.State.RUNNING or not _execution_current(job):
             return False
         if job.cancellation_requested_at is not None:
             _cancel_locked_job(job, source="celery")
             return False
+        job.lease_expires_at = timezone.now() + timedelta(seconds=90)
         job.progress = max(job.progress, min(progress, 99))
         job.save()
         return True
@@ -275,7 +322,7 @@ def complete_job_for_review(
 ) -> None:
     with transaction.atomic():
         job = (
-            AsyncJob.objects.select_for_update()
+            _locked_jobs(job_id)
             .filter(
                 id=job_id,
                 organization_id=tenant_id,
@@ -283,7 +330,7 @@ def complete_job_for_review(
             )
             .first()
         )
-        if job is None or job.state != AsyncJob.State.RUNNING:
+        if job is None or job.state != AsyncJob.State.RUNNING or not _execution_current(job):
             return
         if job.cancellation_requested_at is not None:
             _cancel_locked_job(job, source="celery")
@@ -306,7 +353,7 @@ def prepare_job_retry(
 ) -> None:
     with transaction.atomic():
         job = (
-            AsyncJob.objects.select_for_update()
+            _locked_jobs(job_id)
             .filter(
                 id=job_id,
                 organization_id=tenant_id,
@@ -321,7 +368,16 @@ def prepare_job_retry(
         job.progress = 0
         job.error_classification = AsyncJob.ErrorClassification.TRANSIENT
         job.error_code = error_code
+        job.lease_expires_at = None
         job.save()
+        JobDelivery.objects.update_or_create(
+            dispatch_id=dispatch_id,
+            defaults={
+                "job": job,
+                "available_at": timezone.now() + timedelta(seconds=60),
+                "acknowledged_at": None,
+            },
+        )
         _audit_job(job, "async_job.delivery_retry", "queued", source="celery")
 
 
@@ -336,7 +392,7 @@ def mark_job_failed(
 ) -> None:
     with transaction.atomic():
         job = (
-            AsyncJob.objects.select_for_update()
+            _locked_jobs(job_id)
             .filter(
                 id=job_id,
                 organization_id=tenant_id,
@@ -361,3 +417,25 @@ def _cancel_locked_job(job: AsyncJob, *, source: str) -> None:
     job.cancellation_requested_at = job.cancellation_requested_at or now
     job.save()
     _audit_job(job, "async_job.cancelled", "cancelled", source=source)
+
+
+def _execution_current(job: AsyncJob) -> bool:
+    if job.lease_expires_at is None or job.lease_expires_at <= timezone.now():
+        return False
+    try:
+        authorize_job_request(
+            user=job.requested_by,
+            organization=job.organization,
+            definition=resolve_job_definition(job.job_type),
+        )
+    except PermissionDenied, ValueError:
+        mark_job_failed(
+            job_id=job.id,
+            tenant_id=job.organization_id,
+            dispatch_id=job.dispatch_id,
+            classification=AsyncJob.ErrorClassification.PERMANENT,
+            error_code="job_authorization_denied",
+            source="celery",
+        )
+        return False
+    return True

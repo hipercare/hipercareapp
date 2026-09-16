@@ -17,8 +17,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire extensions
-uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
+uv run ruff check services scripts packages/pydantic-djmodel packages/pipeline-sdk projects/ehrfire extensions
+uv run ruff format --check services scripts packages/pydantic-djmodel packages/pipeline-sdk projects/ehrfire extensions
 uv run pytest
 uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
 uv run --package ehrfire-access --group test pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
@@ -42,3 +42,6 @@ uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-sche
 uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check
 uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
 uv run --package ehrfire-client pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
+
+uv run --package pipeline-sdk pytest -c packages/pipeline-sdk/pyproject.toml packages/pipeline-sdk/tests
+uv run python scripts/generate-pipeline-client.py --check

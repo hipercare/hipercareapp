@@ -8,8 +8,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "generate": "openapi-typescript ../contracts/openapi/hipercare-core-v1.yaml -o src/schema.ts",
-    "test": "vitest run",
+    "generate": "uv run python ../../scripts/generate-pipeline-client.py",
+    "test": "vitest run && node tests/pipelines.check.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

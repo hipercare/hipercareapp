@@ -19,6 +19,7 @@ OPAQUE_REFERENCE_PATTERN = re.compile(
 
 class AsyncJob(UUIDTimeStampedModel):
     class Type(models.TextChoices):
+        SYNTHETIC_PIPELINE_V1 = "synthetic_pipeline_v1", "Synthetic no-model pipeline v1"
         AI_DRAFT_DOCUMENTATION_V1 = (
             "ai_draft_documentation_v1",
             "AI draft documentation v1",
@@ -82,6 +83,7 @@ class AsyncJob(UUIDTimeStampedModel):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     cancellation_requested_at = models.DateTimeField(null=True, blank=True)
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -134,3 +136,17 @@ class AsyncJob(UUIDTimeStampedModel):
     def save(self, *args: object, **kwargs: object) -> None:
         self.full_clean()
         super().save(*args, **kwargs)
+
+
+class JobDelivery(UUIDTimeStampedModel):
+    """Durable delivery intent, not a task payload or authoritative job result."""
+
+    job = models.ForeignKey(AsyncJob, on_delete=models.PROTECT, related_name="deliveries")
+    dispatch_id = models.UUIDField(unique=True)
+    attempt_count = models.PositiveSmallIntegerField(default=0)
+    available_at = models.DateTimeField()
+    last_error = models.CharField(max_length=80, blank=True)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["acknowledged_at", "available_at"])]

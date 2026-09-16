@@ -54,12 +54,16 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.14" }
       - run: uv sync --all-packages --all-groups
-      - run: uv run ruff check services scripts packages/pydantic-djmodel projects/ehrfire extensions
-      - run: uv run ruff format --check services scripts packages/pydantic-djmodel projects/ehrfire extensions
+      - run: uv run ruff check services scripts packages/pydantic-djmodel packages/pipeline-sdk projects/ehrfire extensions
+      - run: uv run ruff format --check services scripts packages/pydantic-djmodel packages/pipeline-sdk projects/ehrfire extensions
       - run: uv run --package ehrfire-access --group test pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
         env:
           EHRFIRE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/ehrfire_ci
       - run: uv run pytest
+        env:
+          HIPERCARE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/pipeline_ci
+      - run: uv run --package pipeline-sdk pytest -c packages/pipeline-sdk/pyproject.toml packages/pipeline-sdk/tests
+      - run: uv run python scripts/generate-pipeline-client.py --check
       - run: uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
       - run: uv run --package pydantic-djmodel --group test python -c "import hypothesis"
       - run: uv run --package pydantic-djmodel --group test pytest -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
@@ -79,7 +83,7 @@ jobs:
       - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check
       - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
       - run: uv run --package ehrfire-client pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
-      - run: python -m compileall -q services scripts packages/pydantic-djmodel projects/ehrfire extensions
+      - run: python -m compileall -q services scripts packages/pydantic-djmodel packages/pipeline-sdk projects/ehrfire extensions
 
   compose:
     runs-on: ubuntu-24.04

@@ -2,6 +2,7 @@ import { getHealth, type HealthResponse } from "@hipercare/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router";
 import { GovernanceDemo } from "./GovernanceDemo";
+import { PipelineDemoPage, SyntheticRunReviewPage } from "./PipelineReview";
 
 export function formatServiceState(health: HealthResponse | undefined, failed: boolean): string {
   if (failed) return "Unavailable";
@@ -57,6 +58,9 @@ function FoundationPage() {
         </article>
       </section>
       <p>
+        <a href="/demo/pipeline">Explore the synthetic no-model review simulation</a>
+      </p>
+      <p>
         <a href="/demo/governance">Explore the synthetic access-governance simulation</a> — no
         clinical features are activated.
       </p>
@@ -68,6 +72,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<FoundationPage />} />
+      <Route path="/demo/pipeline" element={<PipelineDemoPage />} />
+      <Route path="/synthetic-runs/:runId/review" element={<SyntheticRunReviewPage />} />
       <Route path="/demo/governance" element={<GovernanceDemo />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

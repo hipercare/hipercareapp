@@ -239,9 +239,43 @@ clinical human-factors acceptance without actual browser/reviewer evidence.
 the remaining identity/Consent, clinical governance, PostgreSQL, official and
 declared-frontend gates. M07 stays **IN_PROGRESS**, not a completed non-AI checkpoint.
 
+## M08 — synthetic no-model lifecycle, review and durable delivery
+
+`packages/pipeline-sdk` isolates exact definition/safety/input/draft contracts and
+one deterministic no-I/O plugin; no Django/chart/model dependency or publication.
+Private Pipeline persists definition versions, job-bound runs, restartable steps,
+strict `needs_review` drafts, immutable actor/revision/hash-bound decisions and
+blocked proposal intents. The existing `AsyncJob` remains execution authority.
+No competing chart, HiperHealth task, dynamic plugin or clinical input is added.
+
+`JobDelivery` commits with jobs/retries (including existing synthetic document
+jobs), closing the source-level post-commit intent gap. Bounded leased dispatch,
+worker acknowledgment, single queued claims, execution recovery and rotated
+identities handle duplicate/delayed delivery. Operator reconciliation and an
+explicit historical-job adoption flag replace destructive reset workarounds.
+No scheduler, real broker health or process-restart acceptance is implied.
+
+Default-disabled synthetic API routes reauthorize active local physician/run
+ownership, enforce tenant/property/revision/idempotency and session CSRF, and
+reject free content/ambiguous JSON. Accept/edit/reject never equals clinical
+promotion. Both the disconnected `/demo/pipeline` and the separate session-bound
+React review route label this limitation. Generated DTOs and freshness checks
+are maintained; actual browser/toolchain acceptance is still open.
+
+The generated EHRFire snapshot client now has a short-lived delegated-context,
+reference-only consumer helper with fresh resolution on retry. It is **not**
+connected to the demo run and stores no Bundle. Trusted-only invalidation
+receipts and identifier event/audit chains do not implement live subscriptions,
+Consent semantics, official Provenance or clinical promotion.
+
+[M08 evidence](validation/m08-synthetic-pipelines.md) distinguishes local
+fault/replay/revocation diagnostics from unexecuted PostgreSQL/broker/browser
+acceptance. M08 is **IN_PROGRESS**; clinical/model activation is still blocked by
+M07, intended use/mapping/provider/privacy decisions and independent evaluation.
+
 ## Earlier executed validation and unresolved baseline blockers
 
-The following is the M01 historical snapshot; M02–M07 records above contain later
+The following is the M01 historical snapshot; M02–M08 records above contain later
 suite counts. See [M01 evidence](validation/m01-foundation.md) for exact commands/scope.
 29 standard-library tests and publication/import/extraction/FHIR-metadata checks
 pass. All five example Compose renders and overlay-isolation checks pass. Local

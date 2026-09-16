@@ -11,7 +11,8 @@ COPY services/pipeline/api/pyproject.toml ./pyproject.toml
 COPY services/pipeline/api/src ./src
 # Only the independent wire client crosses this boundary, never chart ORM apps.
 COPY projects/ehrfire/packages/client /build/ehrfire-client
-RUN uv pip install --system --no-cache /build/ehrfire-client .
+COPY packages/pipeline-sdk /build/pipeline-sdk
+RUN uv pip install --system --no-cache /build/ehrfire-client /build/pipeline-sdk .
 COPY services/pipeline/api/manage.py ./manage.py
 
 RUN useradd --system --uid 10001 --home /nonexistent --shell /usr/sbin/nologin hipercare \

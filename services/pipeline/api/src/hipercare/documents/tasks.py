@@ -62,6 +62,7 @@ def extract_document_text(
             tenant_id=parsed_tenant_id,
             correlation_id=parsed_correlation_id,
             dispatch_id=dispatch_id,
+            expected_job_type=AsyncJob.Type.DOCUMENT_TEXT_EXTRACTION_V1,
         )
         if job is None:
             return

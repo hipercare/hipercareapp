@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "hipercare.clinical_repositories",
     "hipercare.ai_assistance",
     "hipercare.jobs",
+    "hipercare.pipelines",
     "hipercare.documents",
     "hipercare.integrations",
     "hipercare.audit",
@@ -153,6 +154,8 @@ HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING = env_bool(
     "HIPERCARE_ALLOW_SYNTHETIC_DOCUMENT_PROCESSING", APP_ENV in {"test", "ci"}
 )
 
+HIPERCARE_ALLOW_SYNTHETIC_PIPELINES = env_bool("HIPERCARE_ALLOW_SYNTHETIC_PIPELINES", False)
+
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "memory://")
 if APP_ENV in {"staging", "production"} and CELERY_BROKER_URL == "memory://":
     raise ImproperlyConfigured("CELERY_BROKER_URL must come from the deployment secret store")
@@ -186,10 +189,11 @@ CELERY_TASK_QUEUES = (
     ),
 )
 CELERY_TASK_ROUTES = {
+    "hipercare.pipelines.synthetic.v1": {"queue": "documents", "routing_key": "documents"},
     "hipercare.documents.extract_text.v1": {
         "queue": "documents",
         "routing_key": "documents",
-    }
+    },
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {"confirm_publish": True}
 CELERY_BROKER_CONNECTION_TIMEOUT = 5
@@ -258,6 +262,11 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "OAS_VERSION": "3.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "SyntheticReviewActionEnum": ["accept", "edit", "reject"],
+        "SyntheticReviewStatementEnum": ["demo_unchecked", "demo_checked", "demo_rejected"],
+        "SyntheticDraftStatementEnum": ["demo_unchecked"],
+    },
 }
 
 LOGGING = {

@@ -139,6 +139,93 @@ paths:
           description: Dependencies ready
         '503':
           description: Not ready
+  /api/v1/synthetic-pipeline-runs/:
+    post:
+      operationId: synthetic_pipeline_create
+      tags:
+      - synthetic-pipelines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyntheticRunRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyntheticRunResponse'
+          description: ''
+  /api/v1/synthetic-pipeline-runs/{run_id}/:
+    get:
+      operationId: synthetic_pipeline_retrieve
+      parameters:
+      - in: path
+        name: run_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - synthetic-pipelines
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyntheticRunResponse'
+          description: ''
+  /api/v1/synthetic-pipeline-runs/{run_id}/promote/:
+    post:
+      operationId: synthetic_pipeline_promotion_disabled
+      parameters:
+      - in: path
+        name: run_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - synthetic-pipelines
+      security:
+      - cookieAuth: []
+      responses:
+        '409':
+          description: Clinical promotion is disabled
+  /api/v1/synthetic-pipeline-runs/{run_id}/review/:
+    post:
+      operationId: synthetic_pipeline_review
+      parameters:
+      - in: path
+        name: run_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - synthetic-pipelines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyntheticReviewRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyntheticRunResponse'
+          description: ''
+        '409':
+          description: Stale or conflicting review
 components:
   schemas:
     AsyncJobResponse:
@@ -154,7 +241,7 @@ components:
           readOnly: true
         state:
           allOf:
-          - $ref: '#/components/schemas/StateEnum'
+          - $ref: '#/components/schemas/AsyncJobResponseStateEnum'
           readOnly: true
         progress:
           type: integer
@@ -182,7 +269,7 @@ components:
           readOnly: true
         review_state:
           allOf:
-          - $ref: '#/components/schemas/ReviewStateEnum'
+          - $ref: '#/components/schemas/AsyncJobResponseReviewStateEnum'
           readOnly: true
         created_at:
           type: string
@@ -224,6 +311,34 @@ components:
       - state
       - status_url
       - updated_at
+    AsyncJobResponseReviewStateEnum:
+      enum:
+      - not_required
+      - pending
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `not_required` - Not required
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+    AsyncJobResponseStateEnum:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      - needs_review
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+        * `needs_review` - Needs review
     BlankEnum:
       enum:
       - ''
@@ -279,6 +394,11 @@ components:
         * `clinic` - Clinic
         * `hospital_connected` - Hospital connected
         * `hospital_native` - Hospital native (future)
+    ClassificationEnum:
+      enum:
+      - synthetic-only
+      type: string
+      description: '* `synthetic-only` - synthetic-only'
     CurrentUserResponse:
       type: object
       properties:
@@ -336,19 +456,26 @@ components:
         service:
           type: string
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          $ref: '#/components/schemas/HealthResponseStatusEnum'
         version:
           type: string
       required:
       - service
       - status
       - version
+    HealthResponseStatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'
     JobTypeEnum:
       enum:
+      - synthetic_pipeline_v1
       - ai_draft_documentation_v1
       - document_text_extraction_v1
       type: string
       description: |-
+        * `synthetic_pipeline_v1` - Synthetic no-model pipeline v1
         * `ai_draft_documentation_v1` - AI draft documentation v1
         * `document_text_extraction_v1` - Document text extraction v1
     MembershipContext:
@@ -405,18 +532,11 @@ components:
       - role
     NullEnum:
       type: 'null'
-    ReviewStateEnum:
+    ProposalStatusEnum:
       enum:
-      - not_required
-      - pending
-      - accepted
-      - rejected
+      - blocked
       type: string
-      description: |-
-        * `not_required` - Not required
-        * `pending` - Pending
-        * `accepted` - Accepted
-        * `rejected` - Rejected
+      description: '* `blocked` - blocked'
     RoleEnum:
       enum:
       - physician
@@ -431,27 +551,193 @@ components:
         * `reviewer` - Reviewer
         * `administrator` - Administrator
         * `patient` - Patient
-    StateEnum:
+    SyntheticDraftResponse:
+      type: object
+      properties:
+        schema_version:
+          type: string
+        status:
+          $ref: '#/components/schemas/SyntheticDraftResponseStatusEnum'
+        classification:
+          $ref: '#/components/schemas/ClassificationEnum'
+        statement:
+          $ref: '#/components/schemas/SyntheticDraftStatementEnum'
+        input_hash:
+          type: string
+        pipeline_version:
+          type: string
+        plugin_version:
+          type: string
+        policy_version:
+          type: string
+        validator_version:
+          type: string
+        model_version:
+          type:
+          - string
+          - 'null'
+        prompt_version:
+          type:
+          - string
+          - 'null'
+        evidence_references:
+          type: array
+          items:
+            type: string
+      required:
+      - classification
+      - evidence_references
+      - input_hash
+      - model_version
+      - pipeline_version
+      - plugin_version
+      - policy_version
+      - prompt_version
+      - schema_version
+      - statement
+      - status
+      - validator_version
+    SyntheticDraftResponseStatusEnum:
+      enum:
+      - needs_review
+      type: string
+      description: '* `needs_review` - needs_review'
+    SyntheticDraftStatementEnum:
+      enum:
+      - demo_unchecked
+      type: string
+      description: '* `demo_unchecked` - demo_unchecked'
+    SyntheticReviewActionEnum:
+      enum:
+      - accept
+      - edit
+      - reject
+      type: string
+      description: |-
+        * `accept` - accept
+        * `edit` - edit
+        * `reject` - reject
+    SyntheticReviewRequest:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+        expected_revision:
+          type: integer
+          minimum: 1
+        action:
+          $ref: '#/components/schemas/SyntheticReviewActionEnum'
+        statement:
+          $ref: '#/components/schemas/SyntheticReviewStatementEnum'
+      required:
+      - action
+      - expected_revision
+      - idempotency_key
+      - statement
+    SyntheticReviewStatementEnum:
+      enum:
+      - demo_unchecked
+      - demo_checked
+      - demo_rejected
+      type: string
+      description: |-
+        * `demo_unchecked` - demo_unchecked
+        * `demo_checked` - demo_checked
+        * `demo_rejected` - demo_rejected
+    SyntheticRunRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          format: uuid
+      required:
+      - idempotency_key
+      - organization_id
+    SyntheticRunResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+        state:
+          $ref: '#/components/schemas/SyntheticRunResponseStateEnum'
+        review_state:
+          $ref: '#/components/schemas/SyntheticRunResponseReviewStateEnum'
+        classification:
+          $ref: '#/components/schemas/ClassificationEnum'
+        clinical_promotion_enabled:
+          type: boolean
+        model_execution_enabled:
+          type: boolean
+        draft:
+          oneOf:
+          - $ref: '#/components/schemas/SyntheticDraftResponse'
+          - type: 'null'
+        review_action:
+          oneOf:
+          - $ref: '#/components/schemas/SyntheticReviewActionEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        reviewed_statement:
+          oneOf:
+          - $ref: '#/components/schemas/SyntheticReviewStatementEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        proposal_status:
+          oneOf:
+          - $ref: '#/components/schemas/ProposalStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        error_code:
+          type: string
+      required:
+      - classification
+      - clinical_promotion_enabled
+      - draft
+      - error_code
+      - id
+      - job_id
+      - model_execution_enabled
+      - proposal_status
+      - review_action
+      - review_state
+      - reviewed_statement
+      - revision
+      - state
+    SyntheticRunResponseReviewStateEnum:
+      enum:
+      - not_required
+      - pending
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `not_required` - not_required
+        * `pending` - pending
+        * `accepted` - accepted
+        * `rejected` - rejected
+    SyntheticRunResponseStateEnum:
       enum:
       - queued
       - running
+      - needs_review
       - succeeded
       - failed
       - cancelled
-      - needs_review
       type: string
       description: |-
-        * `queued` - Queued
-        * `running` - Running
-        * `succeeded` - Succeeded
-        * `failed` - Failed
-        * `cancelled` - Cancelled
-        * `needs_review` - Needs review
-    StatusEnum:
-      enum:
-      - ok
-      type: string
-      description: '* `ok` - ok'
+        * `queued` - queued
+        * `running` - running
+        * `needs_review` - needs_review
+        * `succeeded` - succeeded
+        * `failed` - failed
+        * `cancelled` - cancelled
   securitySchemes:
     cookieAuth:
       type: apiKey

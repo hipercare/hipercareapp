@@ -24,7 +24,17 @@ DOCUMENT_TEXT_EXTRACTION_V1 = JobDefinition(
     max_manual_retries=3,
 )
 
-JOB_DEFINITIONS = {DOCUMENT_TEXT_EXTRACTION_V1.job_type: DOCUMENT_TEXT_EXTRACTION_V1}
+SYNTHETIC_PIPELINE_V1 = JobDefinition(
+    job_type=AsyncJob.Type.SYNTHETIC_PIPELINE_V1,
+    task_name="hipercare.pipelines.synthetic.v1",
+    queue="documents",  # Existing private application queue; never the AI runtime.
+    required_capabilities=frozenset(),
+    max_manual_retries=3,
+)
+
+JOB_DEFINITIONS = {
+    item.job_type: item for item in (DOCUMENT_TEXT_EXTRACTION_V1, SYNTHETIC_PIPELINE_V1)
+}
 
 
 def resolve_job_definition(job_type: str) -> JobDefinition:

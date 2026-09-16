@@ -26,6 +26,7 @@ members = [
   "extensions/hipercare_access_policies",
   "services/ehrfire",
   "packages/pydantic-djmodel",
+  "packages/pipeline-sdk",
   "projects/ehrfire/apps/api",
   "projects/ehrfire/packages/ehrfire-core",
   "projects/ehrfire/packages/client",

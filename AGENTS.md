@@ -21,6 +21,11 @@ M07 adds opt-in synthetic read governance and a disconnected React simulation.
 Normal compositions still deny chart access; no real identity/Consent workflow
 is selected. See `docs/validation/m07-access-governance.md`.
 
+M08 adds default-disabled no-model runs/reviews, durable job delivery/recovery,
+reference-only snapshot adapters and separate synthetic review UI. Accepted demo
+reviews create blocked intents, never chart changes. See
+`docs/validation/m08-synthetic-pipelines.md`; no clinical/model activation follows.
+
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
@@ -40,7 +45,8 @@ is selected. See `docs/validation/m07-access-governance.md`.
   selectable synthetic evaluation pack, never clinical/jurisdiction rules.
 - `publication`: validated component inventory; no publishing/mirroring enabled.
 - `services/pipeline/api`: proprietary Django 6/DRF composition root, adaptive
-  capability policy, audit, and authoritative Celery job lifecycle.
+  capability policy, audit, authoritative Celery job lifecycle, durable delivery
+  intents and synthetic definition/run/step/draft/review records.
 - `services/pipeline/worker`: restricted non-HTTP Celery/HiperHealth runtime. No
   clinical task, model call, or use case is enabled.
 - `services/n8n`: private external-integration policy and inactive workflow
@@ -49,6 +55,8 @@ is selected. See `docs/validation/m07-access-governance.md`.
   initialized from the OSL Incubator project for temporary monorepo development.
   M02 adds graph compilation, static related models, explicit preservation policies,
   create/reconstruct helpers and a CLI; exact-matrix/build acceptance remains open.
+- `packages/pipeline-sdk`: private no-I/O versioned synthetic contracts/plugin,
+  independently testable with no Django/chart/model dependencies; publication disabled.
 - Other `packages`: API client, contracts, design tokens, terminology boundary,
   and synthetic fixtures.
 - `infra`: Sugar-selected Compose environments and container builds.
@@ -866,6 +874,40 @@ attribution, independent reuse and non-endorsement safeguards remain.
   PostgreSQL, declared-toolchain browser or clinical acceptance is claimed.
 - Rationale: exercise reusable governance and pre-query enforcement now without
   inventing clinical identity, jurisdictional authority or production approval.
+
+### 2026-09-16 — M08 adds durable delivery and explicit no-model review
+
+- Pipeline owns default-disabled synthetic definitions/safety profiles, runs,
+  restartable steps, strict fixed drafts and immutable review/proposal/event
+  evidence. The isolated private `pipeline-sdk` supports one exact no-I/O plugin,
+  not dynamic/untrusted Python, HiperHealth or a clinical resource mapper.
+- New `JobDelivery` intents commit with jobs/retries; post-commit publishing is
+  only a fast path. Bounded reconciliation, publish/execution leases, duplicate
+  claim rejection and dispatch-ID rotation fence stale workers. Broker messages
+  remain only job/tenant/correlation IDs. The old immediate publish-failure
+  behavior is superseded by queued durable retry and bounded exhaustion.
+- `reconcile_async_jobs` needs an operator-scheduled bounded pass. Pre-M08 queued
+  rows need explicit reviewed `--adopt-legacy`; mixed old/new workers are unsafe.
+  Migration/source mechanisms do not prove broker durability or recovery. No
+  retained data was migrated, adopted or deleted in this implementation.
+- Local synthetic account/organization/physician membership and run ownership
+  are freshly checked at execution/review boundaries. This is not clinician
+  identity or chart authority. HTTP commands are small, strict, body-only and
+  CSRF protected; status/errors are no-store. Exact replay retains a single
+  immutable decision; accepts/edits create only blocked proposal intents.
+- `/demo/pipeline` is a disconnected illustration; the separate authorized
+  `/synthetic-runs/{uuid}/review` React route uses generated Pipeline DTOs.
+  Pipeline's schemas-only OpenAPI emitter now owns deterministic client DTO
+  generation/freshness; pnpm/uv and declared dependency baselines are unchanged.
+  Actual browser/typecheck/clinical usability acceptance remains open.
+- The reference-only snapshot helper freshly resolves delegated context and
+  discards Bundle content, but has no live resolver/transport or run integration.
+  Invalidation receipts are a trusted local adapter, not an authenticated EHR
+  subscriber or Consent parser. Cross-service Provenance/clinical promotion is
+  still gated. No model/provider call, reasoning retention or clinical task is
+  enabled in the restricted HiperHealth worker.
+- Rationale: demonstrate review and recovery without claiming AI execution,
+  verified clinician authority, real chart promotion or production readiness.
 
 ## Adding Future Decisions
 

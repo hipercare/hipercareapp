@@ -2,6 +2,7 @@
 
 - Status: Accepted and implemented as a synthetic-only first milestone
 - Date: 2026-08-27
+- M08 implementation update: 2026-09-16 (delivery/recovery source; runtime acceptance open)
 
 ## Context
 
@@ -61,14 +62,37 @@ of members for their intended data-safety guarantees.
   external EHR/partner/import/export coordination. The only registered n8n
   skeleton is an inactive external-integration router.
 
+## M08 delivery and review implementation update
+
+M08 supersedes the post-commit-only delivery implementation: `JobDelivery`
+intent now commits with `AsyncJob` creation/retry. Post-commit publishing is a
+fast path; an operator-scheduled bounded reconciler handles lost callbacks,
+broker failures, unacknowledged delivery and expired execution leases. Single
+queued claims and rotated dispatch identities fence duplicate/stale workers;
+manual retries and poison delivery exhaustion remain bounded. This is source
+and synthetic diagnostic evidence, not proof of operational crash safety.
+
+The application worker also supports one explicitly enabled fixed no-model
+checklist pipeline. Its private SDK has no I/O or chart entities; results need
+an explicit authorized synthetic account review. Accept/edit/reject APIs create
+immutable decisions and blocked proposal intents, never EHRFire writes. The
+restricted HiperHealth worker still has no registered clinical/model task.
+
+See [the Pipeline operational guide](../../services/pipeline/api/docs/synthetic-pipelines.md)
+for lease bounds, scheduler/adoption requirements and coordinated migration.
+No retained migration, broker/process recovery or production verification was
+performed. The two-backend isolation and identifier-only message decision is
+unchanged. All clinical/provider approvals remain separate gates.
+
 ## Reliability limits and production gates
 
 `transaction.on_commit()` prevents a worker from observing uncommitted rows,
 but it is not a transactional broker outbox. A process failure after database
 commit and before confirmed publication can leave a queued job undispatched.
-Before production, implement reconciliation or a transactional dispatcher and
-exercise process-crash, broker-redelivery, duplicate-delivery, and stuck-job
-tests.
+M08 implements durable intents/reconciliation in source. Before production,
+operate and verify that dispatcher with PostgreSQL and exercise actual
+process-crash, broker-redelivery, duplicate-delivery and stuck-job recovery
+tests; local eager/mocked tests do not close this gate.
 
 The single RabbitMQ container in Compose can validate protocol behavior but
 cannot provide quorum fault tolerance. A production design needs an odd-sized
