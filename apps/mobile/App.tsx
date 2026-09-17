@@ -15,13 +15,11 @@ export default function App() {
         </Text>
         <Text style={styles.body}>
           Patient and clinician features remain disabled until identity, intended use, and
-          offline-data policies are approved. Mobile authentication will use the system browser
-          with OIDC and PKCE.
+          offline-data policies are approved. Mobile authentication will use the system browser with
+          OIDC and PKCE.
         </Text>
         <View style={styles.notice}>
-          <Text style={styles.noticeText}>
-            No protected health information is stored offline.
-          </Text>
+          <Text style={styles.noticeText}>No protected health information is stored offline.</Text>
         </View>
       </View>
     </SafeAreaView>

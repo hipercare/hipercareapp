@@ -9,10 +9,10 @@ Use Django and Django REST Framework as the authoritative **product-core** modul
 identity mappings, organizations, deployment capabilities, consent, AI-assistance provenance,
 integrations, and audit as explicit Django applications in one transaction boundary. In Native
 mode, Django also owns the required clinical data. In Connected mode, one external EHR owns the
-  clinical chart behind a narrow repository adapter. This historical decision
-  used a private FastAPI service for HiperHealth execution; ADR 0010 replaces
-  it with a restricted non-HTTP Celery worker and makes the native R5 EMR the
-  first implementation path.
+clinical chart behind a narrow repository adapter. This historical decision
+used a private FastAPI service for HiperHealth execution; ADR 0010 replaces
+it with a restricted non-HTTP Celery worker and makes the native R5 EMR the
+first implementation path.
 
 ## Consequences
 

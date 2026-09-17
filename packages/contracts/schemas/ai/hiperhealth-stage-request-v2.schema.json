@@ -31,14 +31,7 @@
       "format": "uuid"
     },
     "stage": {
-      "enum": [
-        "screening",
-        "intake",
-        "diagnosis",
-        "exam",
-        "treatment",
-        "prescription"
-      ]
+      "enum": ["screening", "intake", "diagnosis", "exam", "treatment", "prescription"]
     },
     "pipeline_version": {
       "type": "string",

@@ -110,20 +110,12 @@
     },
     "unknown_type_strategy": {
       "default": "error",
-      "enum": [
-        "error",
-        "json"
-      ],
+      "enum": ["error", "json"],
       "title": "Unknown Type Strategy",
       "type": "string"
     }
   },
-  "required": [
-    "models",
-    "module_name",
-    "source",
-    "manifest"
-  ],
+  "required": ["models", "module_name", "source", "manifest"],
   "title": "CLIConfig",
   "type": "object"
 }

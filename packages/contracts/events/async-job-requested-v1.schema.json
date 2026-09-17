@@ -5,11 +5,7 @@
   "description": "Identifier-only Celery task kwargs. Clinical content, references, prompts, results, tokens, and credentials are prohibited.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "job_id",
-    "tenant_id",
-    "correlation_id"
-  ],
+  "required": ["job_id", "tenant_id", "correlation_id"],
   "properties": {
     "job_id": {
       "type": "string",

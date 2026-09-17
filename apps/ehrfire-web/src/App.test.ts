@@ -28,8 +28,6 @@ describe("configuredBrandName", () => {
   });
 
   it("accepts an operator-selected visible product name", () => {
-    expect(configuredBrandName("  Synthetic Clinic Record  ")).toBe(
-      "Synthetic Clinic Record",
-    );
+    expect(configuredBrandName("  Synthetic Clinic Record  ")).toBe("Synthetic Clinic Record");
   });
 });

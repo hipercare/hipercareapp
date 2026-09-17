@@ -87,6 +87,80 @@ class PublicationTests(unittest.TestCase):
                 self.assertNotIn(forbidden, text)
 
 
+class PublicationInstalledDependenciesTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir=ROOT / ".cache")
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.package = self.root / "packages/browser-client"
+        self.package.mkdir(parents=True)
+        (self.package / "package.json").write_text(
+            json.dumps({"name": "@example/client", "private": True})
+        )
+        self.payload = {
+            "schema_version": "1.0.0",
+            "publication_enabled": False,
+            "components": [
+                {
+                    "name": "@example/client",
+                    "path": "packages/browser-client",
+                    "visibility": "intended-public",
+                    "kind": "javascript",
+                    "publish": False,
+                }
+            ],
+        }
+
+    def test_installed_dependency_links_and_metadata_are_not_source(self):
+        installed = self.package / "node_modules"
+        installed.mkdir()
+        dependency = self.root / "node_modules/.pnpm/example/node_modules/example"
+        dependency.mkdir(parents=True)
+        (installed / "example").symlink_to(dependency, target_is_directory=True)
+        # Even non-linked dependency metadata must not enter the source inventory.
+        nested = installed / ".pnpm/nested/node_modules/nested"
+        nested.mkdir(parents=True)
+        (nested / "package.json").write_text("not maintained package metadata")
+        (nested / "dependency").symlink_to(dependency, target_is_directory=True)
+        self.assertEqual(publication.validate(self.root, self.payload), [])
+
+    def test_source_file_directory_and_broken_links_remain_rejected(self):
+        source = self.package / "src"
+        source.mkdir()
+        (source / "index.ts").write_text("export {};\n")
+        for name, target in (
+            ("linked.ts", source / "index.ts"),
+            ("linked-directory", source),
+            ("broken.ts", source / "absent.ts"),
+        ):
+            with self.subTest(name=name):
+                link = self.package / name
+                link.symlink_to(target, target_is_directory=target.is_dir())
+                self.assertIn(
+                    "Package contains a symlink: packages/browser-client",
+                    publication.validate(self.root, self.payload),
+                )
+                link.unlink()
+
+    def test_linked_dependency_root_remains_rejected(self):
+        target = self.root / "installed"
+        target.mkdir()
+        (self.package / "node_modules").symlink_to(target, target_is_directory=True)
+        self.assertIn(
+            "Package contains a symlink: packages/browser-client",
+            publication.validate(self.root, self.payload),
+        )
+
+    def test_linked_component_root_remains_rejected(self):
+        target = self.root / "component-source"
+        self.package.rename(target)
+        self.package.symlink_to(target, target_is_directory=True)
+        self.assertIn(
+            "Invalid component path: packages/browser-client",
+            publication.validate(self.root, self.payload),
+        )
+
+
 class DisposableTests(unittest.TestCase):
     def setUp(self):
         self.project = "hipercare-disposable-" + "a" * 24

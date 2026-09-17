@@ -73,12 +73,8 @@
         }
       },
       "dependentRequired": {
-        "stage_key": [
-          "pipeline_version"
-        ],
-        "pipeline_version": [
-          "stage_key"
-        ]
+        "stage_key": ["pipeline_version"],
+        "pipeline_version": ["stage_key"]
       }
     }
   }

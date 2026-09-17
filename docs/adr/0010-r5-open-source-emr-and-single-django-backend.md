@@ -4,7 +4,6 @@
 - Date: 2026-09-04
 - Supersedes: ADR 0004 in part, ADR 0006, ADR 0007, and ADR 0008 in part
 
-
 See [ADR 0012](0012-ehrfire-packages-and-two-backend-composition.md) and
 [ADR 0013](0013-latest-compatible-dependency-policy.md) for the current accepted
 direction. Original decision text below is retained as history; runtime source

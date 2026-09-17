@@ -11,14 +11,14 @@ this conformance record for 8.3.x without repeating the tests and reviews.
 
 ## Pinned boundary
 
-| Item | Foundation value |
-| --- | --- |
-| Repository key | `openemr-8-2` |
-| Adapter version | `foundation-1` |
-| FHIR version | R4 `4.0.1` |
-| Operations | `resolve-context`, `read-snapshot-manifest` |
-| Transport | Network-free synthetic test transport only |
-| Writes | None |
+| Item            | Foundation value                            |
+| --------------- | ------------------------------------------- |
+| Repository key  | `openemr-8-2`                               |
+| Adapter version | `foundation-1`                              |
+| FHIR version    | R4 `4.0.1`                                  |
+| Operations      | `resolve-context`, `read-snapshot-manifest` |
+| Transport       | Network-free synthetic test transport only  |
+| Writes          | None                                        |
 
 ## Synthetic read contract
 

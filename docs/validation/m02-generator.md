@@ -48,15 +48,15 @@ Available local libraries were then exposed through the existing ignored
 `.cache/m01-diagnostic-env.sh` for **diagnostics only**, using the activated
 `hipercare` interpreter. They are:
 
-| Component | Diagnostic version | Acceptance limitation |
-| --- | --- | --- |
-| Python | 3.14.6 | Required major baseline |
-| Pydantic | 2.13.4 | Within declared range; not a resolved locked matrix |
-| Django | 6.0.5 | Older than the declared `>=6.0.8,<6.1`; requirements unchanged |
-| pytest | 9.0.3 | Outside the declared test requirement `>=8.4,<9` |
-| Hypothesis | unavailable | Property module skipped locally; required in full CI |
-| Ruff | 0.16.1 | Local lint/format executable |
-| uv | 0.10.10 | Located outside PATH; no package-install success inferred |
+| Component  | Diagnostic version | Acceptance limitation                                          |
+| ---------- | ------------------ | -------------------------------------------------------------- |
+| Python     | 3.14.6             | Required major baseline                                        |
+| Pydantic   | 2.13.4             | Within declared range; not a resolved locked matrix            |
+| Django     | 6.0.5              | Older than the declared `>=6.0.8,<6.1`; requirements unchanged |
+| pytest     | 9.0.3              | Outside the declared test requirement `>=8.4,<9`               |
+| Hypothesis | unavailable        | Property module skipped locally; required in full CI           |
+| Ruff       | 0.16.1             | Local lint/format executable                                   |
+| uv         | 0.10.10            | Located outside PATH; no package-install success inferred      |
 
 Commands/results:
 

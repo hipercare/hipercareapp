@@ -29,12 +29,14 @@ describe("API client", () => {
   });
 
   it("uses the authenticated context endpoint for deployment capabilities", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({ id: "1", email: "synthetic@example.invalid", memberships: [] }),
-        { status: 200 },
-      ),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ id: "1", email: "synthetic@example.invalid", memberships: [] }),
+          { status: 200 },
+        ),
+      );
     vi.stubGlobal("fetch", fetchMock);
     await getCurrentUser();
     expect(fetchMock).toHaveBeenCalledWith(
@@ -74,8 +76,7 @@ describe("API client", () => {
     await createDocumentProcessingJob({
       organization_id: "00000000-0000-4000-8000-000000000002",
       idempotency_key: "synthetic-job-1",
-      input_reference:
-        "urn:hipercare:synthetic-document:00000000-0000-4000-8000-000000000003",
+      input_reference: "urn:hipercare:synthetic-document:00000000-0000-4000-8000-000000000003",
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/document-processing-jobs/",

@@ -35,22 +35,22 @@ implemented; source isolation does not depend on those names.
 
 ## Source and responsibility map
 
-| Source before M01 | Current target / responsibility | Classification |
-| --- | --- | --- |
-| `projects/emrfire/packages/emrfire-core` | `projects/ehrfire/packages/ehrfire-core`: clinical tenant/identity, chart repository, versions, indexes, audit/outbox; no private imports | intended-public; preserve Apache-2.0 notices |
-| `projects/emrfire/packages/fhir-r5` | `projects/ehrfire/packages/fhir-r5`: R5 definitions boundary and generator integration | intended-public; preserve all dependency notices |
-| `projects/emrfire/apps/api` | `projects/ehrfire/apps/api`: reusable REST adapters and minimal standalone project | intended-public; backend only |
-| `projects/emrfire/apps/web` | `apps/ehrfire-web`: retain shell/assets/tests outside the backend distribution; no automatic merge with HiPerCare UX | undecided publication; preserve Apache-2.0 notices |
-| `services/core-api` identity/organizations/capabilities/jurisdictions | Pipeline API/product modules; opaque EHR tenant/principal mappings, not a second chart or EHR policy authority | private |
-| `services/core-api` jobs/AI-assistance/audit | Pipeline API modules owning AsyncJob, draft/review state and product audit | private |
-| `services/core-api` clinical/patient/encounter placeholders and synthetic repository adapters | Inventory dependencies before retirement; do not port a competing chart or activate OpenEMR/R4 compatibility | private transitional source |
-| `services/ai-worker` | `services/pipeline/worker`: independent package/image/queue, no inbound HTTP or chart credentials | private |
-| New `services/ehrfire` and private policy extension | Thin Django settings/routing/deployment plus approved private EHR policy hooks; compose installed public packages | private |
-| New `extensions/ehrfire_access` | Core-contract implementation; same EHR process/database/transaction, separate distribution | intended-public; exact release license decision open |
-| Generator | Existing `packages/pydantic-djmodel`, no EHR/jurisdiction/private imports | intended-public; preserve MIT provenance |
-| Web/mobile/design tokens/synthetic fixtures | Existing client/shared packages; independently tested, no authorization authority | private until separately classified |
-| New general EHR client and authorization/event contracts | Versioned declared interfaces; public components cannot depend on private/undecided packages | publication decision needed before any public dependency |
-| Deployment configuration, secrets wiring, n8n workflows | Private infrastructure/integration packages; never required by standalone EHRFire | private |
+| Source before M01                                                                             | Current target / responsibility                                                                                                           | Classification                                           |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `projects/emrfire/packages/emrfire-core`                                                      | `projects/ehrfire/packages/ehrfire-core`: clinical tenant/identity, chart repository, versions, indexes, audit/outbox; no private imports | intended-public; preserve Apache-2.0 notices             |
+| `projects/emrfire/packages/fhir-r5`                                                           | `projects/ehrfire/packages/fhir-r5`: R5 definitions boundary and generator integration                                                    | intended-public; preserve all dependency notices         |
+| `projects/emrfire/apps/api`                                                                   | `projects/ehrfire/apps/api`: reusable REST adapters and minimal standalone project                                                        | intended-public; backend only                            |
+| `projects/emrfire/apps/web`                                                                   | `apps/ehrfire-web`: retain shell/assets/tests outside the backend distribution; no automatic merge with HiPerCare UX                      | undecided publication; preserve Apache-2.0 notices       |
+| `services/core-api` identity/organizations/capabilities/jurisdictions                         | Pipeline API/product modules; opaque EHR tenant/principal mappings, not a second chart or EHR policy authority                            | private                                                  |
+| `services/core-api` jobs/AI-assistance/audit                                                  | Pipeline API modules owning AsyncJob, draft/review state and product audit                                                                | private                                                  |
+| `services/core-api` clinical/patient/encounter placeholders and synthetic repository adapters | Inventory dependencies before retirement; do not port a competing chart or activate OpenEMR/R4 compatibility                              | private transitional source                              |
+| `services/ai-worker`                                                                          | `services/pipeline/worker`: independent package/image/queue, no inbound HTTP or chart credentials                                         | private                                                  |
+| New `services/ehrfire` and private policy extension                                           | Thin Django settings/routing/deployment plus approved private EHR policy hooks; compose installed public packages                         | private                                                  |
+| New `extensions/ehrfire_access`                                                               | Core-contract implementation; same EHR process/database/transaction, separate distribution                                                | intended-public; exact release license decision open     |
+| Generator                                                                                     | Existing `packages/pydantic-djmodel`, no EHR/jurisdiction/private imports                                                                 | intended-public; preserve MIT provenance                 |
+| Web/mobile/design tokens/synthetic fixtures                                                   | Existing client/shared packages; independently tested, no authorization authority                                                         | private until separately classified                      |
+| New general EHR client and authorization/event contracts                                      | Versioned declared interfaces; public components cannot depend on private/undecided packages                                              | publication decision needed before any public dependency |
+| Deployment configuration, secrets wiring, n8n workflows                                       | Private infrastructure/integration packages; never required by standalone EHRFire                                                         | private                                                  |
 
 Core authorization contracts must live inside an intended-public core package,
 not the proposal's private `authorization_contracts` package. Generic event
@@ -120,17 +120,17 @@ the chart, broaden a patient grant or become an authorization authority.
 
 ## Implemented namespace and database cutover contract
 
-| Surface | M01 result |
-| --- | --- |
-| Imports/distributions | `ehrfire_core`, `ehrfire_fhir_r5`, `ehrfire_api`; distribution names `ehrfire-*` |
-| Django identity | Keep `emrfire_tenancy` / `emrfire_fhir_store` labels, table names, constraint/index names, migration keys and related names |
-| Existing hashes/events | Retain deletion hash input and existing stored/outbox identifiers; no silent history rehashing |
-| Migration source | Import relocated validator functions; no renamed migration nodes; additive `0002_optional_json_fields` changes validation options only |
-| Pipeline | Relocate source but retain `hipercare` / `hipercare_core`, migrations, `/api/v1` schema and legacy health payload service identity `core-api` |
-| FHIR interface | Retain `/fhir/R5`; cut unreleased tenant header to `X-EHRFIRE-Tenant-ID`, no legacy alias; update clients together |
-| Settings | `EHRFIRE_*` for EHRFire; distinct database URLs/session secrets/cookie names per composition |
-| Compose | `ehrfire-api`, `pipeline-api`, `pipeline-worker`; existing `postgres_data` retained, new independent `ehrfire_postgres_data` |
-| Public UI | `apps/ehrfire-web`, self-contained TS config and preserved LICENSE/NOTICE; not included in backend wheels/images |
+| Surface                | M01 result                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Imports/distributions  | `ehrfire_core`, `ehrfire_fhir_r5`, `ehrfire_api`; distribution names `ehrfire-*`                                                              |
+| Django identity        | Keep `emrfire_tenancy` / `emrfire_fhir_store` labels, table names, constraint/index names, migration keys and related names                   |
+| Existing hashes/events | Retain deletion hash input and existing stored/outbox identifiers; no silent history rehashing                                                |
+| Migration source       | Import relocated validator functions; no renamed migration nodes; additive `0002_optional_json_fields` changes validation options only        |
+| Pipeline               | Relocate source but retain `hipercare` / `hipercare_core`, migrations, `/api/v1` schema and legacy health payload service identity `core-api` |
+| FHIR interface         | Retain `/fhir/R5`; cut unreleased tenant header to `X-EHRFIRE-Tenant-ID`, no legacy alias; update clients together                            |
+| Settings               | `EHRFIRE_*` for EHRFire; distinct database URLs/session secrets/cookie names per composition                                                  |
+| Compose                | `ehrfire-api`, `pipeline-api`, `pipeline-worker`; existing `postgres_data` retained, new independent `ehrfire_postgres_data`                  |
+| Public UI              | `apps/ehrfire-web`, self-contained TS config and preserved LICENSE/NOTICE; not included in backend wheels/images                              |
 
 Fresh-volume initialization creates separate non-superuser application roles and
 new application databases. **It does not transfer existing product or chart data.**

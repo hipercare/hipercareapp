@@ -67,10 +67,7 @@
       },
       "patternProperties": {
         "^[a-z][a-z0-9_]*_id$": {
-          "type": [
-            "string",
-            "integer"
-          ]
+          "type": ["string", "integer"]
         }
       }
     }

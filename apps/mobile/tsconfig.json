@@ -5,7 +5,5 @@
     "noUncheckedIndexedAccess": true,
     "strict": true
   },
-  "include": [
-    "App.tsx"
-  ]
+  "include": ["App.tsx"]
 }

@@ -43,14 +43,14 @@ All contracts carry a schema version. Reject unknown required versions, actions,
 obligations and policy inputs; never ignore an unknown restriction. These are
 logical DTOs to implement in the public core, not a second persistence model.
 
-| Type | Required semantics |
-| --- | --- |
-| `AuthorizationRequestV1` | Verified principal and principal kind; server-resolved tenant; action; requested resource/type/version or typed search; purpose; workload/client scope ceiling; assurance and interactive/background context; server time; correlation and policy-context references |
-| `ResourceContextV1` | Authoritative subject/compartment, steward/custodian, author/source, status, jurisdiction, profiles, security labels, retention/hold and version. Populate from trusted stored metadata, not client claims |
-| `AuthorizationDecisionV1` | Permit/deny; decision ID; policy version and authority revision; matched authority/grant/relationship references; permitted actions/categories; scoped query constraint; typed obligations; safe reason code; evaluation/expiry timestamps |
-| `QueryConstraintV1` | Typed core-supported predicate tree over allowlisted indexed attributes with tenant and action scope; no raw SQL, Python callbacks, unrestricted queryset or serialized executable expression |
-| `ObligationV1` | Typed audit, minimum-necessary selection, tested redaction profile, notification, retention or review obligation; handler requirement and timing; deny if an enforcement-required obligation cannot be satisfied |
-| `AuthorizationBackendV1` | Evaluate a request with trusted facts; compile supported search constraints; validate decision freshness in the enclosing operation; return deny or raise a sanitized error on uncertainty |
+| Type                      | Required semantics                                                                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthorizationRequestV1`  | Verified principal and principal kind; server-resolved tenant; action; requested resource/type/version or typed search; purpose; workload/client scope ceiling; assurance and interactive/background context; server time; correlation and policy-context references |
+| `ResourceContextV1`       | Authoritative subject/compartment, steward/custodian, author/source, status, jurisdiction, profiles, security labels, retention/hold and version. Populate from trusted stored metadata, not client claims                                                           |
+| `AuthorizationDecisionV1` | Permit/deny; decision ID; policy version and authority revision; matched authority/grant/relationship references; permitted actions/categories; scoped query constraint; typed obligations; safe reason code; evaluation/expiry timestamps                           |
+| `QueryConstraintV1`       | Typed core-supported predicate tree over allowlisted indexed attributes with tenant and action scope; no raw SQL, Python callbacks, unrestricted queryset or serialized executable expression                                                                        |
+| `ObligationV1`            | Typed audit, minimum-necessary selection, tested redaction profile, notification, retention or review obligation; handler requirement and timing; deny if an enforcement-required obligation cannot be satisfied                                                     |
+| `AuthorizationBackendV1`  | Evaluate a request with trusted facts; compile supported search constraints; validate decision freshness in the enclosing operation; return deny or raise a sanitized error on uncertainty                                                                           |
 
 These DTOs are server-internal unless a separate minimum-necessary API schema
 explicitly exports fields. Decision evidence and principal/subject identifiers
@@ -73,15 +73,15 @@ required even after an authorization permit.
 
 ## 4. Extension-owned state and core-owned records
 
-| Entity | Integrity/lifecycle requirements |
-| --- | --- |
-| Principal / PrincipalLink | Separate human, organization and workload identities; verified opaque links to the exact tenant and FHIR identity; no account sharing or implicit global patient match |
-| RoleAssignment / CareRelationship | Scoped principal/organization/patient references, source/evidence, active interval, revision and invalidation history; revocation cannot leave derived grants active |
-| AccessGrant / AccessGrantVersion | Stable grant identity; immutable versioned grantor/grantee, actions/categories/purposes/interval, delegation/redisclosure limits, evidence and state; scoped uniqueness and no silently broad wildcard |
-| LegalAuthority | Exact authority/policy version, scope, provenance and review/expiry context; no invented jurisdiction exceptions or text interpreted as executable policy |
-| PolicySet | Exact jurisdiction/tenant pack and compiler version; explicit precedence/conflict semantics; no implicit fallback for unknown country/policy |
-| BreakGlassSession | Eligible actor, patient, reason, purpose, scope, expiry, review/notification references; never a universal administrator role |
-| AccessDecisionRecord | Append-only decision/correlation, policy/revision and matched evidence references, action/outcome/reason; payload-free where possible and protected from ordinary logging |
+| Entity                            | Integrity/lifecycle requirements                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Principal / PrincipalLink         | Separate human, organization and workload identities; verified opaque links to the exact tenant and FHIR identity; no account sharing or implicit global patient match                                 |
+| RoleAssignment / CareRelationship | Scoped principal/organization/patient references, source/evidence, active interval, revision and invalidation history; revocation cannot leave derived grants active                                   |
+| AccessGrant / AccessGrantVersion  | Stable grant identity; immutable versioned grantor/grantee, actions/categories/purposes/interval, delegation/redisclosure limits, evidence and state; scoped uniqueness and no silently broad wildcard |
+| LegalAuthority                    | Exact authority/policy version, scope, provenance and review/expiry context; no invented jurisdiction exceptions or text interpreted as executable policy                                              |
+| PolicySet                         | Exact jurisdiction/tenant pack and compiler version; explicit precedence/conflict semantics; no implicit fallback for unknown country/policy                                                           |
+| BreakGlassSession                 | Eligible actor, patient, reason, purpose, scope, expiry, review/notification references; never a universal administrator role                                                                          |
+| AccessDecisionRecord              | Append-only decision/correlation, policy/revision and matched evidence references, action/outcome/reason; payload-free where possible and protected from ordinary logging                              |
 
 Canonical FHIR Consent, Provenance and AuditEvent remain EHRFire records. The
 extension stores normalized enforcement inputs with exact source-version links,
@@ -172,14 +172,14 @@ for the authoritative EHRFire backend to observe its own current revocation.
 
 ## 9. REST and package interfaces
 
-| Interface | Minimum contract / enforcement |
-| --- | --- |
-| Clinical FHIR routes | The same policy-aware repository for all reads, writes, history, search, Bundle and operations; exact supported capabilities only |
-| Internal clinical snapshots v1 | Authenticated purpose/category-bounded request; Bundle plus exact resource/version/hash and opaque decision references; no raw chart query passthrough |
-| Proposed clinical update v1 | Authenticated Pipeline/clinician context, idempotency, input/current versions and review evidence; EHRFire independently reauthorizes and validates |
-| Grants / revocation / delegates v1 | Policy-aware grantor authority, explicit version/concurrency, immutable history, bounded scopes and no broadening |
-| Patient transparency / export v1 | Verified subject/representative identity, current exception policy, minimum-necessary disclosure history and protected export audit |
-| Emergency sessions v1 | Narrow actor/patient/purpose/expiry with reason, review and policy-permitted notification; no bulk export or grant management |
+| Interface                          | Minimum contract / enforcement                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Clinical FHIR routes               | The same policy-aware repository for all reads, writes, history, search, Bundle and operations; exact supported capabilities only                      |
+| Internal clinical snapshots v1     | Authenticated purpose/category-bounded request; Bundle plus exact resource/version/hash and opaque decision references; no raw chart query passthrough |
+| Proposed clinical update v1        | Authenticated Pipeline/clinician context, idempotency, input/current versions and review evidence; EHRFire independently reauthorizes and validates    |
+| Grants / revocation / delegates v1 | Policy-aware grantor authority, explicit version/concurrency, immutable history, bounded scopes and no broadening                                      |
+| Patient transparency / export v1   | Verified subject/representative identity, current exception policy, minimum-necessary disclosure history and protected export audit                    |
+| Emergency sessions v1              | Narrow actor/patient/purpose/expiry with reason, review and policy-permitted notification; no bulk export or grant management                          |
 
 Exact routes and generated OpenAPI schemas are M06/M07 deliverables. Never
 hand-maintain duplicate public serializers or mistake this table for working

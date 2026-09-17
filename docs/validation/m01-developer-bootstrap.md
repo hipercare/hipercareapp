@@ -94,6 +94,49 @@ The earlier captured JSON and check table remain historical evidence, not the
 current uv availability result. Version recognition is not dependency compatibility
 or clean-install acceptance.
 
+## Follow-up: installed-toolchain formatting cleanup
+
+On 2026-09-17 the local prerequisite check passed with Python 3.14.6, uv 0.12.15,
+Node 24.21.0, pnpm 11.22.0 and both root locks present. This supersedes the earlier
+missing-tool observation, not the outstanding complete installation/runtime gates.
+
+Prettier now formats the maintained files without rewriting exact-byte EHRFire
+generator outputs. Seven explicit output paths were added alongside the existing
+Pipeline DTO exclusion; their generator checks remain in `scripts/check.sh`.
+The Observation precision fixture is separately excluded because formatting
+removes intentional trailing decimal zeros. Its original bytes and lossless
+projection assertion are preserved. The alternative of teaching backend
+generators to invoke Prettier was rejected to avoid introducing a Node dependency
+into reusable Python packages; broad JSON/fixture exclusions were also rejected.
+
+- `pnpm format:check`: passed. Seventeen changed JSON files retained identical
+  structure, strings and numeric lexemes. All eight canonical output files were
+  byte-identical before/after formatting; the precision fixture is also unchanged.
+- Script unit suite: **78 passed**; publication inventory, candidate coverage and
+  import-boundary checks passed. Formatting public source changes its current
+  extraction fingerprint, not the historical fingerprints in earlier evidence.
+- EHRFire API/event/support-matrix and Pipeline DTO generator checks: **passed**.
+  JSON contract and inactive n8n workflow validation: **passed**.
+- Selected FHIR lossless/decimal tests: **3 passed**; converter CLI/configuration
+  schema test: **1 passed**; EHRFire branding tests: **3 passed**.
+- API-client Vitest suite: **6 passed, 1 failed**. The existing document-job test
+  reuses one `Response` for multiple requests, causing an already-consumed-body
+  error. The following Node pipeline checks did not run in that command.
+- Full `scripts/check.sh` with `UV_LOCKED=1 UV_OFFLINE=1` passed formatting and
+  stopped at ESLint configuration loading: the installed React Hooks plugin
+  exposes `configs['flat/recommended']`, not `configs.flat.recommended`.
+- The separately executed R5 diagnostic generator check still reports stale
+  source/manifest. Both checked-in artifacts are unchanged from HEAD. Their
+  recorded inputs are fhir.resources 8.2.0, fhir-core 1.1.5 and Pydantic 2.13.4;
+  installed inputs are 8.3.0, 1.1.11 and 2.13.5 respectively. Regeneration requires
+  a separate reviewed input/output comparison, not a formatting workaround.
+
+All commands used activated Conda `hipercare`; targeted Python checks used the
+installed workspace `.venv`, with no alternate-library injection. No dependency
+pin, lock, deployment gate or database was changed. Docker was not invoked.
+Lint configuration, API-client test isolation and R5 regeneration are subsequent
+tasks; the full validation suite is **not passing** or claimed complete.
+
 ## Still open
 
 - M01-T09: provision/evaluate the declared Node/pnpm/uv/runtime matrix, obtain

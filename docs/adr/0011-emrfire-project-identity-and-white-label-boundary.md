@@ -4,7 +4,6 @@
 - Date: 2026-09-05
 - Extends: ADR 0010
 
-
 See [ADR 0012](0012-ehrfire-packages-and-two-backend-composition.md) and
 [ADR 0013](0013-latest-compatible-dependency-policy.md) for the current accepted
 direction. Original decision text below is retained as history; runtime source

@@ -27,9 +27,7 @@
     "name": [
       {
         "family": "SYNTHETIC",
-        "given": [
-          "Demonstration"
-        ]
+        "given": ["Demonstration"]
       }
     ]
   },
@@ -56,9 +54,7 @@
     "name": [
       {
         "family": "SYNTHETIC",
-        "given": [
-          "Example"
-        ]
+        "given": ["Example"]
       }
     ],
     "managingOrganization": {
@@ -80,9 +76,7 @@
     "name": [
       {
         "family": "SYNTHETIC",
-        "given": [
-          "Representative"
-        ]
+        "given": ["Representative"]
       }
     ]
   },

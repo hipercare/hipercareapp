@@ -14,10 +14,7 @@
       "name": "Opaque job ingress - disabled",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "webhookId": "a61361f0-b862-4dc9-b5d3-f6aed72c18e7"
     },
     {
@@ -32,10 +29,7 @@
       "name": "Fail closed",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [
-        240,
-        0
-      ]
+      "position": [240, 0]
     }
   ],
   "connections": {

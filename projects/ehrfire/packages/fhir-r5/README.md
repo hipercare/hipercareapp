@@ -62,17 +62,17 @@ The manifest inventories every selected and residual field, actual dependency an
 FHIR model-file hashes, and mapping/codec/reference/narrative implementation hashes.
 Strict generation additionally verifies the official archive and selected paths.
 
-| Concern | Representation |
-| --- | --- |
-| Patient/Observation selected fields | Native nullable scalar columns; field presence remains distinct |
-| Names, identifiers, codes/codings, quantities and components | Owned models; repetitions have child rows and unique ordinals |
-| FHIR decimal | Original JSON number lexeme in text, not an invented fixed-precision DecimalField |
-| Dates/dateTimes | Original lexeme, including partial dates, precision and offsets |
-| Primitive values/extensions | Selected values plus explicit residual `_field` JSON; unequal-length arrays retain their original shape |
-| Choice fields | Source-derived discriminator, value-presence flag and SQL exclusivity/coherence constraints for projected alternatives |
-| References | Original text/identifier/path plus classification; no clinical-target FK, fetch or implicit resolution |
-| Unselected fields, Extension, primitive metadata, contained | Explicitly inventoried residual wire JSON, never silently dropped |
-| Narrative | Original passive-subset XHTML preserved; preview is escaped text only |
+| Concern                                                      | Representation                                                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Patient/Observation selected fields                          | Native nullable scalar columns; field presence remains distinct                                                        |
+| Names, identifiers, codes/codings, quantities and components | Owned models; repetitions have child rows and unique ordinals                                                          |
+| FHIR decimal                                                 | Original JSON number lexeme in text, not an invented fixed-precision DecimalField                                      |
+| Dates/dateTimes                                              | Original lexeme, including partial dates, precision and offsets                                                        |
+| Primitive values/extensions                                  | Selected values plus explicit residual `_field` JSON; unequal-length arrays retain their original shape                |
+| Choice fields                                                | Source-derived discriminator, value-presence flag and SQL exclusivity/coherence constraints for projected alternatives |
+| References                                                   | Original text/identifier/path plus classification; no clinical-target FK, fetch or implicit resolution                 |
+| Unselected fields, Extension, primitive metadata, contained  | Explicitly inventoried residual wire JSON, never silently dropped                                                      |
+| Narrative                                                    | Original passive-subset XHTML preserved; preview is escaped text only                                                  |
 
 The [R5 JSON rules](https://hl7.org/fhir/R5/json.html) distinguish primitive
 values from `_field` metadata and require decimal presentation precision to be

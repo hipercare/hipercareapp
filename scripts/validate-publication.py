@@ -67,6 +67,10 @@ def validate(root: Path, payload: dict) -> list[str]:
             errors.append(f"Invalid component kind: {c['name']}")
         if c["kind"] in {"python", "javascript"} and path.is_dir():
             for child in path.rglob("*"):
+                # pnpm dependency links are installed artifacts, not package source.
+                # Check the node_modules entry itself; only its contents are excluded.
+                if "node_modules" in child.relative_to(path).parts[:-1]:
+                    continue
                 if child.is_symlink():
                     errors.append(f"Package contains a symlink: {c['path']}")
         key = normalized(c["name"])

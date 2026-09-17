@@ -163,6 +163,37 @@ Unit tests fake package managers/Compose and operate on new synthetic temporary
 files. They do not prove installation, Docker startup, PostgreSQL concurrency or
 RabbitMQ delivery. Eager Celery tests do not replace the disposable broker test.
 
+### Formatting and generated artifacts
+
+Run `pnpm format:check` to check formatting and `pnpm format` to apply the
+repository's Prettier configuration. Review the diff; formatting is not permission
+to change schema meaning, clinical policy, fixtures or publication status.
+
+Exact-byte generated outputs are individually excluded in `.prettierignore`:
+
+| Outputs                                          | Canonical check (already included in `scripts/check.sh`)                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Pipeline TypeScript DTO schema                   | `scripts/generate-pipeline-client.py --check`                                             |
+| EHRFire OpenAPI copies and TypeScript DTO schema | `projects/ehrfire/scripts/generate-api-contracts.py --check`                              |
+| EHRFire resource-change event schemas            | `projects/ehrfire/scripts/generate-event-schema.py --check`                               |
+| EHRFire JSON resource-support matrix             | `projects/ehrfire/scripts/generate-support-matrix.py --check`                             |
+| Inactive R5 hybrid manifest                      | `projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check` |
+
+These exclusions preserve deterministic Python-only generation without requiring
+frontend tools in reusable backend packages. They do not suppress generator
+freshness or conformance gates. The diagnostic R5 check is not input/clinical
+acceptance. Hand-maintained JSON, ordinary synthetic fixtures and the converter's
+semantically checked configuration schema remain formatted by Prettier. The one
+additional explicit exclusion is `observation-hybrid.json`: its high-precision
+decimal trailing zeros are intentional wire-fidelity test data, not formatting.
+`test_lossless_selected_projection_and_residual_content` checks their preservation.
+Do not replace the explicit paths with broad JSON, fixture or generated-directory
+exclusions, or weaken the precision assertion to satisfy a formatter.
+
+Formatting an intended-public source file changes its extraction hash. Revalidate
+the current candidates; preserve historical evidence fingerprints rather than
+rewriting them or claiming that an earlier snapshot covers new bytes.
+
 Bootstrap suppresses raw package-manager/Compose output because it can contain
 credentials or expanded configuration. A failure returns a sanitized message,
 stops the next action and leaves partial local state intact. Diagnose with the

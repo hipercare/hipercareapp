@@ -6,12 +6,12 @@ The public packages have no private policy, frontend or terminology-service depe
 
 ## Explicit stages
 
-| Resources | Available stage | Still disabled or unaccepted |
-| --- | --- | --- |
-| Patient, Encounter, Observation | Retained experimental repository and REST handlers | Clinical policy, approved profiles/terminology, accepted generated persistence/conformance |
-| RelatedPerson, Practitioner, PractitionerRole, Organization, Location | Policy-bound synthetic JSON repository, history, selected search, audit/outbox | All REST interactions, generated persistence and clinical acceptance |
-| Appointment, EpisodeOfCare, Condition, AllergyIntolerance, Procedure, DocumentReference | Offline structural candidate validation and synthetic positive/negative fixtures | Repository, REST, clinical workflows and attachments |
-| Remaining catalog entries | Tracked; some retained metadata/error/Bundle and internal audit/provenance helpers | Full resource interactions and approved conformance |
+| Resources                                                                               | Available stage                                                                    | Still disabled or unaccepted                                                               |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Patient, Encounter, Observation                                                         | Retained experimental repository and REST handlers                                 | Clinical policy, approved profiles/terminology, accepted generated persistence/conformance |
+| RelatedPerson, Practitioner, PractitionerRole, Organization, Location                   | Policy-bound synthetic JSON repository, history, selected search, audit/outbox     | All REST interactions, generated persistence and clinical acceptance                       |
+| Appointment, EpisodeOfCare, Condition, AllergyIntolerance, Procedure, DocumentReference | Offline structural candidate validation and synthetic positive/negative fixtures   | Repository, REST, clinical workflows and attachments                                       |
+| Remaining catalog entries                                                               | Tracked; some retained metadata/error/Bundle and internal audit/provenance helpers | Full resource interactions and approved conformance                                        |
 
 `ehrfire_fhir_r5.catalog` owns this distinction. `resource-support.json` records
 each base-profile/version row, generation, JSON round trip, authorization, search,

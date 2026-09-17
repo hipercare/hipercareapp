@@ -110,11 +110,11 @@ model calls, claim conformance, publish private source or discard retained data.
 
 Use the following forms consistently for the proprietary product:
 
-| Context | Value |
-| --- | --- |
-| Product and prose | `HiPerCare` |
+| Context                                                          | Value       |
+| ---------------------------------------------------------------- | ----------- |
+| Product and prose                                                | `HiPerCare` |
 | Repository, paths, images, databases, URLs, and Compose projects | `hipercare` |
-| Environment-variable namespace | `HIPERCARE` |
+| Environment-variable namespace                                   | `HIPERCARE` |
 
 Do not introduce names or namespaces from the predecessor project.
 
@@ -126,12 +126,12 @@ deployment, or EHRFire "HiperHealth."
 
 Use these forms for the independently releasable project:
 
-| Context | Value |
-| --- | --- |
-| Project and prose | `EHRFire` |
-| Repository root and machine identifiers | `ehrfire` |
-| Python imports | `ehrfire_api`, `ehrfire_core`, `ehrfire_fhir_r5`, `ehrfire_access` |
-| Environment-variable namespace | `EHRFIRE_` |
+| Context                                 | Value                                                              |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Project and prose                       | `EHRFire`                                                          |
+| Repository root and machine identifiers | `ehrfire`                                                          |
+| Python imports                          | `ehrfire_api`, `ehrfire_core`, `ehrfire_fhir_r5`, `ehrfire_access` |
+| Environment-variable namespace          | `EHRFIRE_`                                                         |
 
 Source imports and configuration now use `ehrfire_*` / `EHRFIRE_` and the tenant
 header `X-EHRFIRE-Tenant-ID`. Preserve legacy Django labels `emrfire_tenancy` and
@@ -152,21 +152,21 @@ Until superseded by an accepted architecture decision, preserve these target
 boundaries. `PLAN.md` and `docs/implementation-status.md` identify which parts
 are implemented or still gated:
 
-| Concern | Authoritative component |
-| --- | --- |
-| Professional web experience | React, TypeScript, and Vite |
-| Mobile experience | React Native with Expo |
-| Clinical record | EHRFire backend using versioned FHIR R5 JSONB storage |
-| HiPerCare product state | Private Pipeline Django/DRF backend and its PostgreSQL database |
-| Deployment profile and capability policy | Private composition; EHRFire independently enforces clinical access |
-| FHIR structure | Pinned official R5 packages; replaceable Pydantic v2 implementation |
-| HiperHealth execution and AI validation | Restricted non-HTTP Celery worker |
-| Application asynchronous execution | PostgreSQL `AsyncJob`; Celery workers over private RabbitMQ delivery |
-| External integrations | Django/Celery adapters by default; optional approved n8n workflows |
-| Documents and images | Encrypted private object storage |
-| Authentication | Standards-based OpenID Connect provider |
-| Public API shape | Versioned OpenAPI contracts generated from the core API |
-| Health interoperability | FHIR R5 5.0.0 first; later versions/adapters only by explicit decision |
+| Concern                                  | Authoritative component                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| Professional web experience              | React, TypeScript, and Vite                                            |
+| Mobile experience                        | React Native with Expo                                                 |
+| Clinical record                          | EHRFire backend using versioned FHIR R5 JSONB storage                  |
+| HiPerCare product state                  | Private Pipeline Django/DRF backend and its PostgreSQL database        |
+| Deployment profile and capability policy | Private composition; EHRFire independently enforces clinical access    |
+| FHIR structure                           | Pinned official R5 packages; replaceable Pydantic v2 implementation    |
+| HiperHealth execution and AI validation  | Restricted non-HTTP Celery worker                                      |
+| Application asynchronous execution       | PostgreSQL `AsyncJob`; Celery workers over private RabbitMQ delivery   |
+| External integrations                    | Django/Celery adapters by default; optional approved n8n workflows     |
+| Documents and images                     | Encrypted private object storage                                       |
+| Authentication                           | Standards-based OpenID Connect provider                                |
+| Public API shape                         | Versioned OpenAPI contracts generated from the core API                |
+| Health interoperability                  | FHIR R5 5.0.0 first; later versions/adapters only by explicit decision |
 
 The accepted target has two Django backends: EHRFire and Pipeline, each an
 internally modular composition with its own database and credentials. Reusable
@@ -338,6 +338,20 @@ before declaring work complete. Keep generated OpenAPI and any generated lock fi
 Clinical endpoint changes require explicit object-, property-, and cross-tenant
 authorization tests. FHIR changes require conformance tests for the selected
 profile.
+
+Publication inventory checks exclude installed `node_modules` contents, including
+pnpm dependency links, not maintained-source/component-root symlinks or a linked
+`node_modules` entry. Extraction remains explicitly allowlisted; installing
+dependencies does not authorize including them in public source or publishing.
+
+Prettier owns hand-maintained frontend, JSON and documentation formatting.
+Exact-byte generator outputs have individually listed exclusions in
+`.prettierignore`; their owning generator checks remain required in
+`scripts/check.sh`. Do not broadly ignore JSON/generated directories, reformat
+canonical output by hand or add a Node/Prettier dependency to backend generators.
+Semantically checked JSON schemas and ordinary synthetic fixtures remain in scope.
+The explicitly excluded Observation wire-fidelity fixture retains its intentional
+decimal trailing zeros; its lossless projection test remains required.
 
 When Docker or another required runtime is unavailable, state exactly which
 runtime verification is blocked. Never report an image build or service health

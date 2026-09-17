@@ -35,11 +35,7 @@
       "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
     },
     "outcome": {
-      "enum": [
-        "started",
-        "succeeded",
-        "failed"
-      ]
+      "enum": ["started", "succeeded", "failed"]
     },
     "error_code": {
       "type": "string",
@@ -57,20 +53,14 @@
             "const": "failed"
           }
         },
-        "required": [
-          "outcome"
-        ]
+        "required": ["outcome"]
       },
       "then": {
-        "required": [
-          "error_code"
-        ]
+        "required": ["error_code"]
       },
       "else": {
         "not": {
-          "required": [
-            "error_code"
-          ]
+          "required": ["error_code"]
         }
       }
     },
@@ -81,9 +71,7 @@
             "const": true
           }
         },
-        "required": [
-          "retryable"
-        ]
+        "required": ["retryable"]
       },
       "then": {
         "properties": {

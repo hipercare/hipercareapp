@@ -51,22 +51,22 @@ no Git commit, volume deletion or retained-data migration was performed.
 
 ## Checks actually executed
 
-| Check | Result | What it establishes |
-| --- | --- | --- |
-| Standard-library `scripts/tests/test_*.py` | 29 passed | M00 reporting, publication restrictions, package inventory, namespace identities, unsafe cleanup and chart-import bypass regressions |
-| Publication, import-boundary and clean-copy extraction scripts | Passed | Source/metadata/syntax boundaries, not wheel install or malicious-plugin isolation |
-| FHIR lock metadata check | Passed with unresolved integrity explicitly reported | Not official artifact integrity or FHIR conformance |
-| `scripts/compose-config.sh` | All five example environments render | Not Docker/Caddy/broker runtime |
-| `scripts/check-compose-isolation.py` | All five overlays pass | Network/credential/DB/user/session/broker/routing structure using synthetic config |
-| Local Ruff 0.16.1, Python source lint/format | Passed | Static checks, not declared dependency resolution |
-| EHRFire API/authorization/upgrade diagnostic suite | 28 passed, 2 skipped | SQLite functional regression evidence; PostgreSQL concurrency tests skipped |
-| Extension/private-composition diagnostic suite | 4 passed | Deny-only extension and isolated settings/migration graph; not independent wheel installation |
-| R5 registry diagnostic suite | 4 passed | Existing bounded synthetic validation/search tests, not pinned/official conformance |
-| Pipeline API diagnostic suite | 26 passed | Product/capability/job/API regressions; a separate process from the restricted worker |
-| Pipeline worker diagnostic suite | 5 passed | Disabled clinical execution, identifier envelopes and fake HiperHealth wrapper; no provider calls |
-| Pipeline OpenAPI diagnostic generation | Validated and updated | Only the renamed session cookie security scheme changed; JSON request/response types unchanged, TS regeneration not run |
-| Generator diagnostic suite | 7 passed | Deterministic source and manifest regression tests; corrected a stale assertion to include the already-generated explicit `default=None` |
-| Reference and Pipeline `makemigrations --check --dry-run` | No changes detected | Diagnostic model/migration-state parity only |
+| Check                                                          | Result                                               | What it establishes                                                                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard-library `scripts/tests/test_*.py`                     | 29 passed                                            | M00 reporting, publication restrictions, package inventory, namespace identities, unsafe cleanup and chart-import bypass regressions     |
+| Publication, import-boundary and clean-copy extraction scripts | Passed                                               | Source/metadata/syntax boundaries, not wheel install or malicious-plugin isolation                                                       |
+| FHIR lock metadata check                                       | Passed with unresolved integrity explicitly reported | Not official artifact integrity or FHIR conformance                                                                                      |
+| `scripts/compose-config.sh`                                    | All five example environments render                 | Not Docker/Caddy/broker runtime                                                                                                          |
+| `scripts/check-compose-isolation.py`                           | All five overlays pass                               | Network/credential/DB/user/session/broker/routing structure using synthetic config                                                       |
+| Local Ruff 0.16.1, Python source lint/format                   | Passed                                               | Static checks, not declared dependency resolution                                                                                        |
+| EHRFire API/authorization/upgrade diagnostic suite             | 28 passed, 2 skipped                                 | SQLite functional regression evidence; PostgreSQL concurrency tests skipped                                                              |
+| Extension/private-composition diagnostic suite                 | 4 passed                                             | Deny-only extension and isolated settings/migration graph; not independent wheel installation                                            |
+| R5 registry diagnostic suite                                   | 4 passed                                             | Existing bounded synthetic validation/search tests, not pinned/official conformance                                                      |
+| Pipeline API diagnostic suite                                  | 26 passed                                            | Product/capability/job/API regressions; a separate process from the restricted worker                                                    |
+| Pipeline worker diagnostic suite                               | 5 passed                                             | Disabled clinical execution, identifier envelopes and fake HiperHealth wrapper; no provider calls                                        |
+| Pipeline OpenAPI diagnostic generation                         | Validated and updated                                | Only the renamed session cookie security scheme changed; JSON request/response types unchanged, TS regeneration not run                  |
+| Generator diagnostic suite                                     | 7 passed                                             | Deterministic source and manifest regression tests; corrected a stale assertion to include the already-generated explicit `default=None` |
+| Reference and Pipeline `makemigrations --check --dry-run`      | No changes detected                                  | Diagnostic model/migration-state parity only                                                                                             |
 
 **Diagnostic environment limitation:** Python 3.14.6 used already-installed local
 libraries via a temporary, ignored import path: Django **6.0.5**, DRF **3.16.1**,

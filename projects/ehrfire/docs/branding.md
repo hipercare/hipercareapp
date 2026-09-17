@@ -6,9 +6,9 @@ package rename.
 
 ## Implemented name configuration
 
-| Surface | Configuration | Default |
-| --- | --- | --- |
-| Django FHIR capability metadata | `EHRFIRE_BRAND_NAME` | `EHRFire` |
+| Surface                            | Configuration             | Default   |
+| ---------------------------------- | ------------------------- | --------- |
+| Django FHIR capability metadata    | `EHRFIRE_BRAND_NAME`      | `EHRFire` |
 | Separate `apps/ehrfire-web` client | `VITE_EHRFIRE_BRAND_NAME` | `EHRFire` |
 
 The React value is build-time Vite configuration. The Django value is runtime

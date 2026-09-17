@@ -11,6 +11,12 @@ paths/symlinks, inventory completeness, workspace membership, actual package
 dependencies and dependency direction. Public candidates may consume only other
 intended-public components. CI boundary checks additionally inspect imports.
 
+Installed `node_modules` contents, including pnpm dependency symlinks, are not
+maintained source and are excluded from inventory/symlink validation. Symlinks in
+maintained source, component roots or the `node_modules` entry itself remain
+rejected. This does not add installed dependencies to extraction candidates:
+the explicit file allowlist and publication-denial controls still apply.
+
 ## M10 local rehearsals, not release candidates
 
 `candidates.json` is an explicit file allowlist and four **private local evaluation

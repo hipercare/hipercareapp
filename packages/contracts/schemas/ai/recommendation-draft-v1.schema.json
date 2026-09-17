@@ -37,10 +37,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "document_id",
-          "locator"
-        ],
+        "required": ["document_id", "locator"],
         "properties": {
           "document_id": {
             "type": "string",
@@ -69,12 +66,7 @@
       }
     },
     "confidence": {
-      "enum": [
-        "low",
-        "moderate",
-        "high",
-        "abstain"
-      ]
+      "enum": ["low", "moderate", "high", "abstain"]
     }
   }
 }
