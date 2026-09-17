@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "profile": "ehrfire-backend",
+  "files": 205,
+  "manifest_sha256": "03c1e51402fea380afbc20bee4adcb2495fd8127b9910f7b6d9a9de81d9b9562",
+  "publication_authorized": false,
+  "installed_package_acceptance": false,
+  "declared_matrix_acceptance": false,
+  "postgresql_acceptance": false,
+  "test_summary": "187 passed, 14 skipped in 13.19s"
+}

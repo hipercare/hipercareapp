@@ -99,7 +99,6 @@ Private operator commands after a reviewed migration:
 ```bash
 python manage.py ehrfire_outbox --status
 python manage.py ehrfire_outbox --dispatch --limit 100
-python manage.py ehrfire_outbox --retry EVENT_UUID
 python manage.py ehrfire_check_database_guards
 ```
 
@@ -110,9 +109,11 @@ I/O happens after the claim transaction commits. A 60-second token-fenced lease,
 and durable dead letters handle failures. Expired owners cannot acknowledge a
 new lease. A lost acknowledgement intentionally causes redelivery. There is **no
 exactly-once or global ordering guarantee**; consumers must deduplicate and handle
-out-of-order resource versions. Operator retry preserves event identity/receipts
-and resets attempts for a new retry cycle. Supervision, alert routing and operator
-retry audit integration remain deployment work.
+out-of-order resource versions. Operator retry is separately opt-in, tenant-bound,
+idempotent and atomically audited; the old event-only retry command is rejected.
+See [operator retry](outbox-operator-retry.md) for required context, migrations,
+trust boundaries and alternatives. Supervision, alert routing, actual operator
+identity binding and independent audit retention remain deployment work.
 
 `consume_event` is an internal adapter helper, not an HTTP/authentication endpoint.
 The adapter must independently authenticate the producer and bind the tenant.

@@ -8,6 +8,7 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.db import transaction
@@ -15,6 +16,8 @@ from django.utils import timezone
 from ehrfire_core import events
 from ehrfire_core.fhir_store import outbox
 from ehrfire_core.fhir_store.models import FhirEventReceipt, FhirOutboxEvent
+from ehrfire_core.fhir_store.outbox_retry import POLICY_VERSION
+from ehrfire_core.tenancy.models import TenantMembership
 from test_kernel_evidence import kernel as kernel
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -82,7 +85,10 @@ def test_expired_lease_is_reclaimed_and_stale_owner_cannot_ack(kernel):
     assert event.lease_token is None
 
 
-def test_failure_backoff_dead_letter_safe_errors_and_operator_retry(kernel):
+def test_failure_backoff_dead_letter_safe_errors_and_operator_retry(kernel, settings):
+    settings.EHRFIRE_OUTBOX_RETRY_POLICY = POLICY_VERSION
+    operator = get_user_model().objects.create_user(username="synthetic-outbox-operator")
+    TenantMembership.objects.create(tenant=kernel.tenant, user=operator, role="administrator")
     kernel.create()
     transport = Mock()
     transport.publish.side_effect = RuntimeError(
@@ -99,8 +105,15 @@ def test_failure_backoff_dead_letter_safe_errors_and_operator_retry(kernel):
             FhirOutboxEvent.objects.filter(pk=event.pk).update(next_attempt_at=timezone.now())
     assert event.dead_lettered_at is not None
     assert outbox.health()["dead_letters"] == 1
-    assert outbox.retry_dead_letter(event.pk)
-    assert not outbox.retry_dead_letter(event.pk)
+    request = {
+        "tenant_id": kernel.tenant.pk,
+        "operator_user_id": operator.pk,
+        "request_id": uuid4(),
+        "reason": "transport-restored",
+        "expected_dead_lettered_at": event.dead_lettered_at,
+    }
+    assert outbox.retry_dead_letter(event.pk, **request)
+    assert not outbox.retry_dead_letter(event.pk, **request)
     original = outbox.envelope(event)
     retry = outbox.claim()
     assert retry.envelope == original

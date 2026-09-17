@@ -26,6 +26,7 @@ from ehrfire_core.events import EVENT_TYPES, schema_version_for, validate_event
 
 from .integrity import digest
 from .models import FhirEventReceipt, FhirOutboxEvent, FhirResourceVersion
+from .outbox_retry import retry_dead_letter as retry_dead_letter
 
 MAX_ATTEMPTS = 8
 LEASE_SECONDS = 60
@@ -183,25 +184,6 @@ def dispatch_once(transport: EventTransport) -> bool:
         accepted = False
     finish(claimed, accepted=accepted)
     return True
-
-
-def retry_dead_letter(event_id: uuid.UUID) -> bool:
-    """Operator-only explicit retry; preserve event identity and consumer receipts."""
-    return (
-        FhirOutboxEvent.objects.filter(
-            pk=event_id,
-            dead_lettered_at__isnull=False,
-            published_at__isnull=True,
-        ).update(
-            dead_lettered_at=None,
-            attempts=0,
-            next_attempt_at=timezone.now(),
-            lease_token=None,
-            lease_until=None,
-            last_error="operator-retry",
-        )
-        == 1
-    )
 
 
 def health() -> dict:

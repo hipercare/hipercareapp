@@ -309,6 +309,48 @@ chain, accessibility and reviewer gates. M09 remains **IN_PROGRESS**. Optional
 resource/search/import/prescribing expansion is deferred until a real use case
 is selected; no clinical workflow, patient data or model call is enabled.
 
+## M01 follow-up — explicit Docker-optional developer workflow
+
+The private bootstrap now defaults to read-only tool/lock diagnosis. Python/web
+dependency scopes, lock resolution, locked installation, new-only protected env
+creation and local Compose startup are explicit separate operations. Backend
+dependency work no longer needs Node/pnpm or Docker. The start path no longer
+runs database migrations or labels command success as service health. Existing
+env values, active Conda and retained databases are not overwritten/reset.
+
+The source/safety task M01-T14 is delivered; M01 as a whole remains in progress.
+The actual activated environment still reports Python 3.14.6, unsupported Node
+26.6.0, missing pnpm/uv on PATH and absent root locks. Tool provisioning, real
+resolution/clean installation, frozen CI/images and container/database acceptance
+remain open. No Docker or registry operation was performed for this change.
+
+[ADR 0015](adr/0015-explicit-developer-bootstrap.md) records the delegated defaults
+and alternatives; [validation](validation/m01-developer-bootstrap.md) distinguishes
+stdlib/fake-tool orchestration tests from unexecuted package/container acceptance.
+This orchestration stays private. EHRFire/converter/client standalone source,
+licenses, publication-denial controls and the earlier operator-retry changes are
+preserved; no public package gains a dependency on the private helper.
+
+## M04 follow-up — operator retry evidence
+
+The event-only dead-letter reset is replaced by a default-disabled, versioned
+tenant-administrator control in reusable EHRFire. Each new reset commits an
+immutable receipt with the original local actor key, tenant/membership/event,
+reason code, observed episode, prior attempts/error code and idempotency UUID.
+Every replay rechecks current authority and leaves delivery state untouched;
+changed intent or stale episodes conflict. Unknown policy, revoked actors,
+cross-tenant targets and free-text reasons fail closed.
+
+Additive migrations preserve retained labels and historical rows. PostgreSQL
+guards require matching reset evidence and protect receipts from ordinary
+updates/deletes; their runtime/concurrency acceptance remains open. No retained
+database was migrated. The shell actor remains a trusted assertion, not verified
+terminal identity; no transport, administrative HTTP route or clinical authority
+is enabled. [ADR 0014](adr/0014-audited-outbox-operator-retry.md) records the
+assumptions and replaceable defaults requested by the user.
+[Validation](validation/m04-operator-retry.md) distinguishes source diagnostics
+from still-open declared-matrix/PostgreSQL/deployment gates. M04 remains in progress.
+
 ## M10 — local extraction and release preparation, publication still deferred
 
 Explicit file allowlists and four local evaluation profiles replace recursive

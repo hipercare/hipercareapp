@@ -21,6 +21,7 @@ class Command(BaseCommand):
                 "fhiroutboxevent",
                 "fhireventreceipt",
                 "fhirrelationshipindex",
+                "fhiroutboxretryreceipt",
             )
         ]
         with connection.cursor() as cursor:
@@ -51,12 +52,14 @@ class Command(BaseCommand):
                     "fhirreferenceindex",
                     "fhireventreceipt",
                     "fhirrelationshipindex",
+                    "fhiroutboxretryreceipt",
                 )
             } | {
                 ("emrfire_fhir_store_fhirresourceversion", "ehrfire_version_insert"),
                 ("emrfire_fhir_store_fhirresourceversion", "ehrfire_mutation_evidence"),
                 ("emrfire_fhir_store_fhirresource", "ehrfire_resource_pointer"),
                 ("emrfire_fhir_store_fhiroutboxevent", "ehrfire_outbox_identity"),
+                ("emrfire_fhir_store_fhiroutboxevent", "ehrfire_outbox_retry"),
             }
             cursor.execute(
                 "SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "

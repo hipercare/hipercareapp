@@ -451,6 +451,10 @@
     },
     {
       "component": "ehrfire-api",
+      "path": "projects/ehrfire/apps/api/tests/test_outbox_operator_retry.py"
+    },
+    {
+      "component": "ehrfire-api",
       "path": "projects/ehrfire/apps/api/tests/test_security_boundary.py"
     },
     {
@@ -468,6 +472,10 @@
     {
       "component": "ehrfire-docs",
       "path": "projects/ehrfire/docs/kernel-operations.md"
+    },
+    {
+      "component": "ehrfire-docs",
+      "path": "projects/ehrfire/docs/outbox-operator-retry.md"
     },
     {
       "component": "ehrfire-docs",
@@ -647,6 +655,14 @@
     },
     {
       "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0009_outbox_retry_receipt.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0010_outbox_retry_guards.py"
+    },
+    {
+      "component": "ehrfire-core",
       "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/__init__.py"
     },
     {
@@ -656,6 +672,10 @@
     {
       "component": "ehrfire-core",
       "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/outbox.py"
+    },
+    {
+      "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/outbox_retry.py"
     },
     {
       "component": "ehrfire-core",

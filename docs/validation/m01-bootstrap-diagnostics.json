@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0.0",
+  "recorded_on": "2026-09-17",
+  "conda_environment": "hipercare",
+  "docker_executed": false,
+  "dependency_resolution_executed": false,
+  "dependency_installation_executed": false,
+  "database_migrations_executed": false,
+  "checks": [
+    {
+      "arguments": ["--check"],
+      "exit_code": 2,
+      "report": {
+        "containers_checked": false,
+        "dependency_resolution_verified": false,
+        "installation_verified": false,
+        "locks": {
+          "pnpm-lock.yaml": "missing",
+          "uv.lock": "missing"
+        },
+        "release_authorized": false,
+        "schema_version": "1.0.0",
+        "scope": "all",
+        "service_health_verified": false,
+        "tools": {
+          "node": {
+            "observed": "26.6.0",
+            "required": ">=24.18 <25",
+            "status": "version-mismatch"
+          },
+          "pnpm": {
+            "observed": null,
+            "required": "==11.22.0",
+            "status": "missing"
+          },
+          "python": {
+            "observed": "3.14.6",
+            "required": ">=3.14,<3.15",
+            "status": "ok"
+          },
+          "uv": {
+            "observed": null,
+            "required": ">=0.8.22",
+            "status": "missing"
+          }
+        }
+      },
+      "message": "Required tools are missing or unsupported: uv, node, pnpm"
+    },
+    {
+      "arguments": ["--check", "--scope", "python"],
+      "exit_code": 2,
+      "report": {
+        "containers_checked": false,
+        "dependency_resolution_verified": false,
+        "installation_verified": false,
+        "locks": {
+          "uv.lock": "missing"
+        },
+        "release_authorized": false,
+        "schema_version": "1.0.0",
+        "scope": "python",
+        "service_health_verified": false,
+        "tools": {
+          "python": {
+            "observed": "3.14.6",
+            "required": ">=3.14,<3.15",
+            "status": "ok"
+          },
+          "uv": {
+            "observed": null,
+            "required": ">=0.8.22",
+            "status": "missing"
+          }
+        }
+      },
+      "message": "Required tools are missing or unsupported: uv"
+    },
+    {
+      "arguments": ["--install", "--scope", "python", "--offline"],
+      "exit_code": 2,
+      "report": null,
+      "message": "Required tools are missing or unsupported: uv"
+    }
+  ]
+}

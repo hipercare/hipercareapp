@@ -18,6 +18,10 @@ aggregate status and transactional consumer receipts. No transport is selected;
 there is no automatic broker/HTTP exposure or Pipeline task dependency. Event
 schemas are packaged under `ehrfire_core/schemas`. See the extraction-local
 [operations guide](../../docs/kernel-operations.md) for contracts and limitations.
+Dead-letter retry is separately opt-in and requires tenant-bound operator context,
+an exact observed episode and an idempotent audit receipt. See the
+[operator retry guide](../../docs/outbox-operator-retry.md); no default policy or
+transport is activated.
 
 The bridge to static Patient/Observation projections requires accepted artifacts;
 it never uses diagnostic mode. Neither backend installs those artifacts. Clinical

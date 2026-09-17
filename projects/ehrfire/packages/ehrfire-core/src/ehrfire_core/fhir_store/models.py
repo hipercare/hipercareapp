@@ -416,6 +416,87 @@ class FhirOutboxEvent(models.Model):
         raise TypeError("FHIR outbox events cannot be deleted")
 
 
+class OutboxRetryQuerySet(models.QuerySet):
+    def bulk_create(self, *args, **kwargs):
+        raise TypeError("Outbox retry receipts require the operator service")
+
+    def update(self, **kwargs):
+        raise TypeError("Outbox retry receipts are append-only")
+
+    def delete(self):
+        raise TypeError("Outbox retry receipts are append-only")
+
+
+class FhirOutboxRetryReceipt(models.Model):
+    """Protected operator evidence, separate from clinical access/Provenance."""
+
+    class Reason(models.TextChoices):
+        TRANSPORT_RESTORED = "transport-restored", "Transport restored"
+        CONFIGURATION_CORRECTED = "configuration-corrected", "Configuration corrected"
+        OPERATOR_REVIEWED = "operator-reviewed", "Operator reviewed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT)
+    event = models.ForeignKey(FhirOutboxEvent, on_delete=models.PROTECT, related_name="retries")
+    operator_membership = models.ForeignKey(
+        "emrfire_tenancy.TenantMembership", on_delete=models.PROTECT
+    )
+    operator_reference = models.CharField(max_length=200)
+    request_id = models.UUIDField()
+    reason = models.CharField(max_length=32, choices=Reason.choices)
+    policy_version = models.CharField(max_length=64)
+    previous_dead_lettered_at = models.DateTimeField()
+    previous_attempts = models.PositiveIntegerField()
+    previous_error_code = models.CharField(max_length=32)
+    recorded_at = models.DateTimeField(default=timezone.now, editable=False)
+    record_hash = models.CharField(max_length=64)
+
+    objects = OutboxRetryQuerySet.as_manager()
+
+    class Meta:
+        default_permissions = ()  # No editable admin surface or implicit CRUD grants.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "request_id"], name="ehrfire_retry_request_uniq"
+            ),
+            models.UniqueConstraint(
+                fields=["event", "previous_dead_lettered_at"], name="ehrfire_retry_episode_uniq"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    reason__in=[
+                        "transport-restored",
+                        "configuration-corrected",
+                        "operator-reviewed",
+                    ]
+                ),
+                name="ehrfire_retry_reason_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return self.__class__.__name__
+
+    def save(self, *args, **kwargs):
+        from .outbox_retry import receipt_hash, require_retry_scope
+
+        if not self._state.adding:
+            raise TypeError("Outbox retry receipts are append-only")
+        require_retry_scope(self)
+        if (
+            self.event.tenant_id != self.tenant_id
+            or self.operator_membership.tenant_id != self.tenant_id
+            or self.operator_reference != str(self.operator_membership.user_id)
+            or self.record_hash != receipt_hash(self)
+        ):
+            raise ValidationError("Invalid outbox retry evidence")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Outbox retry receipts are append-only")
+
+
 class ImmutableIdempotencyQuerySet(models.QuerySet["FhirIdempotencyRecord"]):
     def bulk_create(self, *args, **kwargs):
         raise TypeError("Idempotency evidence requires its owning transaction")

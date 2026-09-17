@@ -85,15 +85,27 @@ maintained inventory.
 
 - Node.js 24 LTS and pnpm 11.22
 - Python 3.14 and uv 0.8.22+
-- Docker Engine 27+ and Compose 2.32+
-- `containers-sugar==1.19.2`
+- Docker Engine 27+, Compose 2.32+ and `containers-sugar==1.19.2` only for
+  explicitly requested container operations, not dependency setup
 
 ```bash
 conda env update -f conda.yaml
 conda activate hipercare
 scripts/bootstrap-dev.sh
+# Read-only by default; missing tools/locks produce a diagnostic exit 2.
+# Once the declared tools are available:
+scripts/bootstrap-dev.sh --resolve-locks  # Explicit resolution; review all diffs.
+scripts/bootstrap-dev.sh --install       # Existing locks only; no Docker.
 scripts/check.sh
 ```
+
+Use `--scope python` for backend dependency work without Node/pnpm, or
+`--scope web` for frontend dependencies. `--offline` makes resolution/installation
+cache-only. Current locks/runtime acceptance remain open; these commands do not
+claim successful provisioning. Environment preparation and service startup are
+separate opt-in steps, and startup no longer runs database migrations. See the
+[local development runbook](docs/runbooks/local-development.md) and
+[ADR 0015 assumptions/alternatives](docs/adr/0015-explicit-developer-bootstrap.md).
 
 M00 engineering readiness checks (standard library only):
 

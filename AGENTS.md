@@ -315,15 +315,23 @@ remain separate semantic contracts, not automatic dependency upgrades.
 
 ```bash
 scripts/bootstrap-dev.sh
-scripts/bootstrap-dev.sh --start
+scripts/bootstrap-dev.sh --resolve-locks  # Explicitly review any lock/manifest changes.
+scripts/bootstrap-dev.sh --install       # Locks required; Docker not required.
+scripts/bootstrap-dev.sh --prepare-env
+# --start is an explicit Docker opt-in, never an automatic migration.
 scripts/check.sh
 scripts/compose-config.sh
 scripts/test-integration.sh --disposable
 ```
 
-The bootstrap copies `env/development.env.example` to the ignored
-`env/development.env`. Never commit the generated file. Use Sugar as the normal
-operator interface and do not use `down -v` during ordinary development.
+Bootstrap defaults to read-only tool/lock diagnosis. `--scope python` excludes
+frontend requirements; dependency setup does not require Docker. Under ADR 0015,
+resolution, locked installation, new-only mode-0600 environment preparation and
+service startup are separate explicit actions. Only `--prepare-env` copies
+`env/development.env.example` to ignored `env/development.env`; existing files are
+never overwritten. Never commit the generated file. Startup runs no migrations:
+review targets/backups and follow the explicit runbook commands. Use Sugar as the
+normal container operator interface; do not use `down -v` during ordinary development.
 
 Run the smallest relevant checks while iterating and all applicable checks
 before declaring work complete. Keep generated OpenAPI and any generated lock files current.
@@ -994,6 +1002,61 @@ attribution, independent reuse and non-endorsement safeguards remain.
   history or implying release/clinical approval. Cached-library source diagnostics
   remain separate from unavailable declared dependency/build/runtime acceptance;
   Conda `hipercare` is used, Docker is skipped and retained data is untouched.
+
+### 2026-09-16 — Operator retry is tenant-bound, opt-in and audited
+
+- ADR 0014 records a delegated engineering default and future alternatives,
+  not clinical/identity/hosting/publication approval. Reversible engineering
+  choices may proceed under the user's instruction; record their scope and
+  alternatives instead of inventing accountable reviewer decisions.
+- Reusable EHRFire owns dead-letter retry and protected immutable operator
+  receipts. `EHRFIRE_OUTBOX_RETRY_POLICY` defaults empty; only explicit
+  `tenant-administrator/1.0.0` permits the active user/tenant/administrator
+  intersection. Global staff/superuser status does not bypass tenant membership.
+  No supplied composition opts in; the clinical authorization backend is unchanged.
+- Retry requires explicit tenant/event/request UUIDs, original local actor,
+  reason code and exact observed failure timestamp. Receipt plus reset commit
+  atomically. Identical freshly authorized replay cannot reset a later episode;
+  conflicting intent/stale/live/published targets fail closed. Event identity,
+  consumer receipts, clinical versions and clinical audit are preserved.
+- The CLI's actor is asserted by a trusted administrative caller, not verified
+  terminal/OIDC identity. Never expose the command through HTTP or forward
+  untrusted actor fields. Production privileged-access binding remains open.
+- Additive retained-label migrations add receipt and PostgreSQL guards without
+  inventing historical audit. Checksums/ORM/trigger protection are not independent
+  signatures/WORM retention or a sandbox for privileged SQL. Do not delete
+  receipts or reverse their migration on retained data as a rollback shortcut.
+- Rationale: close an unfinished generic operator control without choosing a
+  transport, changing dependencies/licenses or enabling clinical access. Conda
+  `hipercare` SQLite diagnostics remain distinct from PostgreSQL/exact-matrix
+  acceptance; Docker is skipped and retained databases are untouched.
+
+### 2026-09-17 — Developer bootstrap separates checks, installs and startup
+
+- ADR 0015 records the delegated default and alternatives. The private stdlib
+  helper defaults to read-only version/lock checks without Docker or env-file
+  reads. Component-scoped dependency operations use declared runtime metadata;
+  no missing tool is silently replaced by a different Conda environment/version.
+- Lock resolution is explicit. Installation requires existing locks and uses uv
+  freshness enforcement (`--locked`) and pnpm `--frozen-lockfile`. uv targets only
+  workspace `.venv`, not active Conda or an inherited environment override. No
+  actual lock resolution/clean-install evidence follows merely from these flags.
+- Environment preparation creates only a new owned mode-0600 ignored file;
+  existing values and permissions are left untouched. Startup is separately
+  opt-in, limited to the inactive synthetic development profile/local Unix
+  Docker context, and never installs host dependencies or runs migrations.
+- Fixed subprocess environments omit ambient application/provider credentials
+  and source/runtime overrides; raw command/config output is suppressed. Tools,
+  project/user configuration and build code remain trusted, not sandboxed.
+  Dependency and startup actions reject inherited registry/config and Docker
+  target overrides, respectively, rather than silently switching destinations.
+- Public EHRFire/converter/client standalone workflows and licenses remain
+  unchanged; private bootstrap orchestration is not an extraction candidate.
+  Exact locks/toolchain, frozen CI/images, Docker/PostgreSQL/broker and retained
+  migration acceptance remain open. Docker is still skipped for this work.
+- Rationale: make generic infrastructure work possible without Docker while
+  separating dependency changes and retained-data operations from convenience
+  commands. Explicit operator choices must not be disguised as automatic setup.
 
 ## Adding Future Decisions
 
