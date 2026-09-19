@@ -87,6 +87,80 @@ class PublicationTests(unittest.TestCase):
                 self.assertNotIn(forbidden, text)
 
 
+class PoetryWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())
+        self.components = tomllib.loads((ROOT / "publication/components.toml").read_text())[
+            "components"
+        ]
+        self.workspace = self.metadata["tool"]["poetry"]["group"]["workspace"]
+
+    def test_non_package_root_keeps_dev_tools_and_component_tests(self):
+        self.assertIs(self.metadata["tool"]["poetry"]["package-mode"], False)
+        self.assertEqual(self.metadata["tool"]["poetry"]["requires-poetry"], "==2.4.1")
+        self.assertNotIn("uv", self.metadata["tool"])
+        self.assertIn("click", self.metadata["dependency-groups"]["dev"])
+        converter = tomllib.loads((ROOT / "packages/pydantic-djmodel/pyproject.toml").read_text())
+        hypothesis = next(
+            item for item in converter["dependency-groups"]["test"] if item.startswith("hypothesis")
+        )
+        self.assertIn(hypothesis, self.metadata["dependency-groups"]["test"])
+
+    def test_poetry_must_not_create_or_reuse_project_venv(self):
+        config = tomllib.loads((ROOT / "poetry.toml").read_text())
+        self.assertIs(config["virtualenvs"]["create"], False)
+        self.assertIs(config["virtualenvs"]["in-project"], False)
+
+    def test_inventory_matches_editable_local_dependencies(self):
+        self.assertEqual(publication.validate_python_workspace(self.metadata, self.components), [])
+
+    def test_missing_extra_or_renamed_package_fails_closed(self):
+        for change in ("missing", "extra", "renamed"):
+            with self.subTest(change=change):
+                metadata = copy.deepcopy(self.metadata)
+                entries = metadata["tool"]["poetry"]["group"]["workspace"]["dependencies"]
+                if change == "missing":
+                    del entries["ehrfire-core"]
+                elif change == "extra":
+                    entries["unknown"] = {"path": "packages/unknown", "develop": True}
+                else:
+                    entries["different-name"] = entries.pop("ehrfire-core")
+                self.assertTrue(publication.validate_python_workspace(metadata, self.components))
+
+    def test_registry_noneditable_unsafe_or_malformed_entry_fails_closed(self):
+        for value in (
+            "*",
+            {"version": "*"},
+            {"path": "../outside", "develop": True},
+            {"path": "/outside", "develop": True},
+            {"path": "projects/ehrfire/packages/ehrfire-core", "develop": False},
+            {"path": "projects/ehrfire/packages/ehrfire-core"},
+            {"path": "projects/ehrfire/packages/ehrfire-core", "develop": True, "optional": True},
+            {"path": [], "develop": True},
+        ):
+            with self.subTest(value=value):
+                self.workspace["dependencies"]["ehrfire-core"] = value
+                self.assertTrue(
+                    publication.validate_python_workspace(self.metadata, self.components)
+                )
+
+    def test_duplicate_normalized_name_fails_closed(self):
+        entries = self.workspace["dependencies"]
+        entries["EHRFire_Core"] = entries["ehrfire-core"]
+        self.assertTrue(publication.validate_python_workspace(self.metadata, self.components))
+
+    def test_optional_workspace_fails_closed(self):
+        self.workspace["optional"] = True
+        self.assertTrue(publication.validate_python_workspace(self.metadata, self.components))
+
+    def test_missing_or_malformed_poetry_workspace_fails_closed(self):
+        for metadata in ({}, {"tool": {"uv": {"workspace": {"members": []}}}}, {"tool": []}):
+            with self.subTest(metadata=metadata):
+                self.assertTrue(publication.validate_python_workspace(metadata, self.components))
+        self.workspace["dependencies"] = []
+        self.assertTrue(publication.validate_python_workspace(self.metadata, self.components))
+
+
 class PublicationInstalledDependenciesTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=ROOT / ".cache")

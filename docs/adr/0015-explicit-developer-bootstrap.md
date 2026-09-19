@@ -5,6 +5,11 @@
 - Scope: M01 developer workflow; no dependency adoption, deployment or release approval
 - Extends: ADRs 0012/0013; preserves ADR 0014 and its uncommitted implementation
 
+**Partial supersession (2026-09-18):** [ADR 0016](0016-conda-native-local-development.md)
+replaces the local `.venv` target below with direct, guarded Conda `hipercare`
+installation and no-sync validation. The original decision is retained as history;
+its other safety, packaging and release boundaries still apply.
+
 ## Context and assumptions
 
 The old bootstrap required Docker/Sugar before dependency installation, created

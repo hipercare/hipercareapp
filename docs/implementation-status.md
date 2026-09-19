@@ -318,11 +318,17 @@ dependency work no longer needs Node/pnpm or Docker. The start path no longer
 runs database migrations or labels command success as service health. Existing
 env values, active Conda and retained databases are not overwritten/reset.
 
-The source/safety task M01-T14 is delivered; M01 as a whole remains in progress.
-The actual activated environment still reports Python 3.14.6, unsupported Node
-26.6.0, missing pnpm/uv on PATH and absent root locks. Tool provisioning, real
-resolution/clean installation, frozen CI/images and container/database acceptance
-remain open. No Docker or registry operation was performed for this change.
+The source/safety tasks M01-T14/T15 are delivered; M01 remains in progress.
+The initial missing-tool snapshot is historical: the 2026-09-18 check accepts
+Python 3.14.6, Node 24.21.0, pnpm 11.22.0 and uv 0.12.15, with both locks present.
+[ADR 0016](adr/0016-conda-native-local-development.md) now selects direct Conda
+`hipercare`, not `.venv`. Bootstrap uses explicit locked/inexact installation;
+local checks pin the same runtime without implicit synchronization. Conda still
+lacks Django/pytest/Pydantic/Ruff; no installation or lock refresh was performed.
+The user's manifest edit is preserved. Frozen CI/images, clean installations
+and container/database acceptance remain open. See [Conda validation](validation/m01-conda-runtime.md).
+Earlier formatting validation also identified outstanding ESLint configuration,
+API-client test isolation and R5 generated-artifact version drift.
 
 [ADR 0015](adr/0015-explicit-developer-bootstrap.md) records the delegated defaults
 and alternatives; [validation](validation/m01-developer-bootstrap.md) distinguishes

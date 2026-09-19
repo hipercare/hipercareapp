@@ -81,7 +81,7 @@ jobs:
       - run: uv run python scripts/check-open-source-boundaries.py
       - run: uv run python scripts/check-ehrfire-extraction.py
       - run: uv run python scripts/validate-fhir-package-lock.py
-      - run: scripts/check-openapi.sh
+      - run: uv run --no-sync scripts/check-openapi.sh
       - run: uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
       - run: uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
       - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-schema.py --check

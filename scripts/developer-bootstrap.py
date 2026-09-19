@@ -16,6 +16,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from conda_runtime import CondaRuntimeError, require_conda  # noqa: E402 - trusted sibling
+
 SCOPES = {"all": ("python", "web"), "python": ("python",), "web": ("web",), "containers": ()}
 LOCKS = {"python": "uv.lock", "web": "pnpm-lock.yaml"}
 SERVICES = (
@@ -186,6 +189,14 @@ def lock_state(root, relative):
 
 def diagnose(root, scope="all", containers=False):
     tools = {}
+    environment = None
+    if "python" in SCOPES[scope]:
+        try:
+            require_conda()
+            status = "ok"
+        except CondaRuntimeError:
+            status = "invalid"
+        environment = {"manager": "conda", "name": "hipercare", "status": status}
     for name, (declared, low, high, command) in requirements(root, scope, containers).items():
         if name == "python":
             observed = ".".join(map(str, sys.version_info[:3]))
@@ -205,6 +216,7 @@ def diagnose(root, scope="all", containers=False):
         "schema_version": "1.0.0",
         "scope": scope,
         "tools": tools,
+        "python_environment": environment,
         "locks": {LOCKS[kind]: lock_state(root, LOCKS[kind]) for kind in SCOPES[scope]},
         "containers_checked": containers,
         "dependency_resolution_verified": False,
@@ -215,6 +227,10 @@ def diagnose(root, scope="all", containers=False):
 
 
 def require_tools(report):
+    if report.get("python_environment") and report["python_environment"]["status"] != "ok":
+        raise BootstrapError(
+            "Activate Conda hipercare directly and remove conflicting Python overrides"
+        )
     failed = [name for name, item in report["tools"].items() if item["status"] != "ok"]
     if failed:
         raise BootstrapError("Required tools are missing or unsupported: " + ", ".join(failed))
@@ -250,11 +266,11 @@ def dependencies(root, scope, *, resolve=False, offline=False):
         )
     if not resolve and any(value != "present-unverified" for value in report["locks"].values()):
         raise BootstrapError("Install requires existing safe locks; resolve and review them first")
-    # Preflight all targets before any package-manager command. Do not sync into
-    # Conda or an inherited operator-selected UV_PROJECT_ENVIRONMENT.
+    # Bind the Python target before any mutation; never create/select a project venv.
+    prefix = require_conda() if "python" in SCOPES[scope] else None
     targets = [".cache"]
     if "python" in SCOPES[scope]:
-        targets += [".cache/uv", ".venv"]
+        targets += [".cache/uv"]
     if "web" in SCOPES[scope]:
         targets += [".cache/pnpm", "node_modules"]
     for relative in targets:
@@ -262,21 +278,24 @@ def dependencies(root, scope, *, resolve=False, offline=False):
     for kind in SCOPES[scope]:
         safe_path(root, LOCKS[kind])
     env = child_environment()
-    env.update(
-        {
-            "UV_PROJECT_ENVIRONMENT": str(root / ".venv"),
-            "UV_CACHE_DIR": str(root / ".cache/uv"),
-            "UV_PYTHON": sys.executable,
-        }
-    )
+    if prefix is not None:
+        env.update(
+            {
+                "CONDA_PREFIX": str(prefix),
+                "CONDA_DEFAULT_ENV": "hipercare",
+                "UV_PROJECT_ENVIRONMENT": str(prefix),
+                "UV_CACHE_DIR": str(root / ".cache/uv"),
+                "UV_PYTHON": sys.executable,
+            }
+        )
     for kind in SCOPES[scope]:
         if kind == "python":
             command = (
                 ["uv", "lock"]
                 if resolve
-                else ["uv", "sync", "--locked", "--all-packages", "--all-groups"]
+                else ["uv", "sync", "--locked", "--inexact", "--all-packages", "--all-groups"]
             )
-            command += ["--python", sys.executable, "--no-python-downloads"]
+            command += ["--python", sys.executable, "--no-python-downloads", "--no-managed-python"]
         else:
             command = ["pnpm", "install"] + (
                 ["--lockfile-only", "--ignore-scripts", "--no-frozen-lockfile"]
@@ -457,7 +476,7 @@ def main(argv=None):
     except (BootstrapError, OSError, ValueError, KeyError, TypeError) as exc:
         message = (
             str(exc)
-            if isinstance(exc, BootstrapError)
+            if isinstance(exc, (BootstrapError, CondaRuntimeError))
             else "Invalid or unavailable workspace input"
         )
         print(message, file=sys.stderr)

@@ -32,6 +32,33 @@ def dependencies(metadata: Path) -> tuple[str, list[str]]:
     return p["name"], [re.split(r"[\[<>=!~; @]", item, maxsplit=1)[0] for item in deps]
 
 
+def validate_python_workspace(metadata: dict, components: list[dict]) -> list[str]:
+    """Require every inventoried Python package as an editable local dependency."""
+    workspace = metadata
+    for key in ("tool", "poetry", "group", "workspace"):
+        workspace = workspace.get(key, {}) if isinstance(workspace, dict) else {}
+    error = ["Poetry workspace and component inventory differ"]
+    if not isinstance(workspace, dict) or workspace.get("optional", False) is not False:
+        return error
+    entries = workspace.get("dependencies", {})
+    if not isinstance(entries, dict):
+        return error
+    actual = {}
+    for name, value in entries.items():
+        if (
+            not isinstance(name, str)
+            or not isinstance(value, dict)
+            or set(value) != {"path", "develop"}
+            or not isinstance(value["path"], str)
+            or value["develop"] is not True
+            or normalized(name) in actual
+        ):
+            return error
+        actual[normalized(name)] = value["path"]
+    expected = {normalized(c["name"]): c["path"] for c in components if c["kind"] == "python"}
+    return [] if actual == expected else error
+
+
 def validate(root: Path, payload: dict) -> list[str]:
     errors = []
     if set(payload) != {"schema_version", "publication_enabled", "components"}:
@@ -118,12 +145,9 @@ def validate(root: Path, payload: dict) -> list[str]:
             errors.append(f"Missing package metadata: {c['path']}")
     metadata = root / "pyproject.toml"
     if metadata.exists():
-        workspace = (
-            tomllib.loads(metadata.read_text()).get("tool", {}).get("uv", {}).get("workspace", {})
+        errors.extend(
+            validate_python_workspace(tomllib.loads(metadata.read_text()), list(by_path.values()))
         )
-        expected = {c["path"] for c in by_path.values() if c["kind"] == "python"}
-        if set(workspace.get("members", [])) != expected:
-            errors.append("Python workspace and component inventory differ")
     return errors
 
 

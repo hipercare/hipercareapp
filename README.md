@@ -83,6 +83,11 @@ maintained inventory.
 
 ## Current prerequisites
 
+Local Python development uses the activated **Conda `hipercare` environment
+itself**, not a project `.venv`. Bootstrap validates the target; checks never
+install missing dependencies implicitly. Existing `.venv` files are not deleted.
+See [ADR 0016](docs/adr/0016-conda-native-local-development.md).
+
 - Node.js 24 LTS and pnpm 11.22
 - Python 3.14 and uv 0.8.22+
 - Docker Engine 27+, Compose 2.32+ and `containers-sugar==1.19.2` only for
@@ -122,15 +127,15 @@ for synthetic MVP infrastructure.
 Focused runtime checks (require resolved declared dependencies):
 
 ```bash
-uv run --package pydantic-djmodel pytest \
+scripts/conda-run.sh uv run --package pydantic-djmodel python -m pytest \
   -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
-uv run --package ehrfire-fhir-r5 pytest \
+scripts/conda-run.sh uv run --package ehrfire-fhir-r5 python -m pytest \
   -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
-uv run --package ehrfire-api pytest \
+scripts/conda-run.sh uv run --package ehrfire-api python -m pytest \
   -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
-uv run python scripts/check-open-source-boundaries.py
-uv run python scripts/check-ehrfire-extraction.py
-uv run python scripts/validate-fhir-package-lock.py
+scripts/conda-run.sh uv run python scripts/check-open-source-boundaries.py
+scripts/conda-run.sh uv run python scripts/check-ehrfire-extraction.py
+scripts/conda-run.sh uv run python scripts/validate-fhir-package-lock.py
 ```
 
 No generated environment file, credentials, identifiable data, or production

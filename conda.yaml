@@ -6,9 +6,9 @@ dependencies:
   - python=3.14.*
   - nodejs=24.*
   - pnpm=11.*
-  - uv
   - pip
   - pip:
+      - poetry==2.4.1
       - click
       - containers-sugar==1.19.2
       - pre-commit

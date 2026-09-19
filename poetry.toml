@@ -1,0 +1,5 @@
+# Activate Conda hipercare first; verify `poetry env info --path` before installs.
+# Do not create a virtualenv or reuse the retained project .venv.
+[virtualenvs]
+create = false
+in-project = false

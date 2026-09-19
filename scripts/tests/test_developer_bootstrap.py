@@ -50,6 +50,8 @@ class BootstrapTests(unittest.TestCase):
         self.probe = self.enterContext(patch.object(bootstrap, "probe", side_effect=probe))
         self.execute = self.enterContext(patch.object(bootstrap, "execute"))
         self.enterContext(patch.object(bootstrap, "ROOT", self.root))
+        self.prefix = self.root / "conda/hipercare"
+        self.enterContext(patch.object(bootstrap, "require_conda", return_value=self.prefix))
         self.enterContext(
             patch.dict(
                 os.environ,
@@ -72,6 +74,10 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(bootstrap.main([]), 2)
         report = json.loads(self.output.getvalue())
         self.assertFalse(report["containers_checked"])
+        self.assertEqual(
+            report["python_environment"],
+            {"manager": "conda", "name": "hipercare", "status": "ok"},
+        )
         self.assertEqual(set(report["tools"]), {"python", "uv", "node", "pnpm"})
         self.assertEqual(report["locks"], {"uv.lock": "missing", "pnpm-lock.yaml": "missing"})
         self.execute.assert_not_called()
@@ -159,13 +165,15 @@ class BootstrapTests(unittest.TestCase):
         commands = [call.args[0] for call in self.execute.call_args_list]
         self.assertIn("--locked", commands[0])
         self.assertIn("--all-packages", commands[0])
+        self.assertIn("--inexact", commands[0])
+        self.assertIn("--no-managed-python", commands[0])
         self.assertIn("--no-python-downloads", commands[0])
         self.assertIn("--frozen-lockfile", commands[1])
         self.assertNotIn("--ignore-scripts", commands[1])
         self.assertTrue(all("--offline" in command for command in commands))
         self.assertIn("onlyBuiltDependencies:", (ROOT / "pnpm-workspace.yaml").read_text())
 
-    def test_ambient_credentials_overrides_and_conda_target_not_forwarded(self):
+    def test_ambient_credentials_are_not_forwarded_and_conda_target_is_explicit(self):
         self.locks()
         inherited = {
             key: "synthetic-sensitive-marker"
@@ -177,8 +185,6 @@ class BootstrapTests(unittest.TestCase):
                 "OPENAI_API_KEY",
                 "AWS_SECRET_ACCESS_KEY",
                 "NODE_OPTIONS",
-                "UV_PROJECT_ENVIRONMENT",
-                "VIRTUAL_ENV",
                 "PYTHONPATH",
                 "DJANGO_SETTINGS_MODULE",
                 "DOCKER_HOST",
@@ -190,7 +196,8 @@ class BootstrapTests(unittest.TestCase):
         for call in self.execute.call_args_list:
             env = call.args[2]
             self.assertNotIn("synthetic-sensitive-marker", json.dumps(env))
-            self.assertEqual(env["UV_PROJECT_ENVIRONMENT"], str(self.root / ".venv"))
+            self.assertEqual(env["UV_PROJECT_ENVIRONMENT"], str(self.prefix))
+            self.assertEqual(env["CONDA_PREFIX"], str(self.prefix))
             self.assertEqual(env["COREPACK_ENABLE_NETWORK"], "0")
             self.assertEqual(env["npm_config_manage_package_manager_versions"], "false")
 
@@ -222,7 +229,7 @@ class BootstrapTests(unittest.TestCase):
 
     def test_linked_lock_and_environment_targets_rejected(self):
         self.locks()
-        for name in (".venv", "node_modules", ".cache"):
+        for name in ("node_modules", ".cache"):
             path = self.root / name
             path.symlink_to(self.root / "elsewhere")
             self.assertEqual(bootstrap.main(["--install"]), 2)
@@ -233,6 +240,32 @@ class BootstrapTests(unittest.TestCase):
         lock.symlink_to(self.root / "pnpm-lock.yaml")
         self.assertEqual(bootstrap.main(["--resolve-locks"]), 2)
         self.execute.assert_not_called()
+
+    def test_existing_project_venv_is_never_used_or_modified(self):
+        self.locks("python")
+        path = self.root / ".venv"
+        path.symlink_to(self.root / "retained-do-not-touch")
+        self.assertEqual(bootstrap.main(["--install", "--scope", "python"]), 0)
+        self.assertTrue(path.is_symlink())
+        self.assertFalse(path.exists())
+        self.assertNotIn(str(path), json.dumps(self.execute.call_args.args, default=str))
+
+    def test_invalid_conda_stops_python_actions_before_install(self):
+        self.locks()
+        with patch.object(
+            bootstrap, "require_conda", side_effect=bootstrap.CondaRuntimeError("invalid")
+        ):
+            for args in (["--install"], ["--resolve-locks", "--scope", "python"]):
+                self.assertEqual(bootstrap.main(args), 2)
+                self.execute.assert_not_called()
+
+    def test_web_scope_has_no_conda_requirement(self):
+        self.locks("web")
+        with patch.object(
+            bootstrap, "require_conda", side_effect=AssertionError("must not inspect Conda")
+        ):
+            self.assertEqual(bootstrap.main(["--install", "--scope", "web"]), 0)
+        self.assertNotIn("UV_PROJECT_ENVIRONMENT", self.execute.call_args.args[2])
 
     def test_hardlinked_lock_is_not_overwritten(self):
         self.locks()
@@ -387,10 +420,16 @@ class BootstrapTests(unittest.TestCase):
         self.execute.assert_not_called()
 
     def test_real_wrapper_orchestration_with_fake_executables_and_hostile_ambient_env(self):
+        from conda_runtime import require_conda
+
+        try:
+            require_conda()
+        except bootstrap.CondaRuntimeError:
+            self.skipTest("Actual wrapper integration requires activated Conda hipercare")
         self.locks()
         scripts = self.root / "scripts"
         scripts.mkdir()
-        for name in ("bootstrap-dev.sh", "developer-bootstrap.py"):
+        for name in ("bootstrap-dev.sh", "developer-bootstrap.py", "conda_runtime.py"):
             (scripts / name).write_bytes((ROOT / "scripts" / name).read_bytes())
         binaries = self.root / "bin"
         binaries.mkdir()
@@ -406,7 +445,11 @@ else:
     assert "HIPERCARE_DATABASE_URL" not in os.environ
     assert "PYTHONPATH" not in os.environ
     assert "NODE_OPTIONS" not in os.environ
-    assert os.environ["UV_PROJECT_ENVIRONMENT"] == str(root / ".venv")
+    assert os.environ["UV_PROJECT_ENVIRONMENT"] == os.environ["CONDA_PREFIX"]
+    assert os.environ["CONDA_DEFAULT_ENV"] == "hipercare"
+    if tool == "uv":
+        assert "--inexact" in sys.argv
+        assert "UV_NO_SYNC" not in os.environ
     with (root / "executed.jsonl").open("a") as output:
         output.write(json.dumps([tool, *sys.argv[1:]]) + "\\n")
 """
@@ -425,7 +468,6 @@ else:
             "PYTHONPATH": str(injection),
             "NODE_OPTIONS": "--require=forbidden",
             "HIPERCARE_DATABASE_URL": "synthetic-sensitive-marker",
-            "UV_PROJECT_ENVIRONMENT": str(self.root / "do-not-touch"),
         }
         result = subprocess.run(  # noqa: S603 - newly owned fixture scripts, no real managers
             ["/bin/sh", str(scripts / "bootstrap-dev.sh"), "--install", "--offline"],
@@ -443,6 +485,7 @@ else:
         ]
         self.assertEqual([command[0] for command in commands], ["uv", "pnpm"])
         self.assertIn("--locked", commands[0])
+        self.assertIn("--inexact", commands[0])
         self.assertIn("--frozen-lockfile", commands[1])
         self.assertTrue(all("--offline" in command for command in commands))
         self.assertFalse((self.root / "env/development.env").exists())

@@ -270,8 +270,9 @@ Keep ownership boundaries explicit:
   authorization policies, and audit records.
 - Keep workflow exports canonical, inactive by default, credential-free,
   reviewable, and free of clinical content in logs or metadata.
-- Use `pnpm` workspaces for TypeScript and `uv` for Python unless an accepted
-  decision changes the toolchain. Generate clients from the versioned OpenAPI
+- Use `pnpm` workspaces for TypeScript and Poetry inside the activated Conda
+  `hipercare` environment for Python dependency management. Do not use `uv`.
+  Generate clients from the versioned OpenAPI
   schema instead of hand-maintaining duplicate request and response types.
 - Generate Django source and manifests from Pydantic models only during
   development/CI. Runtime model generation and automatic production migration
@@ -291,16 +292,45 @@ Keep ownership boundaries explicit:
 
 **Activate the Conda environment `hipercare` before every local command**
 (`conda activate hipercare`; initialize the Conda shell hook first when needed).
-Do not assume the environment contains resolved project dependencies. Use `uv`
-for project resolution as below, and report any diagnostic library-path injection
-separately from an installed, accepted environment.
+Use the Conda environment itself for the interpreter and project dependencies;
+never create/select a local project `.venv` or use Conda `base`. ADR 0016 supersedes
+ADR 0015's old local target. The 2026-09-19 decision below additionally removes
+uv from the local workflow: **do not run or recommend `uv` for dependency
+resolution, installation, execution or validation**, including through wrappers.
+Use **Poetry inside Conda**, not pip-only project dependency management. The root
+`pyproject.toml` is a non-package Poetry composition with editable local packages
+in the `workspace` group; `dev` retains Click and `test` adds component test tools.
+`poetry.toml` disables virtualenv creation and project `.venv` selection. Before
+an install, verify `poetry env info --path` equals the active `CONDA_PREFIX`;
+configuration alone is not a fail-closed environment guard. Use explicit
+`poetry lock`, review the lock, then `poetry check --lock --strict` before
+`poetry install`. Never use `poetry sync` or `poetry install --sync` in the shared
+Conda environment: they can remove unrelated packages. Required dependency
+conflicts still need review even with ordinary installs. Run Python tools/tests
+directly with the active interpreter. Existing `.venv` contents, lockfiles and
+historical validation evidence remain untouched. CI,
+containers and opt-in standalone/build isolation are separate runtime contexts;
+public packages must not depend on the private Conda guard.
+
+Remaining uv-based bootstrap/check scripts, component metadata and older documentation are
+legacy artifacts pending migration, not permission to use uv. In particular, do
+not run the Python resolution/install paths of `scripts/bootstrap-dev.sh` or the
+uv-based checks in `scripts/check.sh` / `scripts/check-local.sh` until migrated.
+The root manifest/inventory and Poetry configuration have been migrated; this
+does not establish a successful full lock/install or migrate bootstrap scripts,
+CI, containers or standalone extraction workflows. See the current Poetry
+section in `docs/runbooks/local-development.md` for commands and validation limits.
+
+Do not assume the environment contains resolved project dependencies. Report
+missing packages and any diagnostic library-path injection separately from an
+installed, accepted environment; do not fall back to uv or another environment.
 
 The user has explicitly deferred Docker execution for the current MVP work
 (2026-09-15). Skip container/runtime checks for now and retain their open status;
 this is not a waiver of eventual database, isolation, health and restore acceptance.
 
 The current source baseline requires Django 6/Python 3.14, Node.js 24 LTS,
-pnpm 11.22, uv, Docker Engine 27+, Compose 2.32+, and
+pnpm 11.22, Conda with Poetry 2.4.1, Docker Engine 27+, Compose 2.32+, and
 `containers-sugar==1.19.2`. These are current requirements, not a claim that
 these are the newest available versions.
 
@@ -314,20 +344,29 @@ major-baseline changes need a later ADR; FHIR/profile/policy/model version gates
 remain separate semantic contracts, not automatic dependency upgrades.
 
 ```bash
-scripts/bootstrap-dev.sh
-scripts/bootstrap-dev.sh --resolve-locks  # Explicitly review any lock/manifest changes.
-scripts/bootstrap-dev.sh --install       # Locks required; Docker not required.
+conda activate hipercare
+python --version
+poetry --version
+poetry env info --path
+# Resolution and installation are separate explicit actions; review poetry.lock.
+poetry lock
+# Only after reviewing the lock; failed checks must prevent installation.
+test "$CONDA_DEFAULT_ENV" = hipercare &&
+  test -z "${VIRTUAL_ENV:-}" &&
+  test "$(poetry env info --path)" = "$CONDA_PREFIX" &&
+  poetry check --lock --strict &&
+  poetry install
+# Run focused Python tools/tests directly with this interpreter, without uv.
 scripts/bootstrap-dev.sh --prepare-env
-# --start is an explicit Docker opt-in, never an automatic migration.
-scripts/check.sh
+# Docker operations remain deferred; these require a later explicit opt-in.
 scripts/compose-config.sh
 scripts/test-integration.sh --disposable
 ```
 
-Bootstrap defaults to read-only tool/lock diagnosis. `--scope python` excludes
-frontend requirements; dependency setup does not require Docker. Under ADR 0015,
-resolution, locked installation, new-only mode-0600 environment preparation and
-service startup are separate explicit actions. Only `--prepare-env` copies
+Bootstrap's current default diagnosis still checks legacy uv prerequisites; it
+is not the accepted no-uv setup workflow. Dependency setup does not require
+Docker. Keep dependency resolution, installation, new-only mode-0600 environment
+preparation and service startup separate explicit actions. Only `--prepare-env` copies
 `env/development.env.example` to ignored `env/development.env`; existing files are
 never overwritten. Never commit the generated file. Startup runs no migrations:
 review targets/backups and follow the explicit runbook commands. Use Sugar as the
@@ -1047,6 +1086,10 @@ attribution, independent reuse and non-endorsement safeguards remain.
 
 ### 2026-09-17 — Developer bootstrap separates checks, installs and startup
 
+Local `.venv` selection below is superseded by ADR 0016 on 2026-09-18; local uv
+usage is superseded by the 2026-09-19 decision below. The remaining
+explicit-operation and safety boundaries continue to apply.
+
 - ADR 0015 records the delegated default and alternatives. The private stdlib
   helper defaults to read-only version/lock checks without Docker or env-file
   reads. Component-scoped dependency operations use declared runtime metadata;
@@ -1071,6 +1114,64 @@ attribution, independent reuse and non-endorsement safeguards remain.
 - Rationale: make generic infrastructure work possible without Docker while
   separating dependency changes and retained-data operations from convenience
   commands. Explicit operator choices must not be disguised as automatic setup.
+
+### 2026-09-18 — Local development uses Conda directly
+
+The uv-based installation/validation details below are superseded by the
+2026-09-19 decision. The Conda environment selection and safety boundaries remain.
+
+- The user explicitly selected Conda `hipercare` as the interpreter/dependency
+  environment, not just the base for `.venv`. ADR 0016 records assumptions,
+  guard limitations and alternatives; no dependency or clinical activation follows.
+- Bootstrap binds explicit installs to the verified owned Conda prefix and uses
+  locked, inexact sync. Local validation pins the same target with no implicit
+  sync/downloads. Missing packages fail rather than borrowing a different runtime.
+- Required dependencies can still replace conflicting Conda-installed versions;
+  preserving extraneous packages is not a guarantee of Conda/uv consistency.
+  Independent CI/build/standalone contexts and public package isolation remain.
+- Existing `.venv`, user manifests, locks, databases and secret configuration are
+  not deleted or silently migrated. Docker stays deferred.
+- Rationale: honor the developer's selected environment while retaining explicit
+  dependency mutation and preventing project-venv fallback or destructive pruning.
+
+### 2026-09-19 — Local Python tooling no longer uses uv
+
+Dependency management is further clarified by the Poetry selection below;
+the no-uv and no-project-venv decisions remain in force.
+
+- The user explicitly confirmed that uv is no longer used. Use the activated
+  Conda `hipercare` environment directly for local Python commands and project
+  dependencies, with `python -m pip` when pip is needed. Do not run or recommend
+  uv, including via bootstrap/check wrappers, or create/select a project `.venv`.
+- This supersedes earlier local uv instructions, including the uv-specific parts
+  of ADRs 0015/0016. Existing scripts, locks, CI/container configuration and older
+  documentation may still reference uv; their migration remains pending and is
+  not implemented by this documentation change. Preserve existing artifacts and
+  unrelated packages rather than deleting them to enforce the new policy.
+- Rationale: make the user's current toolchain choice explicit so historical
+  instructions do not reintroduce uv. Dependency validation, retained-data safety
+  and the deferred Docker checks remain required boundaries.
+
+### 2026-09-19 — Poetry manages dependencies inside Conda
+
+- The user selected Poetry inside Conda `hipercare`. The private root is a
+  non-package Poetry composition, with editable path dependencies for all
+  inventoried Python components. Public package build backends and portable
+  dependency declarations remain unchanged. Inventory validation checks the
+  Poetry name/path mappings rather than the former uv workspace list.
+- Preserve standard `dev` dependency groups, including Click. The root `test`
+  group declares Hypothesis because component development groups are not
+  installed transitively. The Conda tool manifest selects the already-used
+  Poetry 2.4.1 instead of uv; it does not establish a resolved Conda lock.
+- Project Poetry configuration disables virtualenv creation and project `.venv`
+  selection. Verify the selected environment before installation and use
+  `poetry install`, never pruning sync commands. Required dependency replacements
+  still need review; Poetry configuration does not enforce Conda activation.
+- A full Poetry lock/install and migration of uv-based bootstrap/check scripts,
+  CI, container and extraction workflows remain separate work. Do not use their
+  legacy uv paths or claim acceptance while those checks are unavailable.
+- Rationale: honor the chosen dependency manager without losing local package
+  membership, independently reusable metadata or retained-environment safeguards.
 
 ## Adding Future Decisions
 

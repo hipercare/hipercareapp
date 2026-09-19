@@ -2,7 +2,82 @@
 
 Use synthetic data only. This is a non-production MVP; no bootstrap command
 approves clinical/model execution, a deployment, a license change or publication.
-Activate Conda `hipercare` before local commands in this environment.
+Activate Conda `hipercare` before local commands. It owns the interpreter **and**
+installed project dependencies; no project `.venv` is used (ADR 0016, clarified
+by the 2026-09-19 Poetry decision in `AGENTS.md`).
+
+## Current Python workflow: Poetry inside Conda
+
+Use Poetry, not uv or pip-only project dependency management. The root is a
+non-package development composition. Its non-optional `workspace` group contains
+editable paths for all 13 inventoried Python packages; `dev` includes Click and
+`test` includes Hypothesis. Component runtime requirements remain in their own
+portable manifests with unchanged build backends. Component development groups
+are not installed transitively, so any additional test tools must also be
+represented at the root.
+
+```sh
+conda activate hipercare
+python --version
+poetry --version
+poetry env info --path
+
+# Separate explicit resolution from installation; network access may be needed.
+poetry lock
+# Review poetry.lock and all manifest changes before continuing.
+# Failed environment/lock checks must prevent installation.
+test "$CONDA_DEFAULT_ENV" = hipercare &&
+  test -z "${VIRTUAL_ENV:-}" &&
+  test "$(poetry env info --path)" = "$CONDA_PREFIX" &&
+  poetry check --lock --strict &&
+  poetry install
+
+# Tests use the activated Conda interpreter directly, without implicit installs.
+python -m unittest discover -s scripts/tests -p 'test_m01_foundation.py'
+```
+
+`poetry.toml` disables virtualenv creation and project `.venv` selection, but is
+not an activation guard. Stop if the selected Poetry path differs from
+`CONDA_PREFIX`; review environment/configuration overrides instead of deleting
+retained environments. Do not use `poetry env use` to create/select a project
+environment. Never use `poetry sync` or `poetry install --sync` in the shared
+Conda environment: pruning unrelated packages is not authorized. Ordinary
+installs may still replace required packages, so review conflicts and preserve
+the existing environment before installation. For future dev dependencies use
+`poetry add --group dev <package>` only as an explicit dependency change, then
+review the manifest and lock together.
+
+Poetry 2.4.1 matches the locally installed tool and the existing lock generator;
+`conda.yaml` now selects it instead of uv. This is not a new-version compatibility
+claim or a resolved Conda environment lock. The configuration follows Poetry's
+[dependency groups](https://python-poetry.org/docs/managing-dependencies/) and
+[project environment settings](https://python-poetry.org/docs/configuration/).
+
+**Migration limit:** root Poetry metadata and publication-inventory checks are
+migrated. The existing lock initially contains dev tools only, not the local
+packages; a successful full `poetry lock` is required before installation. No
+installed project environment, Docker runtime or full application test acceptance
+follows from manifest validation. Remaining uv-based bootstrap/check scripts,
+component source hints, CI/container and extraction workflows are not migrated.
+Do not invoke their uv paths, including through `scripts/conda-run.sh`.
+
+Validation on 2026-09-19 used installed Poetry 2.4.1 / poetry-core 2.4.0 on
+Conda Python 3.14. The Poetry manifest schema had no errors or warnings, all 13
+local path dependencies were recognized, and the selected Poetry environment
+matched Conda `hipercare`. All 98 stdlib script tests (including 25 focused
+foundation tests), publication inventory, Ruff and documentation-format checks
+passed. Full `poetry lock`
+failed because PyPI could not be reached; the pre-existing dev-only lock was
+left byte-for-byte unchanged and remains stale. `poetry check --lock --strict`
+therefore cannot pass yet. No dependency installation, application runtime or
+Docker verification was performed.
+
+## Legacy bootstrap reference — Python uv paths are superseded
+
+The numbered sections below describe retained scripts, not the current Python
+setup instructions. Do not run their default/Python dependency or uv-based
+validation paths until migrated. Web-only operations, explicit environment-file
+preparation and retained-data safety rules still apply; Docker remains deferred.
 
 ## 1. Diagnose without Docker or mutations
 
@@ -52,15 +127,23 @@ changes after failure. It does not automatically upgrade existing reviewed pins
 or claim that candidates passed ADR 0013 compatibility/security review.
 
 `--install` requires all selected lockfiles before starting either manager. It
-uses `uv sync --locked --all-packages --all-groups` and pnpm
+uses `uv sync --locked --inexact --all-packages --all-groups` and pnpm
 `install --frozen-lockfile`. Missing/stale locks fail instead of silently resolving.
 The existing pnpm `onlyBuiltDependencies: [esbuild]` policy remains intact.
 Both modes accept `--scope python|web|all` (default all) and `--offline` (cache only).
 Neither needs Docker, prepares service configuration or migrates data.
 
-uv uses the activated interpreter with automatic Python downloads disabled,
-but installs into workspace `.venv`, **not the active Conda environment**.
-Selected caches live under `.cache`; unsafe linked/non-owned targets are rejected.
+uv installs into the verified active **Conda `hipercare` prefix**, using that
+interpreter with managed Python and automatic downloads disabled. Bootstrap
+rejects Conda `base`, another/missing environment, nested virtualenvs and
+conflicting Python target overrides. It neither creates nor reuses `.venv`;
+existing `.venv` contents are left untouched. Selected caches live under `.cache`;
+unsafe linked/non-owned targets are rejected.
+
+`--inexact` preserves unrelated Conda packages. Required packages may still be
+replaced to match the lock, including distributions originally installed by
+Conda. Review/back up the dedicated development environment before installation;
+this is not a transaction across Conda and uv or proof of a clean environment.
 No arbitrary destination/force/reset/overwrite flag is provided. Package-manager
 operations are not a transaction across both ecosystems: partial output after a
 failure is preserved for review, not automatically deleted or rolled back.
@@ -154,10 +237,26 @@ Stop services with `sugar --profile development compose down`, without `-v`.
 ```sh
 mkdir -p .cache
 python -m unittest discover -s scripts/tests -p 'test_*.py'
-scripts/check.sh  # Requires the resolved declared toolchain.
+scripts/check.sh  # Verified Conda only; UV_NO_SYNC=1 and UV_LOCKED=1.
+# Focused checks use the same environment without installation:
+scripts/conda-run.sh python -m pytest
+scripts/conda-run.sh uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
+scripts/conda-run.sh scripts/check-openapi.sh
 # Docker-only, explicitly disposable; skip while Docker is unavailable:
 scripts/test-integration.sh --disposable
 ```
+
+`scripts/check.sh` delegates to guarded `scripts/check-local.sh`; do not invoke
+the internal body directly. Missing Python modules now mean they must be installed
+explicitly into Conda, not borrowed from `.venv` or another environment. The
+runner does not certify lock freshness or installed-package completeness because
+it disables automatic synchronization. `--install` remains the separate locked
+freshness-enforcing operation. Raw `uv run` outside the runner can still select
+uv's default `.venv`; use the maintained entry points for local development.
+
+The generic OpenAPI shell helpers use the currently selected Python directly.
+CI explicitly selects its own installed environment; disposable standalone/build
+environments remain separate opt-in acceptance tools, not the developer runtime.
 
 Unit tests fake package managers/Compose and operate on new synthetic temporary
 files. They do not prove installation, Docker startup, PostgreSQL concurrency or
@@ -198,7 +297,7 @@ Bootstrap suppresses raw package-manager/Compose output because it can contain
 credentials or expanded configuration. A failure returns a sanitized message,
 stops the next action and leaves partial local state intact. Diagnose with the
 corresponding documented command in a protected terminal; direct commands bypass
-the wrapper, so preserve the workspace `.venv` target, active interpreter, lock
+the wrapper, so preserve the verified Conda target, active interpreter, lock
 enforcement and reviewed registry/endpoint selection. Do not paste raw logs or
 env contents into routine CI/support output. Do not relax locks or security checks
 as an automatic fallback.
@@ -206,3 +305,7 @@ as an automatic fallback.
 [ADR 0015](../adr/0015-explicit-developer-bootstrap.md) records defaults and future
 alternatives. [Validation evidence](../validation/m01-developer-bootstrap.md)
 separates implemented source from outstanding toolchain/runtime acceptance.
+
+[ADR 0016](../adr/0016-conda-native-local-development.md) supersedes the former
+local `.venv` default. [Conda evidence](../validation/m01-conda-runtime.md) records
+the source change separately from actual dependency installation.

@@ -6,6 +6,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+  "click",
   "httpx>=0.28,<0.29",
   "jsonschema>=4.25,<5",
   "mypy>=1.17,<2",
@@ -16,26 +17,30 @@ dev = [
   "PyYAML>=6.0.2,<7",
   "ruff>=0.12,<1",
 ]
+# Dependency groups of path packages are not installed transitively by Poetry.
+# The other component test requirements are covered by dev and workspace below.
+test = ["hypothesis>=6.140,<7"]
 
-[tool.uv]
-package = false
+[tool.poetry]
+package-mode = false
+requires-poetry = "==2.4.1"
 
-[tool.uv.workspace]
-members = [
-  "extensions/ehrfire_access",
-  "extensions/hipercare_access_policies",
-  "services/ehrfire",
-  "packages/pydantic-djmodel",
-  "packages/pipeline-sdk",
-  "packages/operations-kit",
-  "projects/ehrfire/apps/api",
-  "projects/ehrfire/packages/ehrfire-core",
-  "projects/ehrfire/packages/client",
-  "projects/ehrfire/packages/security",
-  "projects/ehrfire/packages/fhir-r5",
-  "services/pipeline/api",
-  "services/pipeline/worker",
-]
+# Private development composition only; public package metadata stays portable.
+# Keep this group complete and aligned with publication/components.toml.
+[tool.poetry.group.workspace.dependencies]
+ehrfire-access = { path = "extensions/ehrfire_access", develop = true }
+hipercare-access-policies = { path = "extensions/hipercare_access_policies", develop = true }
+hipercare-ehrfire = { path = "services/ehrfire", develop = true }
+pydantic-djmodel = { path = "packages/pydantic-djmodel", develop = true }
+pipeline-sdk = { path = "packages/pipeline-sdk", develop = true }
+hipercare-operations-kit = { path = "packages/operations-kit", develop = true }
+ehrfire-api = { path = "projects/ehrfire/apps/api", develop = true }
+ehrfire-core = { path = "projects/ehrfire/packages/ehrfire-core", develop = true }
+ehrfire-client = { path = "projects/ehrfire/packages/client", develop = true }
+ehrfire-security = { path = "projects/ehrfire/packages/security", develop = true }
+ehrfire-fhir-r5 = { path = "projects/ehrfire/packages/fhir-r5", develop = true }
+hipercare-core = { path = "services/pipeline/api", develop = true }
+hipercare-ai-worker = { path = "services/pipeline/worker", develop = true }
 
 [tool.ruff]
 line-length = 100
