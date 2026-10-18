@@ -36,7 +36,12 @@ component release/cutover documentation. No remote repository, history export,
 license change or publication is authorized. The private monorepo remains
 canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
 
-- `apps/web`: React 19, TypeScript, and Vite same-origin web foundation.
+- `apps/web`: React 19, TypeScript, and Vite same-origin web foundation with a
+  disconnected, navigable synthetic prototype at `/`. Its 42 catalog entry points
+  cover the plan's record, patient-governance, review and platform journeys;
+  presentation fixtures and in-memory transitions are not clinical activation.
+  See `docs/validation/frontend-navigation-prototype.md`. The existing authorized
+  `/synthetic-runs/:runId/review` API consumer remains separate and unlinked.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
   The M03 Patient/Observation hybrid projections are diagnostic, uninstalled
@@ -1172,6 +1177,30 @@ the no-uv and no-project-venv decisions remain in force.
   legacy uv paths or claim acceptance while those checks are unavailable.
 - Rationale: honor the chosen dependency manager without losing local package
   membership, independently reusable metadata or retained-environment safeguards.
+
+### 2026-10-17 — Web navigation is a disconnected synthetic prototype
+
+- The product owner requested frontend pages and navigation only. `apps/web`
+  defaults to an in-memory prototype; backend, DevOps, mobile and independently
+  retained EHRFire frontend source are unchanged. No new dependencies are added.
+- Prototype records use fixed invented identities and non-clinical content.
+  Search, encounter stages, note versions, draft review and request previews are
+  local UI interactions, not authentication, signatures, Consent, authorization,
+  audit evidence or chart writes. Reload resets state; no browser persistence,
+  analytics, uploads, exports, model execution or clinical API calls are added.
+- Existing disconnected simulations remain reachable. The pre-existing
+  authorized synthetic review route is not a prototype navigation destination;
+  its backend session and CSRF requirements are unchanged. The homepage no
+  longer requests backend health just to display the navigation prototype.
+- Deferred resources and workflows have explicitly labeled preview screens,
+  not activation toggles. The screen directory maps the presentation coverage
+  to `PLAN.md`; no clinical or production milestone is marked complete.
+- Focused typecheck, build, render/link coverage and reducer tests pass locally.
+  Browser, accessibility and human-factors acceptance remain open; sandbox
+  socket restrictions blocked the development-server preview. Docker remains
+  deferred. See `docs/validation/frontend-navigation-prototype.md` for evidence.
+- Rationale: let collaborators explore the proposed journeys before selecting
+  backend integration or clinical scope, without pretending UI state is authority.
 
 ## Adding Future Decisions
 

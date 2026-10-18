@@ -8,7 +8,9 @@ import {
   type DemoCommand,
 } from "./governance-demo";
 
-export function GovernanceDemo() {
+export function GovernanceDemo({ embedded = false }: { embedded?: boolean }) {
+  const Container = embedded ? "section" : "main";
+  const Heading = embedded ? "h2" : "h1";
   const [actor, setActor] = useState<DemoActor>("patient");
   const [state, setState] = useState(initialDemo);
   const [message, setMessage] = useState("Simulation ready. No server access is requested.");
@@ -26,12 +28,14 @@ export function GovernanceDemo() {
     }
   }
   return (
-    <main className="governance-demo">
-      <header className="site-header">
-        <a href="/">HiPerCare home</a>
-        <span className="environment">Synthetic simulation</span>
-      </header>
-      <h1>Explore record access</h1>
+    <Container className="governance-demo">
+      {!embedded && (
+        <header className="site-header">
+          <a href="/">HiPerCare home</a>
+          <span className="environment">Synthetic simulation</span>
+        </header>
+      )}
+      <Heading>Explore record access</Heading>
       <p role="note">
         Simulation only: fixed invented data, no login, server connection, clinical advice, grant
         API or real permission changes. State is discarded when this page closes.
@@ -121,6 +125,6 @@ export function GovernanceDemo() {
           ))}
         </ol>
       </section>
-    </main>
+    </Container>
   );
 }

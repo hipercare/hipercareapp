@@ -11,7 +11,9 @@ const labels = {
   reject: "Reject synthetic draft",
 };
 
-export function PipelineDemoPage() {
+export function PipelineDemoPage({ embedded = false }: { embedded?: boolean }) {
+  const Container = embedded ? "section" : "main";
+  const Heading = embedded ? "h2" : "h1";
   const [state, setState] = useState(initialPipelineDemo);
   const [notice, setNotice] = useState("No model, patient data or server connection is used.");
   function act(action: "run" | "revoke" | DemoReviewAction, stale = false) {
@@ -23,12 +25,14 @@ export function PipelineDemoPage() {
     }
   }
   return (
-    <main className="governance-demo">
-      <header className="site-header">
-        <a href="/">HiPerCare home</a>
-        <span className="environment">No-model simulation</span>
-      </header>
-      <h1>Review a synthetic draft</h1>
+    <Container className="governance-demo">
+      {!embedded && (
+        <header className="site-header">
+          <a href="/">HiPerCare home</a>
+          <span className="environment">No-model simulation</span>
+        </header>
+      )}
+      <Heading>Review a synthetic draft</Heading>
       <p role="note">
         Fixed invented checklist only. This is a disconnected, in-memory simulation—not AI
         execution, clinician authentication or a chart update. Closing the page discards it.
@@ -84,7 +88,7 @@ export function PipelineDemoPage() {
         Accepting or editing does not update a chart. Approved identity, clinical mapping, current
         EHR authority and interoperability validation are still required.
       </p>
-    </main>
+    </Container>
   );
 }
 
