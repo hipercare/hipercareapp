@@ -42,6 +42,9 @@ canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
   presentation fixtures and in-memory transitions are not clinical activation.
   See `docs/validation/frontend-navigation-prototype.md`. The existing authorized
   `/synthetic-runs/:runId/review` API consumer remains separate and unlinked.
+  Local Vite development/preview proxying is off by default; only the explicit
+  shell setting `HIPERCARE_DEV_API_PROXY=1` forwards API requests to the existing
+  localhost backend. Standalone API requests receive a local uncached 404.
 - `apps/mobile`: Expo/React Native foundation with offline PHI disabled.
 - `projects/ehrfire`: Apache-2.0 backend-only core/R5/REST/reference packages.
   The M03 Patient/Observation hybrid projections are diagnostic, uninstalled
@@ -1201,6 +1204,23 @@ the no-uv and no-project-venv decisions remain in force.
   deferred. See `docs/validation/frontend-navigation-prototype.md` for evidence.
 - Rationale: let collaborators explore the proposed journeys before selecting
   backend integration or clinical scope, without pretending UI state is authority.
+
+### 2026-10-19 — Local frontend API proxying is explicitly opt-in
+
+- Vite development and preview default to no backend proxy. Requests under
+  `/api` receive an uncached local JSON 404 instead of being forwarded or
+  falling through to a successful HTML page. This is an unavailable transport
+  response, not a mock session, configuration endpoint or API implementation.
+- Only `HIPERCARE_DEV_API_PROXY=1` in the launching shell restores the existing
+  `http://localhost:8000` target with `changeOrigin: false`. The flag is not
+  exposed through `VITE_*`, loaded from env files or baked into the browser build.
+  Restart Vite when changing it. Backend startup, session/CSRF and authorization
+  remain separate; the retained synthetic review route is unchanged.
+- No backend, DevOps, dependency or system-watcher settings change. Polling
+  remains an optional process-local workaround for native watcher exhaustion.
+- Rationale: standalone prototype navigation must not depend on a backend or
+  forward stray requests from unrelated clients. Explicit opt-in preserves
+  later authenticated development without inventing successful API responses.
 
 ## Adding Future Decisions
 

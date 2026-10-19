@@ -68,7 +68,9 @@ or production activation follows from being able to navigate these screens.
 The pre-existing `/synthetic-runs/:runId/review` route is retained outside the
 prototype shell and is not linked by the prototype. It remains an **API consumer**
 requiring the existing authorized session and explicitly enabled synthetic
-backend. Its session/CSRF behavior is unchanged. The other routes neither fetch
+backend. Local Vite API forwarding additionally requires the opt-in below; the
+flag neither starts the backend nor grants authorization. Its session/CSRF
+behavior is unchanged. The other routes neither fetch
 API health nor need a running backend. Vite development tooling still uses its
 normal local asset/HMR transport; “disconnected” describes application services.
 
@@ -81,10 +83,51 @@ conda activate hipercare
 pnpm dev:web
 ```
 
-Open `http://localhost:3000/`, then `/help` for the screen directory. The existing
-Vite server supplies SPA fallback for direct routes and reloads; no proxy/backend
-change is needed. Any future static deployment needs its own SPA fallback, but no
-deployment configuration or publication is part of this request.
+Open `http://localhost:3000/`, then `/help` for the screen directory. Vite supplies
+SPA fallback for frontend routes and reloads. Any future static deployment needs
+its own SPA fallback, but no deployment configuration or publication is included.
+
+### Standalone API behavior and optional backend forwarding
+
+Vite development and preview have **no API proxy by default**. Requests to `/api`
+or its descendants, including `/api/config`, `/api/status`, `/api/trpc` and
+`/api/auth/get-session`, return a local JSON **404** with
+`error: "api_proxy_disabled"` and `Cache-Control: no-store`. No backend is contacted,
+no request content is reflected, and no mock authentication/configuration success
+or HTML SPA response is returned. Ordinary pages, assets and Vite HMR are unaffected.
+These reported endpoints are not used by the prototype; the guard does not identify
+or remove the unrelated client initiating them.
+
+To use the retained authorized synthetic review page later, explicitly opt in
+when starting Vite, with the separately configured backend already available:
+
+```bash
+conda activate hipercare
+HIPERCARE_DEV_API_PROXY=1 pnpm dev:web
+```
+
+Only the exact value `1` enables forwarding to `http://localhost:8000`, preserving
+`changeOrigin: false` and the existing same-origin session/CSRF behavior. This is
+a shell-only Vite configuration setting: do not use a `VITE_*` flag or put it in an
+env file. Restart Vite after changing it. Unset the variable (or set it to `0`)
+to return to standalone mode. `pnpm --filter @hipercare/web preview` observes the
+same opt-in when it starts; the setting is not baked into the built frontend.
+An enabled proxy still needs its real backend; connection failures are not hidden
+or converted into successful fake data.
+
+### Native file-watcher limit workaround
+
+If Vite reports `ENOSPC` from `fs.watch`, the installed watcher supports polling
+without changing kernel limits or installing anything:
+
+```bash
+conda activate hipercare
+CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=1000 pnpm dev:web
+```
+
+Polling uses more CPU and checks text-file changes approximately once per second.
+It is optional and independent of API proxying. This change does not modify system
+limits or force polling for other developers.
 
 ## Validation evidence and limits
 
@@ -121,3 +164,18 @@ not present. Responsive appearance, browser navigation/back-forward behavior,
 focus, accessibility and human-factors review remain open. Docker was not run;
 backend/clinical/production acceptance and full clean-install reproducibility
 remain outside this frontend-only validation.
+
+### 2026-10-19 — Opt-in proxy follow-up
+
+- Typecheck and Vite build pass with the updated frontend configuration.
+- Full web validation passes: **97 Vitest tests and 9 direct Node checks**,
+  using the same workspace-local temporary directory described above.
+- The 27 added checks cover absent/invalid opt-in values, exact `1` forwarding,
+  same-origin target preservation, both dev/preview guard registrations, the
+  reported API URLs, no-store JSON errors, POST/HEAD behavior and ordinary
+  page/asset/HMR pass-through. The retained synthetic review page remains a
+  frontend route, not a proxy route.
+- Focused Prettier and `git diff --check` pass. No dependencies were installed.
+- These are configuration and middleware tests with unconnected Node request/
+  response objects. Live socket, browser and real backend proxy integration were
+  not exercised; the earlier runtime limitations are not closed by these tests.
