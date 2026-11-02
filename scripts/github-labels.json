@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "labels": [
+    {
+      "name": "area:backend",
+      "color": "1D76DB",
+      "description": "Backend domain, API, worker or Python package work"
+    },
+    {
+      "name": "area:frontend",
+      "color": "1D76DB",
+      "description": "Web UI, browser contracts and presentation work"
+    },
+    {
+      "name": "area:mobile",
+      "color": "1D76DB",
+      "description": "Expo/React Native client work; offline PHI stays disabled"
+    },
+    {
+      "name": "area:security",
+      "color": "1D76DB",
+      "description": "Identity, authorization, tenant isolation and security controls"
+    },
+    {
+      "name": "area:tooling",
+      "color": "1D76DB",
+      "description": "Developer workflow, CI and offline operations tooling"
+    },
+    {
+      "name": "area:infrastructure",
+      "color": "1D76DB",
+      "description": "Deployment, networking and runtime infrastructure"
+    },
+    {
+      "name": "area:documentation",
+      "color": "1D76DB",
+      "description": "Architecture, decision records, evidence and runbooks"
+    },
+    {
+      "name": "area:testing",
+      "color": "1D76DB",
+      "description": "Shared synthetic fixtures and test infrastructure"
+    },
+    {
+      "name": "component:ehrfire-client",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire/packages/client"
+    },
+    {
+      "name": "component:ehrfire-client-browser",
+      "color": "5319E7",
+      "description": "Owner: packages/ehrfire-client"
+    },
+    {
+      "name": "component:ehrfire-web",
+      "color": "5319E7",
+      "description": "Owner: apps/ehrfire-web"
+    },
+    {
+      "name": "component:hipercare-mobile",
+      "color": "5319E7",
+      "description": "Owner: apps/mobile"
+    },
+    {
+      "name": "component:hipercare-web",
+      "color": "5319E7",
+      "description": "Owner: apps/web"
+    },
+    {
+      "name": "component:hipercare-api-client",
+      "color": "5319E7",
+      "description": "Owner: packages/api-client"
+    },
+    {
+      "name": "component:hipercare-contracts",
+      "color": "5319E7",
+      "description": "Owner: packages/contracts"
+    },
+    {
+      "name": "component:hipercare-design-tokens",
+      "color": "5319E7",
+      "description": "Owner: packages/design-tokens"
+    },
+    {
+      "name": "component:pydantic-djmodel",
+      "color": "5319E7",
+      "description": "Owner: packages/pydantic-djmodel"
+    },
+    {
+      "name": "component:hipercare-test-fixtures",
+      "color": "5319E7",
+      "description": "Owner: packages/test-fixtures"
+    },
+    {
+      "name": "component:ehrfire-api",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire/apps/api"
+    },
+    {
+      "name": "component:ehrfire-core",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire/packages/ehrfire-core"
+    },
+    {
+      "name": "component:ehrfire-fhir-r5",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire/packages/fhir-r5"
+    },
+    {
+      "name": "component:ehrfire-access",
+      "color": "5319E7",
+      "description": "Owner: extensions/ehrfire_access"
+    },
+    {
+      "name": "component:hipercare-access-policies",
+      "color": "5319E7",
+      "description": "Owner: extensions/hipercare_access_policies"
+    },
+    {
+      "name": "component:hipercare-ehrfire",
+      "color": "5319E7",
+      "description": "Owner: services/ehrfire"
+    },
+    {
+      "name": "component:hipercare-core",
+      "color": "5319E7",
+      "description": "Owner: services/pipeline/api"
+    },
+    {
+      "name": "component:hipercare-ai-worker",
+      "color": "5319E7",
+      "description": "Owner: services/pipeline/worker"
+    },
+    {
+      "name": "component:packages-clinical-terminology",
+      "color": "5319E7",
+      "description": "Owner: packages/clinical-terminology"
+    },
+    {
+      "name": "component:services-n8n",
+      "color": "5319E7",
+      "description": "Owner: services/n8n"
+    },
+    {
+      "name": "component:infra",
+      "color": "5319E7",
+      "description": "Owner: infra"
+    },
+    {
+      "name": "component:scripts",
+      "color": "5319E7",
+      "description": "Owner: scripts"
+    },
+    {
+      "name": "component:docs",
+      "color": "5319E7",
+      "description": "Owner: docs"
+    },
+    {
+      "name": "component:github",
+      "color": "5319E7",
+      "description": "Owner: .github"
+    },
+    {
+      "name": "component:pipeline-sdk",
+      "color": "5319E7",
+      "description": "Owner: packages/pipeline-sdk"
+    },
+    {
+      "name": "component:ehrfire-security",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire/packages/security"
+    },
+    {
+      "name": "component:hipercare-operations-kit",
+      "color": "5319E7",
+      "description": "Owner: packages/operations-kit"
+    },
+    {
+      "name": "component:ehrfire-docs",
+      "color": "5319E7",
+      "description": "Owner: projects/ehrfire"
+    },
+    {
+      "name": "milestone:m00",
+      "color": "0052CC",
+      "description": "PLAN.md M00 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m01",
+      "color": "0052CC",
+      "description": "PLAN.md M01 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m02",
+      "color": "0052CC",
+      "description": "PLAN.md M02 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m03",
+      "color": "0052CC",
+      "description": "PLAN.md M03 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m04",
+      "color": "0052CC",
+      "description": "PLAN.md M04 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m05",
+      "color": "0052CC",
+      "description": "PLAN.md M05 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m06",
+      "color": "0052CC",
+      "description": "PLAN.md M06 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m07",
+      "color": "0052CC",
+      "description": "PLAN.md M07 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m08",
+      "color": "0052CC",
+      "description": "PLAN.md M08 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m09",
+      "color": "0052CC",
+      "description": "PLAN.md M09 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "milestone:m10",
+      "color": "0052CC",
+      "description": "PLAN.md M10 parent tasks; not a milestone completion claim"
+    },
+    {
+      "name": "type:implementation",
+      "color": "0E8A16",
+      "description": "One bounded behavior or integration seam with focused tests"
+    },
+    {
+      "name": "type:test",
+      "color": "0E8A16",
+      "description": "Focused positive, negative or failure-case test coverage"
+    },
+    {
+      "name": "type:verification",
+      "color": "0E8A16",
+      "description": "Execute scoped checks and record evidence; split newly discovered fixes"
+    },
+    {
+      "name": "type:documentation",
+      "color": "0E8A16",
+      "description": "Maintained documentation, evidence or runbook change"
+    },
+    {
+      "name": "type:decision",
+      "color": "0E8A16",
+      "description": "Prepare a decision packet; not approval or activation authority"
+    },
+    {
+      "name": "type:design",
+      "color": "0E8A16",
+      "description": "Bounded versioned contract or decomposition before implementation"
+    },
+    {
+      "name": "status:ready",
+      "color": "FBCA04",
+      "description": "Dependencies and gates checked; ready for one small PR"
+    },
+    {
+      "name": "status:in-progress",
+      "color": "FBCA04",
+      "description": "Assigned and actively being worked on"
+    },
+    {
+      "name": "status:blocked",
+      "color": "FBCA04",
+      "description": "Named dependency, runtime or approval gate is unmet"
+    },
+    {
+      "name": "status:deferred",
+      "color": "FBCA04",
+      "description": "Optional or deliberately unselected scope; not in the ready queue"
+    },
+    {
+      "name": "size:1h",
+      "color": "C2E0C6",
+      "description": "Up to 1 focused engineering hours including tests, docs and PR preparation"
+    },
+    {
+      "name": "size:2h",
+      "color": "C2E0C6",
+      "description": "Up to 2 focused engineering hours including tests, docs and PR preparation"
+    },
+    {
+      "name": "size:3h",
+      "color": "C2E0C6",
+      "description": "Up to 3 focused engineering hours including tests, docs and PR preparation"
+    },
+    {
+      "name": "size:4h",
+      "color": "C2E0C6",
+      "description": "Up to 4 focused engineering hours including tests, docs and PR preparation"
+    },
+    {
+      "name": "scope:synthetic-mvp",
+      "color": "D4C5F9",
+      "description": "Generic or synthetic non-production work; no clinical activation"
+    },
+    {
+      "name": "scope:clinical",
+      "color": "D4C5F9",
+      "description": "Requires applicable clinical/identity/policy approvals before activation"
+    },
+    {
+      "name": "scope:production",
+      "color": "D4C5F9",
+      "description": "Selected deployment and operational acceptance gates apply"
+    },
+    {
+      "name": "scope:publication",
+      "color": "D4C5F9",
+      "description": "Explicit component/action release approval required; private by default"
+    }
+  ]
+}

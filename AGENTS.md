@@ -1222,6 +1222,28 @@ the no-uv and no-project-venv decisions remain in force.
   forward stray requests from unrelated clients. Explicit opt-in preserves
   later authenticated development without inventing successful API responses.
 
+### 2026-11-02 — Roadmap work is sliced into small, evidence-bound PRs
+
+- `ROADMAP.md` translates `PLAN.md` parent tasks into stable `Mxx-Tyy.nn`
+  issue-sized leaves, each estimated at one to four focused engineering hours
+  including tests, documentation and PR preparation. Completed source remains
+  distinct from unexecuted acceptance; estimates exclude external approval waits.
+- Check prerequisites before queueing an issue. Split uncertain work instead of
+  weakening checks or presenting an entire integration as a four-hour task.
+  Optional scope requires selection and further decomposition; preparing a
+  decision packet does not close its parent approval or activate a capability.
+- `scripts/github-labels.json` records area, inventoried component, milestone,
+  type, size, scope and status labels. `scripts/create-github-labels.py` defaults
+  to offline preview and requires an explicit github.com repository plus
+  `--apply` for exact-name label creation/metadata updates. It never deletes
+  labels, creates issues or publishes source; matching managed metadata is
+  updated, unrelated labels and existing assignments are retained.
+- The roadmap and label tests are offline structural/safety checks, not evidence
+  of runtime, clinical, production or publication acceptance. Docker remains
+  deferred and GitHub mutation remains a separate explicit operator action.
+- Rationale: make progress visible through small reviewable PRs without
+  rescheduling delivered source, hiding missing evidence or inventing approvals.
+
 ## Adding Future Decisions
 
 Append durable decisions using this format:
