@@ -14,10 +14,10 @@ dependencies = [
 pydantic-djmodel = "pydantic_djmodel.cli:main"
 
 [dependency-groups]
-test = ["pytest>=8.4,<9", "hypothesis>=6.140,<7", "Django>=6.0.8,<6.1"]
+test = ["pytest>=8.4,<9", "hypothesis>=6.140,<7", "Django>=6.1.3,<6.2"]
 
 [project.optional-dependencies]
-django = ["Django>=6.0.8,<6.1"]
+django = ["Django>=6.1.3,<6.2"]
 
 [build-system]
 requires = ["hatchling"]
