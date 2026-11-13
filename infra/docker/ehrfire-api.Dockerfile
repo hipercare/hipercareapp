@@ -1,5 +1,5 @@
 FROM ghcr.io/astral-sh/uv:0.8.22 AS uv
-FROM python:3.14-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=uv /uv /uvx /bin/
 WORKDIR /build
 # Build only backend packages; no UI or Pipeline source. Tests remain in this stage.
@@ -12,7 +12,7 @@ COPY extensions/hipercare_access_policies ./hipercare-access-policies
 COPY services/ehrfire ./hipercare-ehrfire
 RUN uv venv /opt/venv && uv pip install --python /opt/venv/bin/python --no-cache /build/fhir-r5 /build/ehrfire-core /build/ehrfire-security /build/ehrfire-api /build/ehrfire-access /build/hipercare-access-policies /build/hipercare-ehrfire
 
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 # Only installed distributions enter the runtime, never the test-only permit backend.
