@@ -5,7 +5,7 @@ description = "Restricted non-HTTP Celery runtime for HiPerCare AI tasks"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-  "celery==5.6.3",
+  "celery==5.7.0",
   "hiperhealth==0.7.0",
   "pydantic>=2.11,<3",
   "pydantic-settings>=2.10,<3",
