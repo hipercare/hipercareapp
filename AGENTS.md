@@ -4,6 +4,26 @@ This file applies to the entire repository. Treat it as a living operational
 record: update it when architecture, security boundaries, supported versions,
 developer workflows, or important implementation decisions change.
 
+## Agent Skills
+
+Task-specific how-to procedures live in `.agents/skills/`. Load the relevant
+skill before starting work on that task type:
+
+| Task | Skill |
+|---|---|
+| Any code change | [minimal-change](.agents/skills/minimal-change/SKILL.md) |
+| Planning a feature | [implementation-planning](.agents/skills/implementation-planning/SKILL.md) |
+| Reviewing a PR or diff | [pr-review](.agents/skills/pr-review/SKILL.md) |
+| Writing or reviewing tests | [testing-standards](.agents/skills/testing-standards/SKILL.md) |
+| Fixing a bug | [fix-issue](.agents/skills/fix-issue/SKILL.md) |
+| Deciding where code belongs | [architecture](.agents/skills/architecture/SKILL.md) |
+| Adding or changing a Django model | [schema-migration](.agents/skills/schema-migration/SKILL.md) |
+| Adding or changing an API endpoint | [api-contract](.agents/skills/api-contract/SKILL.md) |
+| Preparing a commit or PR | [open-pr](.agents/skills/open-pr/SKILL.md) |
+| Creating or updating skills | [agent-authoring](.agents/skills/agent-authoring/SKILL.md) |
+
+Agent working files: `.agents/PLAN.md` (planning scratchpad) and `.agents/REVIEW.md` (review scratchpad).
+
 ## Project Status
 
 HiPerCare is a clinical workflow and clinician decision-support platform. The
