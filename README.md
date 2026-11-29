@@ -28,7 +28,7 @@ and [M01 validation record](docs/validation/m01-foundation.md).
 ## Current repository
 
 - `projects/ehrfire` — Apache-2.0 backend-only R5/core/REST/reference packages.
-- `apps/ehrfire-web` — separately retained Apache-2.0 frontend shell.
+- The standalone frontend is maintained in [OpenCareStack EHRFire](https://github.com/opencarestack/ehrfire).
 - `extensions/ehrfire_access` — intended-public, deny-only authorization scaffold;
   exact release license remains pending.
 - `extensions/hipercare_access_policies` — private, empty policy registry.

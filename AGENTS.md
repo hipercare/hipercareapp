@@ -73,7 +73,7 @@ canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
   accepted projection app is enabled. M05 adds five synthetic repository types,
   bounded profile/terminology hooks and native relationship assertions; their
   REST routes and all clinical identity/authority workflows remain disabled.
-- `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
+- The standalone frontend lives in [OpenCareStack EHRFire](https://github.com/opencarestack/ehrfire).
 - `projects/ehrfire/packages/client`: Apache-2.0 Django-free snapshot contracts/client.
 - `projects/ehrfire/packages/security`: Apache-2.0 generic Django HTTP/session
   controls, independently consumed by both backends; no chart/private imports.
