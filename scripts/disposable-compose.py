@@ -278,7 +278,7 @@ def main() -> int:
         print("Disposable synthetic checks passed.")
     except subprocess.CalledProcessError:
         with suppress(subprocess.CalledProcessError):
-            run(["logs", "--no-color", "--tail", "80", "rabbitmq"])
+            run(["logs", "--no-color", "--tail", "80", "rabbitmq", "edge"])
         raise
     finally:
         # Revalidate the exact stored definition; no caller-provided cleanup target exists.
