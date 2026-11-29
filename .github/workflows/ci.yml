@@ -50,44 +50,49 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with: { version: "0.8.22", enable-cache: true }
       - uses: actions/setup-python@v5
         with: { python-version: "3.14" }
-      - run: uv sync --all-packages --all-groups
-      - run: uv run ruff check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
-      - run: uv run ruff format --check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
-      - run: uv run --package ehrfire-access --group test pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
+      - run: python -m pip install poetry==2.4.1
+      - name: Refresh the FHIR diagnostic runtime lock
+        run: poetry update django fhir-core pydantic --lock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hipercare-ci-poetry-lock
+          path: poetry.lock
+      - run: poetry install --no-root
+      - run: python -m ruff check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
+      - run: python -m ruff format --check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
+      - run: python -m pytest -c extensions/ehrfire_access/pyproject.toml services/ehrfire/tests extensions/ehrfire_access/tests extensions/hipercare_access_policies/tests
         env:
           EHRFIRE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/ehrfire_ci
-      - run: uv run --package ehrfire-security pytest -c projects/ehrfire/packages/security/pyproject.toml projects/ehrfire/packages/security/tests
+      - run: python -m pytest -c projects/ehrfire/packages/security/pyproject.toml projects/ehrfire/packages/security/tests
         env:
           EHRFIRE_SECURITY_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/security_ci
-      - run: uv run --package hipercare-operations-kit pytest -c packages/operations-kit/pyproject.toml packages/operations-kit/tests
-      - run: uv run pytest
+      - run: python -m pytest -c packages/operations-kit/pyproject.toml packages/operations-kit/tests
+      - run: python -m pytest
         env:
           HIPERCARE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/pipeline_ci
-      - run: uv run --package pipeline-sdk pytest -c packages/pipeline-sdk/pyproject.toml packages/pipeline-sdk/tests
-      - run: uv run python scripts/generate-pipeline-client.py --check
-      - run: uv run --package hipercare-ai-worker pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
-      - run: uv run --package pydantic-djmodel --group test python -c "import hypothesis"
-      - run: uv run --package pydantic-djmodel --group test pytest -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
-      - run: uv run --package ehrfire-fhir-r5 --group test pytest -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
-      - run: uv run --package ehrfire-fhir-r5 --extra generation python projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check
-      - run: uv run --package ehrfire-api --group test pytest -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
+      - run: python -m pytest -c packages/pipeline-sdk/pyproject.toml packages/pipeline-sdk/tests
+      - run: python scripts/generate-pipeline-client.py --check
+      - run: python -m pytest -c services/pipeline/worker/pyproject.toml services/pipeline/worker/tests
+      - run: python -c "import hypothesis"
+      - run: python -m pytest -c packages/pydantic-djmodel/pyproject.toml packages/pydantic-djmodel/tests
+      - run: python -m pytest -c projects/ehrfire/packages/fhir-r5/pyproject.toml projects/ehrfire/packages/fhir-r5/tests
+      - run: python projects/ehrfire/packages/fhir-r5/scripts/generate_django_spike.py --diagnostic --check
+      - run: python -m pytest -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
         env:
           EHRFIRE_TEST_DATABASE_URL: postgresql://ehrfire:ehrfire-ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/ehrfire_ci
-      - run: uv run python scripts/validate-contracts.py
-      - run: uv run python scripts/check-open-source-boundaries.py
-      - run: uv run python scripts/check-ehrfire-extraction.py
-      - run: uv run python scripts/validate-fhir-package-lock.py
-      - run: uv run --no-sync scripts/check-openapi.sh
-      - run: uv run --package hipercare-core python services/pipeline/api/manage.py makemigrations --check --dry-run
-      - run: uv run --package ehrfire-api python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
-      - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-event-schema.py --check
-      - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-support-matrix.py --check
-      - run: uv run --package ehrfire-api python projects/ehrfire/scripts/generate-api-contracts.py --check
-      - run: uv run --package ehrfire-client pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
+      - run: python scripts/validate-contracts.py
+      - run: python scripts/check-open-source-boundaries.py
+      - run: python scripts/check-ehrfire-extraction.py
+      - run: python scripts/validate-fhir-package-lock.py
+      - run: scripts/check-openapi.sh
+      - run: python services/pipeline/api/manage.py makemigrations --check --dry-run
+      - run: python projects/ehrfire/apps/api/manage.py makemigrations --check --dry-run
+      - run: python projects/ehrfire/scripts/generate-event-schema.py --check
+      - run: python projects/ehrfire/scripts/generate-support-matrix.py --check
+      - run: python projects/ehrfire/scripts/generate-api-contracts.py --check
+      - run: python -m pytest -c projects/ehrfire/packages/client/pyproject.toml projects/ehrfire/packages/client/tests
       - run: python -m compileall -q services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
 
   compose:
