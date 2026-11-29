@@ -663,6 +663,10 @@
     },
     {
       "component": "ehrfire-core",
+      "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/0011_rename_relationship_target_index.py"
+    },
+    {
+      "component": "ehrfire-core",
       "path": "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/migrations/__init__.py"
     },
     {
