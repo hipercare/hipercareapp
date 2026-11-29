@@ -7,3 +7,9 @@ services:
     build: { context: ../.., dockerfile: infra/docker/pipeline-worker.Dockerfile }
   ehrfire-api:
     build: { context: ../.., dockerfile: infra/docker/ehrfire-api.Dockerfile }
+  object-storage:
+    image: cgr.dev/chainguard/minio:latest-dev
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9000/minio/health/live"]
+  object-storage-init:
+    image: cgr.dev/chainguard/minio-client:latest-dev
