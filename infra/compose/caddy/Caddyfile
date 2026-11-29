@@ -17,7 +17,9 @@
 
   respond /healthz 200
 
-  handle /internal/* { respond 404 }
+  handle /internal/* {
+    respond 404
+  }
   handle /fhir/* {
     reverse_proxy ehrfire-api:8000
   }
