@@ -70,7 +70,6 @@ services:
   celery-worker:
     image: ${HIPERCARE_PIPELINE_API_IMAGE:?Set HIPERCARE_PIPELINE_API_IMAGE}
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "/opt/hipercare/rabbitmq-entrypoint.sh"]
     command:
       - celery
       - -A
@@ -250,6 +249,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3.5-alpine
+    entrypoint: ["/bin/sh", "/opt/hipercare/rabbitmq-entrypoint.sh"]
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER}
