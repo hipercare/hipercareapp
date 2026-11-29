@@ -15,9 +15,9 @@ packages, or before any change that might touch a boundary.**
 There are exactly two Django backends. They share **nothing** at the database
 or ORM level.
 
-| Backend | Path | Database | Owns |
-|---|---|---|---|
-| **EHRFire** | `projects/ehrfire/` + `services/ehrfire/` | `EHRFIRE_DATABASE_URL` | FHIR R5 clinical records, audit, access control |
+| Backend      | Path                                                   | Database                 | Owns                                               |
+| ------------ | ------------------------------------------------------ | ------------------------ | -------------------------------------------------- |
+| **EHRFire**  | `projects/ehrfire/` + `services/ehrfire/`              | `EHRFIRE_DATABASE_URL`   | FHIR R5 clinical records, audit, access control    |
 | **Pipeline** | `services/pipeline/api/` + `services/pipeline/worker/` | `HIPERCARE_DATABASE_URL` | Product state, jobs, pipelines, AI drafts, reviews |
 
 **Pipeline may read EHRFire only via authenticated REST calls to
@@ -45,28 +45,28 @@ Run `python scripts/check-open-source-boundaries.py` to verify.
 
 ## "Where does this new code go?" decision table
 
-| New code is… | Put it in |
-|---|---|
-| A FHIR REST view (create/read/search/history) | `projects/ehrfire/apps/api/src/ehrfire_api/fhir.py` |
-| A new FHIR resource type (database model) | `projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/models.py` |
-| Authorization evaluation logic | `extensions/ehrfire_access/src/ehrfire_access/backend.py` |
-| A new EHRFire Django app installed privately | `extensions/` or `services/ehrfire/` |
-| A Pipeline product feature (jobs, reviews) | `services/pipeline/api/src/hipercare/` |
-| A Celery task (when approved) | `services/pipeline/worker/src/hipercare_ai_worker/tasks.py` |
-| A frontend page component | `apps/web/src/prototype/*Pages.tsx` |
-| A shared TypeScript type (from OpenAPI) | `packages/api-client/` (generated) |
-| The API contract definition | `packages/contracts/openapi/hipercare-core-v1.yaml` |
-| A generic Django model generator utility | `packages/pydantic-djmodel/` (no FHIR or private imports) |
-| A generic HTTP/session safety middleware | `projects/ehrfire/packages/security/` |
+| New code is…                                  | Put it in                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| A FHIR REST view (create/read/search/history) | `projects/ehrfire/apps/api/src/ehrfire_api/fhir.py`                            |
+| A new FHIR resource type (database model)     | `projects/ehrfire/packages/ehrfire-core/src/ehrfire_core/fhir_store/models.py` |
+| Authorization evaluation logic                | `extensions/ehrfire_access/src/ehrfire_access/backend.py`                      |
+| A new EHRFire Django app installed privately  | `extensions/` or `services/ehrfire/`                                           |
+| A Pipeline product feature (jobs, reviews)    | `services/pipeline/api/src/hipercare/`                                         |
+| A Celery task (when approved)                 | `services/pipeline/worker/src/hipercare_ai_worker/tasks.py`                    |
+| A frontend page component                     | `apps/web/src/prototype/*Pages.tsx`                                            |
+| A shared TypeScript type (from OpenAPI)       | `packages/api-client/` (generated)                                             |
+| The API contract definition                   | `packages/contracts/openapi/hipercare-core-v1.yaml`                            |
+| A generic Django model generator utility      | `packages/pydantic-djmodel/` (no FHIR or private imports)                      |
+| A generic HTTP/session safety middleware      | `projects/ehrfire/packages/security/`                                          |
 
 ## Package naming conventions
 
-| Context | EHRFire (open) | HiPerCare (private) |
-|---|---|---|
-| Python import | `ehrfire_api`, `ehrfire_core`, `ehrfire_fhir_r5` | `hipercare`, `hipercare_core` |
-| Env vars | `EHRFIRE_` prefix | `HIPERCARE_` prefix |
-| Tenant header | `X-EHRFIRE-Tenant-ID` | — |
-| Legacy Django app labels | `emrfire_tenancy`, `emrfire_fhir_store` | kept intentionally |
+| Context                  | EHRFire (open)                                   | HiPerCare (private)           |
+| ------------------------ | ------------------------------------------------ | ----------------------------- |
+| Python import            | `ehrfire_api`, `ehrfire_core`, `ehrfire_fhir_r5` | `hipercare`, `hipercare_core` |
+| Env vars                 | `EHRFIRE_` prefix                                | `HIPERCARE_` prefix           |
+| Tenant header            | `X-EHRFIRE-Tenant-ID`                            | —                             |
+| Legacy Django app labels | `emrfire_tenancy`, `emrfire_fhir_store`          | kept intentionally            |
 
 **Do not rename `emrfire_tenancy` or `emrfire_fhir_store`.** These are
 intentional retained-data identities (migration keys, SQL table names). The
