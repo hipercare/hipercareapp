@@ -150,7 +150,10 @@ class CondaWrapperTests(unittest.TestCase):
             (Path(directory) / "sitecustomize.py").write_text("raise RuntimeError('injection')")
             result = subprocess.run(  # noqa: S603 - trusted interpreter, synthetic checks
                 [
-                    "/bin/sh", str(ROOT / "scripts/conda-run.sh"), "python", "-c",
+                    "/bin/sh",
+                    str(ROOT / "scripts/conda-run.sh"),
+                    "python",
+                    "-c",
                     "import os,sys; assert sys.prefix == os.environ['CONDA_PREFIX']; "
                     "assert sys.prefix == sys.base_prefix; assert os.environ['UV_NO_SYNC'] == '1'; "
                     "assert 'PYTHONPATH' not in os.environ; print('conda-ok')",
