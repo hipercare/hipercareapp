@@ -52,11 +52,6 @@
       "description": "Owner: packages/ehrfire-client"
     },
     {
-      "name": "component:ehrfire-web",
-      "color": "5319E7",
-      "description": "Owner: apps/ehrfire-web"
-    },
-    {
       "name": "component:hipercare-mobile",
       "color": "5319E7",
       "description": "Owner: apps/mobile"
