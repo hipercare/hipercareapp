@@ -25,6 +25,12 @@ jobs:
         with: { version: 11.22.0 }
       - uses: actions/setup-node@v4
         with: { node-version: 24.18.0 }
+      - name: Resolve patched frontend dependencies
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hipercare-ci-pnpm-lock
+          path: pnpm-lock.yaml
       - run: pnpm install
       - run: pnpm format:check
       - run: pnpm lint
