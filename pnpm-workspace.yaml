@@ -4,3 +4,7 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# GHSA-mrhx-c7xc-m3w5 also covers the Zod copy used by Expo CLI.
+overrides:
+  zod: 4.6.6
