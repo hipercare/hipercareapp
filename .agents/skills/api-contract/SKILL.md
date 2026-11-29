@@ -14,6 +14,7 @@ backend.** Apply [minimal-change](../minimal-change/SKILL.md) and
 ## The contract is the source of truth
 
 The OpenAPI contract lives at:
+
 ```
 packages/contracts/openapi/hipercare-core-v1.yaml
 ```
@@ -32,6 +33,7 @@ contract. If they diverge, the contract wins.
    are standard — see existing entries for the pattern).
 
 2. **Validate the YAML.**
+
    ```bash
    bash scripts/check-openapi.sh
    # or
@@ -39,10 +41,12 @@ contract. If they diverge, the contract wins.
    ```
 
 3. **Regenerate the TypeScript client.**
+
    ```bash
    pnpm generate:contracts
    # This runs: scripts/export-openapi.sh && pnpm --filter @hipercare/api-client generate
    ```
+
    Commit the generated changes in `packages/api-client/src/` together with
    the contract change — never separately.
 
@@ -88,26 +92,26 @@ in `projects/ehrfire/apps/api/src/ehrfire_api/urls.py`. The views are in
 
 ## Standard HTTP status codes for Pipeline endpoints
 
-| Code | Meaning |
-|---|---|
-| `202` | Async job accepted |
-| `400` | Invalid or disabled request body |
-| `401` | Session expired or terminated |
-| `403` | Not authorized |
-| `413` | Request body exceeds byte limit |
-| `414` | Request target exceeds byte limit |
-| `429` | Rate or capacity limit reached |
+| Code  | Meaning                                      |
+| ----- | -------------------------------------------- |
+| `202` | Async job accepted                           |
+| `400` | Invalid or disabled request body             |
+| `401` | Session expired or terminated                |
+| `403` | Not authorized                               |
+| `413` | Request body exceeds byte limit              |
+| `414` | Request target exceeds byte limit            |
+| `429` | Rate or capacity limit reached               |
 | `503` | Required session/request control unavailable |
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Writing the Django view before updating the contract | Contract first, always |
-| Committing the view without regenerating the client | `pnpm generate:contracts` in the same commit |
-| Adding `required: true` to an existing response field | Additive only in v1 |
-| Putting a new Pipeline endpoint on `/fhir/*` | `/api/v1/*` for Pipeline; `/fhir/R5/*` for EHRFire |
-| Hand-editing `packages/api-client/src/` | Always generate; never edit generated files |
+| Avoid                                                 | Prefer                                             |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| Writing the Django view before updating the contract  | Contract first, always                             |
+| Committing the view without regenerating the client   | `pnpm generate:contracts` in the same commit       |
+| Adding `required: true` to an existing response field | Additive only in v1                                |
+| Putting a new Pipeline endpoint on `/fhir/*`          | `/api/v1/*` for Pipeline; `/fhir/R5/*` for EHRFire |
+| Hand-editing `packages/api-client/src/`               | Always generate; never edit generated files        |
 
 ## Exit condition
 
