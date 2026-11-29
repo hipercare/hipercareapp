@@ -56,14 +56,6 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: sudo rm -rf -- /usr/local/lib/android /opt/ghc /usr/share/dotnet
       - run: python -m pip install poetry==2.4.1
-      - name: Resolve patched Python packages
-        run: |
-          poetry update aiohttp certifi cryptography filelock litellm msgpack multidict pillow pypdf presidio-anonymizer setuptools tornado --lock
-          sha256sum poetry.lock
-      - uses: actions/upload-artifact@v4
-        with:
-          name: python-audit-lock
-          path: poetry.lock
       - run: poetry install --no-root
       - run: python -m ruff check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
       - run: python -m ruff format --check services scripts packages/pydantic-djmodel packages/pipeline-sdk packages/operations-kit projects/ehrfire extensions
