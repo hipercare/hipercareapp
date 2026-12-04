@@ -1,4 +1,4 @@
-FROM node:24.18-alpine AS workspace
+FROM node:26.14-alpine AS workspace
 
 RUN corepack enable && corepack prepare pnpm@11.22.0 --activate
 WORKDIR /workspace
