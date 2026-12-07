@@ -1,11 +1,11 @@
 # HiPerCare
 
-HiPerCare is a proprietary clinical-workflow and clinician decision-support
+HiPerCare is a source-available clinical-workflow and clinician decision-support
 product being rebuilt around **EHRFire**, a reusable backend-only FHIR R5
 Django/DRF project. Public-ready core/REST packages can be installed into an
 isolated private Django composition; EHRFire and Pipeline are the selected two
 backend deployments, with separate databases and separate frontend services.
-All pieces remain independently packaged subprojects of this private monorepo.
+All pieces remain independently packaged subprojects of this public monorepo.
 
 The immediate deliverable is a **non-production, synthetic-data demonstration
 MVP** for physicians and investors, not an approved clinical system. Keep the
@@ -157,9 +157,13 @@ see the validation record before claiming a working deployment.
 
 ## License and clinical notice
 
-HiPerCare remains proprietary. EHRFire under `projects/ehrfire` is Apache-2.0 and
-`packages/pydantic-djmodel` is MIT; dependencies and generated artifacts retain
-their own terms and notices. Public release packaging still requires the
+HiPerCare is licensed under [BUSL-1.1](LICENSE), transitioning per version to
+[BSD-3-Clause](LICENSE-BSD-3-Clause) after two years. Commercial production use
+and competing production services require separate authorization before the
+Change Date. See [licensing details](LICENSE-README.md). EHRFire under
+`projects/ehrfire` is Apache-2.0 and `packages/pydantic-djmodel` is MIT;
+separately licensed components, dependencies and generated artifacts retain
+their own terms and notices. Independent release packaging still requires the
 recorded license/provenance review.
 
 This repository is engineering work, not medical, legal, or regulatory advice,

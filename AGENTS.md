@@ -52,9 +52,10 @@ encrypted restore, approved SLO or clinical expansion is claimed. See
 `docs/validation/m09-mvp-hardening.md`; production acceptance remains open.
 
 M10 adds explicit private local extraction profiles, source/wheel inspection and
-component release/cutover documentation. No remote repository, history export,
-license change or publication is authorized. The private monorepo remains
-canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
+component release/cutover documentation. M10 did not authorize remote
+repository, history export, license change or publication. The monorepo
+remains canonical; see `docs/validation/m10-local-extraction.md` for diagnostic
+limits.
 
 - `apps/web`: React 19, TypeScript, and Vite same-origin web foundation with a
   disconnected, navigable synthetic prototype at `/`. Its 42 catalog entry points
@@ -146,7 +147,8 @@ Use the following forms consistently for the proprietary product:
 
 Do not introduce names or namespaces from the predecessor project.
 
-HiPerCare is the proprietary application/service. HiperHealth is the separate
+HiPerCare is the source-available application/service (BUSL-1.1, changing per
+version to BSD-3-Clause after two years). HiperHealth is the separate
 open-source Python library used only within the restricted AI worker. EHRFire
 is the independent open-source-ready clinical-record platform that HiPerCare may
 consume. Never call the HiPerCare product, web app, API, repository,
@@ -1263,6 +1265,24 @@ the no-uv and no-project-venv decisions remain in force.
   deferred and GitHub mutation remains a separate explicit operator action.
 - Rationale: make progress visible through small reviewable PRs without
   rescheduling delivered source, hiding missing evidence or inventing approvals.
+
+### 2026-12-07 — HiPerCare adopts source-available licensing
+
+- The product owner made the monorepo public and requested BUSL-1.1 with a
+  per-version two-year BSD-3-Clause transition. The root license and
+  LICENSE-README.md define the scope, production-use grant and transition.
+- Preserve existing EHRFire Apache-2.0 and pydantic-djmodel MIT terms,
+  attribution and the pending license for the intended-public access
+  scaffold. The HiPerCare composition and policy extension use BUSL too.
+- Public source does not enable package publication, model/clinical use,
+  real patient data, production deployment or independent component release.
+  Existing release and legal/provenance reviews remain required.
+  Historical entries describing the formerly private repository refer to
+  the prior delivery state; private deployment and dependency boundaries
+  remain unchanged.
+- Rationale: enable inspection, development and collaboration while reserving
+  commercial production use and competing production services until the
+  applicable Change Date.
 
 ## Adding Future Decisions
 
