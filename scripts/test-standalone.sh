@@ -44,8 +44,27 @@ if len(wheels) != 7:
 for wheel in wheels:
     inspect_wheel(root, "access-evaluation", wheel)
 PY_WHEEL
+# The checked-in projection is bound to the exact FHIR policy dependency matrix.
+# Constrain the independently built wheels to those reviewed inputs, without
+# importing the private workspace lock or weakening stale-artifact checks.
+python3 - <<'PY_CONSTRAINTS'
+import json
+from pathlib import Path
+
+manifest = Path(
+    "projects/ehrfire/packages/fhir-r5/src/ehrfire_fhir_r5/generated/manifest.json"
+)
+versions = json.loads(manifest.read_text())["source_metadata"]["policy"]["versions"]
+names = ("fhir.resources", "fhir-core", "pydantic")
+if set(versions) != set(names):
+    raise SystemExit("Unexpected generated FHIR policy dependency matrix")
+Path("fhir-projection-constraints.txt").write_text(
+    "".join(f"{name}=={versions[name]}\n" for name in names)
+)
+PY_CONSTRAINTS
 uv --no-config venv --python 3.14 "$TEMP/venv"
-uv --no-config pip install --default-index https://pypi.org/simple --python "$TEMP/venv/bin/python" "$TEMP"/wheels/*.whl \
+uv --no-config pip install --default-index https://pypi.org/simple --python "$TEMP/venv/bin/python" \
+  --constraint "$TEMP/fhir-projection-constraints.txt" "$TEMP"/wheels/*.whl \
   'pytest>=8.4,<9' 'pytest-django>=4.11,<5' 'hypothesis>=6.140,<7'
 "$TEMP/venv/bin/python" -m pytest -c projects/ehrfire/apps/api/pyproject.toml projects/ehrfire/apps/api/tests
 DJANGO_SETTINGS_MODULE=ehrfire_api.settings_test "$TEMP/venv/bin/python" -m django makemigrations --check --dry-run
