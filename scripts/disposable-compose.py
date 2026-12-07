@@ -11,6 +11,7 @@ import secrets
 import shutil
 import signal
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -275,6 +276,10 @@ def main() -> int:
                 )
                 run(["exec", "-T", service, "python", "-c", code])
         print("Disposable synthetic checks passed.")
+    except subprocess.CalledProcessError:
+        with suppress(subprocess.CalledProcessError):
+            run(["logs", "--no-color", "--tail", "80", "rabbitmq", "edge"])
+        raise
     finally:
         # Revalidate the exact stored definition; no caller-provided cleanup target exists.
         validate_config(config, project)

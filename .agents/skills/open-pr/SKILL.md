@@ -15,10 +15,12 @@ only necessary modifications.
 ## Steps
 
 1. **Inspect working tree state:**
+
    ```bash
    git status
    git diff --stat
    ```
+
    Confirm that only files relevant to the current task are modified. Untracked
    or temporary files must be cleaned or kept unstaged.
 
@@ -31,6 +33,7 @@ only necessary modifications.
 
 3. **Run repository verification:**
    Always run boundary and lint/test checks on the affected packages:
+
    ```bash
    # 1. Boundary check (MANDATORY on any Python change)
    conda activate hipercare && python scripts/check-open-source-boundaries.py
@@ -62,25 +65,28 @@ only necessary modifications.
    If creating a PR or preparing a PR summary for the user, use this structure:
    ```markdown
    ## Summary of Changes
+
    - <high-level summary of modifications>
 
    ## Safety & Boundary Verification
+
    - [x] No credentials, real PHI, or secret-bearing env files committed
    - [x] `scripts/check-open-source-boundaries.py` passed
    - [x] Package tests passed: `<command executed>`
 
    ## Breaking Changes & Migrations
+
    - None (or list migrations/contract updates)
    ```
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Committing `.env` or local secrets | Redacted `.env.example` templates only |
-| Skipping boundary check before committing | Run `check-open-source-boundaries.py` every time |
-| Vague commit messages (`"fix stuff"`, `"wip"`) | Conventional commits: `fix(pipeline): ...` |
-| Staging unrelated files from the worktree | Stage only files touched for this specific task |
+| Avoid                                          | Prefer                                           |
+| ---------------------------------------------- | ------------------------------------------------ |
+| Committing `.env` or local secrets             | Redacted `.env.example` templates only           |
+| Skipping boundary check before committing      | Run `check-open-source-boundaries.py` every time |
+| Vague commit messages (`"fix stuff"`, `"wip"`) | Conventional commits: `fix(pipeline): ...`       |
+| Staging unrelated files from the worktree      | Stage only files touched for this specific task  |
 
 ## Exit condition
 

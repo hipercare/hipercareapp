@@ -279,8 +279,6 @@ class DisposableTests(unittest.TestCase):
 class NamespaceTests(unittest.TestCase):
     def test_backend_contains_no_ui_package(self):
         self.assertFalse(list((ROOT / "projects/ehrfire").rglob("package.json")))
-        metadata = json.loads((ROOT / "apps/ehrfire-web/package.json").read_text())
-        self.assertEqual(metadata["license"], "Apache-2.0")
 
     def test_legacy_migration_labels_are_not_renamed(self):
         base = ROOT / "projects/ehrfire/packages/ehrfire-core/src/ehrfire_core"

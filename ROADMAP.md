@@ -159,7 +159,6 @@ it has no immediate task. Ownership paths (and suggested areas) include:
 | hipercare-operations-kit      | `packages/operations-kit`                                            | tooling           |
 | hipercare-web                 | `apps/web`                                                           | frontend          |
 | hipercare-mobile              | `apps/mobile`                                                        | mobile            |
-| ehrfire-web                   | `apps/ehrfire-web`                                                   | frontend          |
 | hipercare-api-client          | `packages/api-client`                                                | frontend          |
 | hipercare-contracts           | `packages/contracts`                                                 | backend, frontend |
 | hipercare-design-tokens       | `packages/design-tokens`                                             | frontend, mobile  |

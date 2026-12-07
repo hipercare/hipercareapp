@@ -39,6 +39,7 @@ description: >
      - Pipeline: `hipercare_<table>_<purpose>`
 
 4. **Generate the migration.**
+
    ```bash
    conda activate hipercare
 
@@ -76,24 +77,24 @@ description: >
 
 ## Naming conventions
 
-| Element | Convention | Example |
-|---|---|---|
-| EHRFire table prefix | `emrfire_` (legacy, intentional) | `emrfire_fhir_resource` |
-| EHRFire constraint | `emrfire_fhir_<table>_<purpose>` | `emrfire_fhir_resource_type_valid` |
-| EHRFire access constraint | `ehrfire_<table>_<purpose>` | `ehrfire_audit_sequence_uniq` |
-| Pipeline table | `hipercare_<app>_<model>` (Django default) | `hipercare_jobs_asyncjob` |
+| Element                   | Convention                                 | Example                            |
+| ------------------------- | ------------------------------------------ | ---------------------------------- |
+| EHRFire table prefix      | `emrfire_` (legacy, intentional)           | `emrfire_fhir_resource`            |
+| EHRFire constraint        | `emrfire_fhir_<table>_<purpose>`           | `emrfire_fhir_resource_type_valid` |
+| EHRFire access constraint | `ehrfire_<table>_<purpose>`                | `ehrfire_audit_sequence_uniq`      |
+| Pipeline table            | `hipercare_<app>_<model>` (Django default) | `hipercare_jobs_asyncjob`          |
 
 **Do not rename existing constraint or table names.** They are retained-data
 identities. See `AGENTS.md`.
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Skipping `CheckConstraint` for validated enums | Add DB-level constraint + application validation |
-| `ALTER COLUMN` or `DROP` on a retained table | Additive migrations only |
-| Mutable model for clinical evidence | Use append-only pattern with `TypeError` overrides |
-| Naming new EHRFire constraints with `ehrfire_` when the table uses `emrfire_` | Match the existing prefix on that table |
+| Avoid                                                                         | Prefer                                             |
+| ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| Skipping `CheckConstraint` for validated enums                                | Add DB-level constraint + application validation   |
+| `ALTER COLUMN` or `DROP` on a retained table                                  | Additive migrations only                           |
+| Mutable model for clinical evidence                                           | Use append-only pattern with `TypeError` overrides |
+| Naming new EHRFire constraints with `ehrfire_` when the table uses `emrfire_` | Match the existing prefix on that table            |
 
 ## Exit condition
 

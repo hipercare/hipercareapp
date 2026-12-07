@@ -9,18 +9,18 @@ developer workflows, or important implementation decisions change.
 Task-specific how-to procedures live in `.agents/skills/`. Load the relevant
 skill before starting work on that task type:
 
-| Task | Skill |
-|---|---|
-| Any code change | [minimal-change](.agents/skills/minimal-change/SKILL.md) |
-| Planning a feature | [implementation-planning](.agents/skills/implementation-planning/SKILL.md) |
-| Reviewing a PR or diff | [pr-review](.agents/skills/pr-review/SKILL.md) |
-| Writing or reviewing tests | [testing-standards](.agents/skills/testing-standards/SKILL.md) |
-| Fixing a bug | [fix-issue](.agents/skills/fix-issue/SKILL.md) |
-| Deciding where code belongs | [architecture](.agents/skills/architecture/SKILL.md) |
-| Adding or changing a Django model | [schema-migration](.agents/skills/schema-migration/SKILL.md) |
-| Adding or changing an API endpoint | [api-contract](.agents/skills/api-contract/SKILL.md) |
-| Preparing a commit or PR | [open-pr](.agents/skills/open-pr/SKILL.md) |
-| Creating or updating skills | [agent-authoring](.agents/skills/agent-authoring/SKILL.md) |
+| Task                               | Skill                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| Any code change                    | [minimal-change](.agents/skills/minimal-change/SKILL.md)                   |
+| Planning a feature                 | [implementation-planning](.agents/skills/implementation-planning/SKILL.md) |
+| Reviewing a PR or diff             | [pr-review](.agents/skills/pr-review/SKILL.md)                             |
+| Writing or reviewing tests         | [testing-standards](.agents/skills/testing-standards/SKILL.md)             |
+| Fixing a bug                       | [fix-issue](.agents/skills/fix-issue/SKILL.md)                             |
+| Deciding where code belongs        | [architecture](.agents/skills/architecture/SKILL.md)                       |
+| Adding or changing a Django model  | [schema-migration](.agents/skills/schema-migration/SKILL.md)               |
+| Adding or changing an API endpoint | [api-contract](.agents/skills/api-contract/SKILL.md)                       |
+| Preparing a commit or PR           | [open-pr](.agents/skills/open-pr/SKILL.md)                                 |
+| Creating or updating skills        | [agent-authoring](.agents/skills/agent-authoring/SKILL.md)                 |
 
 Agent working files: `.agents/PLAN.md` (planning scratchpad) and `.agents/REVIEW.md` (review scratchpad).
 
@@ -73,7 +73,7 @@ canonical; see `docs/validation/m10-local-extraction.md` for diagnostic limits.
   accepted projection app is enabled. M05 adds five synthetic repository types,
   bounded profile/terminology hooks and native relationship assertions; their
   REST routes and all clinical identity/authority workflows remain disabled.
-- `apps/ehrfire-web`: independently retained Apache-2.0 frontend shell.
+- The standalone frontend lives in [OpenCareStack EHRFire](https://github.com/opencarestack/ehrfire).
 - `projects/ehrfire/packages/client`: Apache-2.0 Django-free snapshot contracts/client.
 - `projects/ehrfire/packages/security`: Apache-2.0 generic Django HTTP/session
   controls, independently consumed by both backends; no chart/private imports.

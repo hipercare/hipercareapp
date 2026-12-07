@@ -67,11 +67,11 @@ describe("API client", () => {
   });
 
   it("creates identifier-only synthetic document jobs and supports polling", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: "00000000-0000-4000-8000-000000000001" }), {
-        status: 202,
-      }),
-    );
+    const job = { id: "00000000-0000-4000-8000-000000000001" };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(job), { status: 202 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(job), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await createDocumentProcessingJob({
       organization_id: "00000000-0000-4000-8000-000000000002",

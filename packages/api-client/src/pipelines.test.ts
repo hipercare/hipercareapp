@@ -3,7 +3,7 @@ import { getSyntheticRun, reviewSyntheticRun } from "./pipelines";
 
 afterEach(() => vi.unstubAllGlobals());
 describe("synthetic review transport", () => {
-  it("denies missing CSRF and invalid run IDs before network I/O", async () => {
+  it("denies missing CSRF and invalid run IDs before network I/O", () => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
     expect(() => getSyntheticRun("patient-content")).toThrow();

@@ -16,7 +16,7 @@ task-specific procedures and verification commands.
 
 1. **Discoverable frontmatter:**
    - `name`: lowercase-hyphenated, matching the directory name exactly.
-   - `description`: 1–2 sentences explaining *what* it does and ending with a
+   - `description`: 1–2 sentences explaining _what_ it does and ending with a
      clear trigger: `"Use for <X>"` or `"Use when <Y>"`.
 
 2. **Context & Ownership:**
@@ -49,12 +49,12 @@ task-specific procedures and verification commands.
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Creating skills for single files or one-off tasks | Skills for repeated task types |
-| Copying broad rules from `AGENTS.md` | Link to `AGENTS.md` instead |
-| Generic advice ("write good code") | Specific commands, paths, and patterns |
-| Inventing test runners or scripts | Use real repo commands (e.g. `pytest`, `pnpm`) |
+| Avoid                                             | Prefer                                         |
+| ------------------------------------------------- | ---------------------------------------------- |
+| Creating skills for single files or one-off tasks | Skills for repeated task types                 |
+| Copying broad rules from `AGENTS.md`              | Link to `AGENTS.md` instead                    |
+| Generic advice ("write good code")                | Specific commands, paths, and patterns         |
+| Inventing test runners or scripts                 | Use real repo commands (e.g. `pytest`, `pnpm`) |
 
 ## Exit condition
 

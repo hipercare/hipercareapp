@@ -9,4 +9,4 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/test-integration.sh
+      - run: scripts/test-integration.sh --disposable

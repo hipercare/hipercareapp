@@ -13,7 +13,7 @@ COPY services/pipeline/api/src ./src
 COPY projects/ehrfire/packages/client /build/ehrfire-client
 COPY packages/pipeline-sdk /build/pipeline-sdk
 COPY projects/ehrfire/packages/security /build/ehrfire-security
-RUN uv pip install --system --no-cache /build/ehrfire-client /build/pipeline-sdk /build/ehrfire-security .
+RUN uv pip install --no-sources --system --no-cache /build/ehrfire-client /build/pipeline-sdk /build/ehrfire-security .
 COPY services/pipeline/api/manage.py ./manage.py
 
 RUN useradd --system --uid 10001 --home /nonexistent --shell /usr/sbin/nologin hipercare \

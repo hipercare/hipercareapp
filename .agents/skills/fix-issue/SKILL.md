@@ -15,6 +15,7 @@ nothing else.
 
 1. **Reproduce the failure first.** Run the failing test or replicate the
    symptom before touching any code:
+
    ```bash
    conda activate hipercare
 
@@ -24,6 +25,7 @@ nothing else.
    # Or for frontend
    pnpm --filter @hipercare/web test
    ```
+
    If you cannot reproduce it, say so. Do not fix what you cannot observe.
 
 2. **Find the root cause.** Read the traceback from bottom to top. Identify:
@@ -34,6 +36,7 @@ nothing else.
      (private) — this determines who can touch it
 
 3. **Write the root cause in `.agents/PLAN.md`** before changing anything:
+
    ```
    Root cause: <one sentence>
    File: <path>
@@ -63,23 +66,23 @@ nothing else.
 
 ## Common failure patterns in this repo
 
-| Symptom | Likely cause | Where to look |
-|---|---|---|
-| `AccessDenied` unexpectedly | Authorization scope not set in test | `synthetic_backend.py` fixture |
-| `TypeError: FHIR resource versions are append-only` | Code calling `.update()` on `FhirResourceVersion` | Use `repository.py`, never direct ORM |
-| `ImproperlyConfigured: Private EHRFire requires EHRFIRE_DATABASE_URL` | Running `services/ehrfire` without env var | Check test settings |
-| Import error mixing `hipercare.*` into `ehrfire_*` | Boundary violation | `scripts/check-open-source-boundaries.py` |
-| Frontend TypeScript error on API types | Generated client out of date | `pnpm generate:contracts` |
-| `poetry env info` shows wrong prefix | Conda env not active | `conda activate hipercare` |
+| Symptom                                                               | Likely cause                                      | Where to look                             |
+| --------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------- |
+| `AccessDenied` unexpectedly                                           | Authorization scope not set in test               | `synthetic_backend.py` fixture            |
+| `TypeError: FHIR resource versions are append-only`                   | Code calling `.update()` on `FhirResourceVersion` | Use `repository.py`, never direct ORM     |
+| `ImproperlyConfigured: Private EHRFire requires EHRFIRE_DATABASE_URL` | Running `services/ehrfire` without env var        | Check test settings                       |
+| Import error mixing `hipercare.*` into `ehrfire_*`                    | Boundary violation                                | `scripts/check-open-source-boundaries.py` |
+| Frontend TypeScript error on API types                                | Generated client out of date                      | `pnpm generate:contracts`                 |
+| `poetry env info` shows wrong prefix                                  | Conda env not active                              | `conda activate hipercare`                |
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Fixing the symptom without finding the root cause | Trace the error to its source |
-| Changing unrelated code "while fixing" | One logical fix per session |
-| Skipping the regression test | Always add one |
-| Assuming the remote repo is the same as local | Read local worktree; `git status` first |
+| Avoid                                             | Prefer                                  |
+| ------------------------------------------------- | --------------------------------------- |
+| Fixing the symptom without finding the root cause | Trace the error to its source           |
+| Changing unrelated code "while fixing"            | One logical fix per session             |
+| Skipping the regression test                      | Always add one                          |
+| Assuming the remote repo is the same as local     | Read local worktree; `git status` first |
 
 ## Exit condition
 

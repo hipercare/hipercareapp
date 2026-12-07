@@ -28,14 +28,18 @@ execution begins.
    - Synthetic fixture data: `apps/web/src/prototype/data.ts`
 
 3. **Write the plan to `.agents/PLAN.md`** using this structure:
+
    ```markdown
    ## Goal
+
    <One sentence: what behaviour will exist that doesn't now>
 
    ## Milestone breakdown
+
    Each milestone must be independently testable and deliverable in ≤ 1 week.
 
    ### M1 — <name>
+
    - Touches: <files/packages>
    - Acceptance: <concrete check that proves it works>
    - Deferred: <what is explicitly NOT in this milestone>
@@ -43,9 +47,11 @@ execution begins.
    ### M2 — ...
 
    ## Deferred (not in scope)
+
    <Explicit list of things that could be done but aren't — prevents scope creep>
 
    ## Risks / open questions
+
    <Things that need a decision before coding starts>
    ```
 
@@ -72,11 +78,11 @@ execution begins.
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Writing code before the plan is approved | Plan → confirm → execute |
-| Plans that mix EHRFire and Pipeline changes in one milestone | Separate milestones per backend |
-| "Improve X while we're at it" additions | Explicit deferred list |
+| Avoid                                                           | Prefer                                  |
+| --------------------------------------------------------------- | --------------------------------------- |
+| Writing code before the plan is approved                        | Plan → confirm → execute                |
+| Plans that mix EHRFire and Pipeline changes in one milestone    | Separate milestones per backend         |
+| "Improve X while we're at it" additions                         | Explicit deferred list                  |
 | Claiming a milestone is done without a passing acceptance check | Tests must pass before milestone closes |
 
 ## Exit condition

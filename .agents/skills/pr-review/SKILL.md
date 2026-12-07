@@ -16,9 +16,11 @@ Write review output to `.agents/REVIEW.md`.
    assumptions about what changed — read it.
 
 2. **Check boundary violations first** (the most critical issue in this repo):
+
    ```bash
    conda activate hipercare && python scripts/check-open-source-boundaries.py
    ```
+
    Flag immediately if any `projects/ehrfire/` file imports from `services/` or
    `extensions/hipercare_access_policies/`. This is a hard rule — see `AGENTS.md`.
 
@@ -57,19 +59,24 @@ Write review output to `.agents/REVIEW.md`.
          (`pnpm generate:contracts`)
 
 4. **Write findings to `.agents/REVIEW.md`** using this format:
+
    ```markdown
    ## Review: <PR title or description>
 
    ### Must fix
+
    - <blocking issue>
 
    ### Should fix
+
    - <non-blocking but important>
 
    ### Notes
+
    - <observations, not action items>
 
    ### Verdict
+
    APPROVE / REQUEST CHANGES / NEEDS DISCUSSION
    ```
 
@@ -77,12 +84,12 @@ Write review output to `.agents/REVIEW.md`.
 
 ## Anti-patterns
 
-| Avoid | Prefer |
-|---|---|
-| Reviewing only the lines that look interesting | Work the full checklist |
-| Flagging style issues as blockers | Style issues go in "Notes" |
-| Fixing the code during review | Write findings; let the author fix |
-| Skipping the boundary check | Always run it first |
+| Avoid                                          | Prefer                             |
+| ---------------------------------------------- | ---------------------------------- |
+| Reviewing only the lines that look interesting | Work the full checklist            |
+| Flagging style issues as blockers              | Style issues go in "Notes"         |
+| Fixing the code during review                  | Write findings; let the author fix |
+| Skipping the boundary check                    | Always run it first                |
 
 ## Exit condition
 

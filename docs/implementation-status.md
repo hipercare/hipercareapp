@@ -16,7 +16,7 @@ market intent does not select a state or establish nationwide clinical readiness
 
 - `projects/ehrfire`: independently packaged Apache-2.0 R5/core/REST/reference
   backend. No frontend, private imports or Node build is needed for its packages.
-- `apps/ehrfire-web`: retained standalone React shell and original Apache notices.
+- The standalone React shell and Apache notices are maintained in [OpenCareStack EHRFire](https://github.com/opencarestack/ehrfire).
 - `extensions/ehrfire_access`: intended-public authorization app with an owned
   migration namespace and default-denied backend; M07 adds synthetic governance.
   Exact release license remains open.

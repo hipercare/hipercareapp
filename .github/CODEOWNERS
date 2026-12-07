@@ -11,7 +11,6 @@
 /.github/ @xmnlab/platform
 /AGENTS.md @xmnlab/platform
 /PLAN.md @xmnlab/platform
-/apps/ehrfire-web/ @xmnlab/frontend
 /extensions/ @xmnlab/backend
 /services/ehrfire/ @xmnlab/backend
 /publication/ @xmnlab/platform

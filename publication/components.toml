@@ -16,13 +16,6 @@ kind = "javascript"
 publish = false
 
 [[components]]
-name = "ehrfire-web"
-path = "apps/ehrfire-web"
-visibility = "undecided"
-kind = "javascript"
-publish = false
-
-[[components]]
 name = "@hipercare/mobile"
 path = "apps/mobile"
 visibility = "private"
