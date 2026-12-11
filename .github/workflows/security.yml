@@ -36,7 +36,7 @@ jobs:
         with: { node-version: 24.18.0 }
       - run: pnpm install
       - run: pnpm audit --audit-level high
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: ${{ !cancelled() }}
         with: { python-version: "3.14" }
       - name: Free disk for the locked Python dependencies
