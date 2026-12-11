@@ -7,7 +7,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.14,<3.15"
 dependencies = [
-  "Django[argon2]>=6.0.8,<6.1",
+  "Django[argon2]>=6.0.8,<6.2",
   "ehrfire-fhir-r5",
 ]
 
